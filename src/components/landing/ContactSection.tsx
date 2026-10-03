@@ -11,6 +11,12 @@ export const ContactSection: React.FC = () => {
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [submittedInfo, setSubmittedInfo] = useState<{
+    studentName: string;
+    phone: string;
+    grade: string;
+  } | null>(null);
   const [formData, setFormData] = useState({
     studentName: "",
     phone: "",
@@ -41,9 +47,14 @@ export const ContactSection: React.FC = () => {
         return;
       }
 
+      setSubmittedInfo({
+        studentName: formData.studentName.trim(),
+        phone: formData.phone.trim(),
+        grade: formData.grade,
+      });
+      setShowSuccessModal(true);
       setFormSubmitted(true);
       setFormData({ studentName: "", phone: "", grade: "10", note: "" });
-      setTimeout(() => setFormSubmitted(false), 5000);
     } catch {
       setFormError("Không kết nối được máy chủ. Thử lại hoặc gọi Zalo.");
     } finally {
@@ -172,16 +183,44 @@ export const ContactSection: React.FC = () => {
               </p>
 
               {formSubmitted ? (
-                <div className="p-8 border border-ink rounded-card-md bg-accent-lime/20 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-accent-lime text-ink mx-auto flex items-center justify-center border border-ink font-bold text-xl">
-                    <Check className="w-6 h-6 stroke-[3]" />
+                <div className="p-6 sm:p-8 border-2 border-ink rounded-card-md bg-accent-lime/25 text-center space-y-4 animate-fadeIn">
+                  <div className="w-14 h-14 rounded-full bg-accent-lime text-ink mx-auto flex items-center justify-center border-2 border-ink font-bold text-xl shadow-sm">
+                    <Check className="w-7 h-7 stroke-[3] text-green-800" />
                   </div>
-                  <h4 className="font-display font-extrabold text-xl text-ink">
-                    Đã nhận thông tin
-                  </h4>
-                  <p className="font-sans text-sm text-ink-secondary max-w-sm mx-auto">
-                    Thầy hoặc trợ giảng sẽ gọi lại sớm. Cảm ơn bạn!
+                  <div>
+                    <span className="font-mono text-xs font-bold text-green-800 uppercase tracking-wider block mb-1">
+                      ✓ HỆ THỐNG ĐÃ TIẾP NHẬN
+                    </span>
+                    <h4 className="font-display font-extrabold text-2xl text-ink">
+                      Đăng Ký Tư Vấn Thành Công!
+                    </h4>
+                  </div>
+                  <div className="p-3.5 rounded-card-sm bg-paper-white/80 border border-ink text-left space-y-1 font-mono text-xs max-w-sm mx-auto">
+                    <div className="flex justify-between">
+                      <span className="text-ink-muted">Học sinh:</span>
+                      <strong className="text-ink">{submittedInfo?.studentName}</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-ink-muted">Số điện thoại:</span>
+                      <strong className="text-accent-orange font-bold">{submittedInfo?.phone}</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-ink-muted">Khối lớp:</span>
+                      <strong className="text-ink">Khối {submittedInfo?.grade}</strong>
+                    </div>
+                  </div>
+                  <p className="font-sans text-sm text-ink-secondary max-w-sm mx-auto leading-relaxed">
+                    Thầy Tài hoặc trợ giảng sẽ liên hệ lại với bạn qua số điện thoại/Zalo trong vòng <strong>15 phút</strong> để xếp lịch kiểm tra đầu vào miễn phí.
                   </p>
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setFormSubmitted(false)}
+                      className="px-4 py-2 rounded-card-sm border border-ink bg-paper-white hover:bg-paper-cream text-ink font-mono text-xs font-bold transition-colors"
+                    >
+                      + Gửi thêm đăng ký cho bạn khác
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -283,6 +322,59 @@ export const ContactSection: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Modal Thông Báo Nổi Bật Chính Giữa Màn Hình */}
+      {showSuccessModal && (
+        <div
+          className="fixed inset-0 z-[9999] bg-ink/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
+          onClick={() => setShowSuccessModal(false)}
+        >
+          <div
+            className="w-full max-w-md bg-paper-white border-2 border-ink rounded-card-lg p-6 sm:p-8 shadow-retro text-center space-y-4 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-16 h-16 rounded-full bg-accent-lime text-ink mx-auto flex items-center justify-center border-2 border-ink font-bold shadow-sm">
+              <Check className="w-8 h-8 stroke-[3] text-green-800" />
+            </div>
+
+            <div>
+              <span className="font-mono text-xs font-bold text-accent-orange uppercase tracking-wider block mb-1">
+                ✓ THÔNG BÁO TỪ HỆ THỐNG
+              </span>
+              <h3 className="font-display font-extrabold text-2xl text-ink">
+                Đăng Ký Thành Công!
+              </h3>
+            </div>
+
+            <div className="p-3.5 rounded-card-sm bg-paper-cream border border-border-subtle text-left space-y-1.5 font-mono text-xs">
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Học sinh:</span>
+                <strong className="text-ink">{submittedInfo?.studentName}</strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Số điện thoại:</span>
+                <strong className="text-accent-orange">{submittedInfo?.phone}</strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted">Khối lớp:</span>
+                <strong className="text-ink">Khối {submittedInfo?.grade}</strong>
+              </div>
+            </div>
+
+            <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+              Cảm ơn bạn! Thông tin đã được chuyển trực tiếp tới Thầy Tài và Trợ giảng. Thầy/Cô sẽ liên hệ lại qua điện thoại / Zalo trong vòng <strong>15 phút</strong> để trao đổi lộ trình và xếp lịch kiểm tra đầu vào miễn phí.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setShowSuccessModal(false)}
+              className="w-full py-3 px-6 rounded-card-sm bg-accent-lime text-ink border border-ink font-mono text-xs font-bold uppercase tracking-wider hover:bg-accent-lime/90 transition-all shadow-sm cursor-pointer"
+            >
+              ✓ Tôi đã hiểu & Đóng thông báo
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

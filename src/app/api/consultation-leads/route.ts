@@ -103,6 +103,13 @@ export async function GET() {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    // Tự động dọn dẹp các yêu cầu tư vấn đã quá 7 ngày (Chính sách lưu trữ 7 ngày)
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    await admin
+      .from("consultation_leads")
+      .delete()
+      .lt("created_at", sevenDaysAgo);
+
     const { data: leads, error } = await admin
       .from("consultation_leads")
       .select(

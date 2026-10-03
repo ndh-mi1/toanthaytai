@@ -181,10 +181,10 @@ interface ConsultationLead {
 }
 
 const LEAD_STATUS_LABEL: Record<LeadStatus, string> = {
-  new: "Mới",
-  contacted: "Đã gọi",
+  new: "Mới (Chưa gọi)",
+  contacted: "Đã liên hệ",
   enrolled: "Đã xếp lớp",
-  closed: "Đóng",
+  closed: "Đã đóng",
 };
 
 export default function AdminDashboardPage() {
@@ -1482,8 +1482,14 @@ export default function AdminDashboardPage() {
             >
               <PhoneCall className="w-4 h-4 shrink-0" />
               <span>
-                Đăng ký
-                {leadsNewCount > 0 ? ` (${leadsNewCount})` : ` (${leadsList.length})`}
+                Đăng ký tư vấn
+                {leadsNewCount > 0 ? (
+                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-accent-lime text-ink border border-ink">
+                    {leadsNewCount} mới
+                  </span>
+                ) : (
+                  ` (${leadsList.length})`
+                )}
               </span>
             </button>
           </div>
@@ -2227,22 +2233,39 @@ export default function AdminDashboardPage() {
             <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-ink relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-accent-lime/30 rounded-full blur-2xl pointer-events-none" />
               <div className="relative z-10 space-y-2">
-                <MicroLabel dotColor="lime">Tư vấn</MicroLabel>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <MicroLabel dotColor="lime">Tuyển sinh & Tư vấn</MicroLabel>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-accent-lime text-ink border border-ink">
+                    Tự động dọn sạch sau 7 ngày
+                  </span>
+                </div>
                 <h1 className="font-display font-black text-2xl sm:text-4xl text-ink tracking-tight">
-                  Đăng ký tư vấn
+                  Đăng ký tư vấn tuyển sinh
                 </h1>
-                <p className="font-sans text-sm text-ink-secondary max-w-xl leading-relaxed">
-                  Form landing gửi về đây. Admin và trợ giảng đều xem được.
+                <p className="font-sans text-sm text-ink-secondary max-w-2xl leading-relaxed">
+                  Tiếp nhận học sinh và phụ huynh đăng ký từ trang chủ. Thầy và Trợ giảng liên hệ xếp lịch kiểm tra đầu vào miễn phí. Hệ thống tự động xóa dữ liệu sau 7 ngày.
                 </p>
               </div>
               <div className="mt-6 pt-6 border-t border-border-subtle flex flex-wrap items-center gap-2">
                 {(
                   [
-                    { label: "Tất cả", value: "all" as const },
-                    { label: "Mới", value: "new" as const },
-                    { label: "Đã gọi", value: "contacted" as const },
-                    { label: "Đã xếp lớp", value: "enrolled" as const },
-                    { label: "Đóng", value: "closed" as const },
+                    { label: `Tất cả (${leadsList.length})`, value: "all" as const },
+                    {
+                      label: `Mới cần gọi (${leadsList.filter((l) => l.status === "new").length})`,
+                      value: "new" as const,
+                    },
+                    {
+                      label: `Đã liên hệ (${leadsList.filter((l) => l.status === "contacted").length})`,
+                      value: "contacted" as const,
+                    },
+                    {
+                      label: `Đã xếp lớp (${leadsList.filter((l) => l.status === "enrolled").length})`,
+                      value: "enrolled" as const,
+                    },
+                    {
+                      label: `Đã đóng (${leadsList.filter((l) => l.status === "closed").length})`,
+                      value: "closed" as const,
+                    },
                   ] as const
                 ).map((item) => (
                   <button
@@ -2251,7 +2274,7 @@ export default function AdminDashboardPage() {
                     onClick={() => setLeadStatusFilter(item.value)}
                     className={`px-3 py-1.5 rounded-pill border text-xs font-mono font-bold whitespace-nowrap transition-colors ${
                       leadStatusFilter === item.value
-                        ? "bg-accent-orange text-paper-white border-ink"
+                        ? "bg-accent-orange text-paper-white border-ink shadow-sm"
                         : "bg-paper-cream text-ink border-ink hover:bg-paper-white"
                     }`}
                   >
@@ -2261,27 +2284,28 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={fetchLeads}
-                  className="ml-auto px-3 py-1.5 rounded-pill border border-ink bg-paper-cream text-xs font-mono font-bold text-ink whitespace-nowrap hover:bg-accent-lime"
+                  className="ml-auto px-3.5 py-1.5 rounded-pill border border-ink bg-paper-cream text-xs font-mono font-bold text-ink whitespace-nowrap hover:bg-accent-lime transition-colors"
                 >
-                  Tải lại
+                  ↻ Tải lại
                 </button>
               </div>
             </div>
 
-            <div className="p-4 sm:p-6 rounded-card bg-paper-white border border-ink overflow-x-auto">
+            <div className="p-4 sm:p-6 rounded-card bg-paper-white border border-ink overflow-x-auto shadow-sm">
               {leadsLoading ? (
-                <p className="font-mono text-xs text-ink-muted py-8 text-center">Đang tải...</p>
+                <p className="font-mono text-xs text-ink-muted py-8 text-center">Đang tải danh sách đăng ký...</p>
               ) : (
-                <table className="w-full min-w-[720px] text-left">
+                <table className="w-full min-w-[760px] text-left">
                   <thead>
-                    <tr className="border-b-2 border-ink text-[11px] font-mono font-bold text-ink-muted bg-paper-cream/50">
-                      <th className="py-3 px-2 whitespace-nowrap">Thời gian</th>
-                      <th className="py-3 px-2 whitespace-nowrap">Họ tên</th>
-                      <th className="py-3 px-2 whitespace-nowrap">SĐT</th>
-                      <th className="py-3 px-2 whitespace-nowrap">Khối</th>
-                      <th className="py-3 px-2">Ghi chú</th>
-                      <th className="py-3 px-2 whitespace-nowrap">Trạng thái</th>
-                      <th className="py-3 px-2 whitespace-nowrap">Xử lý</th>
+                    <tr className="border-b-2 border-ink text-[11px] font-mono font-bold text-ink-muted bg-paper-cream/60">
+                      <th className="py-3 px-3 whitespace-nowrap">Thời gian gửi</th>
+                      <th className="py-3 px-3 whitespace-nowrap">Học sinh</th>
+                      <th className="py-3 px-3 whitespace-nowrap">Số điện thoại (Zalo)</th>
+                      <th className="py-3 px-3 whitespace-nowrap text-center">Khối</th>
+                      <th className="py-3 px-3">Ghi chú của học sinh</th>
+                      <th className="py-3 px-3 whitespace-nowrap text-center">Đã liên hệ?</th>
+                      <th className="py-3 px-3 whitespace-nowrap">Trạng thái xử lý</th>
+                      <th className="py-3 px-3 whitespace-nowrap">Ghi chú nội bộ</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2293,31 +2317,66 @@ export default function AdminDashboardPage() {
                       .map((lead) => (
                         <tr
                           key={lead.id}
-                          className="border-b border-border-subtle align-top"
+                          className="border-b border-border-subtle align-middle hover:bg-paper-cream/40 transition-colors"
                         >
-                          <td className="py-3 px-2 font-mono text-[11px] text-ink-muted whitespace-nowrap">
-                            {new Date(lead.created_at).toLocaleString("vi-VN")}
+                          <td className="py-3 px-3 font-mono text-[11px] text-ink-muted whitespace-nowrap">
+                            {new Date(lead.created_at).toLocaleString("vi-VN", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              day: "2-digit",
+                              month: "2-digit",
+                              year: "numeric",
+                            })}
                           </td>
-                          <td className="py-3 px-2 font-sans text-sm font-semibold text-ink whitespace-nowrap">
+                          <td className="py-3 px-3 font-sans text-sm font-bold text-ink whitespace-nowrap">
                             {lead.student_name}
                           </td>
-                          <td className="py-3 px-2">
+                          <td className="py-3 px-3">
                             <a
                               href={`https://zalo.me/${lead.phone.replace(/\D/g, "")}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="font-mono text-sm font-bold text-accent-orange hover:underline whitespace-nowrap"
+                              className="inline-flex items-center gap-1 font-mono text-sm font-bold text-accent-orange hover:underline whitespace-nowrap"
+                              title="Bấm để mở Zalo nhắn tin / gọi tư vấn ngay"
                             >
-                              {lead.phone}
+                              <span>{lead.phone}</span>
+                              <span className="text-[10px] px-1 py-0.5 rounded bg-accent-orange/10 font-sans font-semibold">Zalo ↗</span>
                             </a>
                           </td>
-                          <td className="py-3 px-2 font-mono text-xs font-bold whitespace-nowrap">
-                            {lead.grade}
+                          <td className="py-3 px-3 font-mono text-xs font-bold whitespace-nowrap text-center">
+                            <span className="px-2 py-0.5 rounded bg-paper-cream border border-border-subtle">
+                              Lớp {lead.grade}
+                            </span>
                           </td>
-                          <td className="py-3 px-2 font-sans text-xs text-ink-secondary max-w-[200px]">
-                            {lead.note || "-"}
+                          <td className="py-3 px-3 font-sans text-xs text-ink-secondary max-w-[220px]">
+                            {lead.note || <span className="text-ink-muted italic">Không có ghi chú</span>}
                           </td>
-                          <td className="py-3 px-2">
+                          <td className="py-3 px-3 text-center whitespace-nowrap">
+                            {lead.status === "contacted" || lead.status === "enrolled" ? (
+                              <button
+                                type="button"
+                                disabled={leadUpdatingId === lead.id}
+                                onClick={() => handleUpdateLead(lead.id, { status: "new" })}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-accent-lime text-ink border border-ink font-mono text-[11px] font-bold shadow-sm hover:opacity-85 transition-all cursor-pointer"
+                                title="Bấm để hoàn tác về trạng thái Chưa liên hệ (Mới)"
+                              >
+                                <CheckCircle className="w-3.5 h-3.5 text-green-800" />
+                                <span>Đã liên hệ</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={leadUpdatingId === lead.id}
+                                onClick={() => handleUpdateLead(lead.id, { status: "contacted" })}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-paper-cream hover:bg-accent-lime hover:border-ink text-ink border border-border-subtle font-mono text-[11px] font-bold transition-all group cursor-pointer"
+                                title="Bấm 1-click để tick xanh đã liên hệ học sinh"
+                              >
+                                <CheckCircle className="w-3.5 h-3.5 text-ink-muted group-hover:text-green-800 transition-colors" />
+                                <span>Tick đã gọi</span>
+                              </button>
+                            )}
+                          </td>
+                          <td className="py-3 px-3">
                             <select
                               value={lead.status}
                               disabled={leadUpdatingId === lead.id}
@@ -2326,7 +2385,15 @@ export default function AdminDashboardPage() {
                                   status: e.target.value as LeadStatus,
                                 })
                               }
-                              className="px-2 py-1.5 rounded-card-sm border border-ink bg-paper-cream text-xs font-mono font-bold text-ink"
+                              className={`px-2 py-1.5 rounded-card-sm border text-xs font-mono font-bold transition-colors ${
+                                lead.status === "contacted"
+                                  ? "bg-accent-lime/30 border-green-700 text-ink"
+                                  : lead.status === "enrolled"
+                                  ? "bg-blue-50 border-blue-600 text-blue-900"
+                                  : lead.status === "closed"
+                                  ? "bg-gray-100 border-gray-400 text-ink-muted"
+                                  : "bg-paper-cream border-ink text-ink"
+                              }`}
                             >
                               {(Object.keys(LEAD_STATUS_LABEL) as LeadStatus[]).map(
                                 (s) => (
@@ -2338,15 +2405,15 @@ export default function AdminDashboardPage() {
                             </select>
                             {lead.handled_by_name && (
                               <span className="block mt-1 font-mono text-[10px] text-ink-muted whitespace-nowrap">
-                                {lead.handled_by_name}
+                                Bởi: {lead.handled_by_name}
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-2">
+                          <td className="py-3 px-3">
                             <input
                               type="text"
                               defaultValue={lead.staff_note || ""}
-                              placeholder="Ghi chú nội bộ"
+                              placeholder="Ghi chú nội bộ (lịch test...)"
                               disabled={leadUpdatingId === lead.id}
                               onBlur={(e) => {
                                 const next = e.target.value.trim();
@@ -2354,7 +2421,7 @@ export default function AdminDashboardPage() {
                                   handleUpdateLead(lead.id, { staff_note: next });
                                 }
                               }}
-                              className="w-full min-w-[140px] px-2 py-1.5 rounded-card-sm border border-border-subtle bg-paper-cream text-xs font-sans text-ink"
+                              className="w-full min-w-[150px] px-2.5 py-1.5 rounded-card-sm border border-border-subtle bg-paper-cream focus:bg-paper-white focus:border-ink text-xs font-sans text-ink transition-colors"
                             />
                           </td>
                         </tr>
@@ -2365,10 +2432,10 @@ export default function AdminDashboardPage() {
                     ).length === 0 && (
                       <tr>
                         <td
-                          colSpan={7}
+                          colSpan={8}
                           className="py-10 text-center font-mono text-xs text-ink-muted"
                         >
-                          Chưa có đăng ký nào
+                          Chưa có đăng ký nào trong mục này
                         </td>
                       </tr>
                     )}
