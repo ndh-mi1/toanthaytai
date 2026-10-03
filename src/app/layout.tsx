@@ -1,0 +1,48 @@
+import type { Metadata } from "next";
+import { Bricolage_Grotesque, Inter, JetBrains_Mono } from "next/font/google";
+import "./globals.css";
+import "katex/dist/katex.min.css";
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-bricolage",
+  display: "swap",
+  weight: ["700", "800"],
+});
+
+const inter = Inter({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-inter",
+  display: "swap",
+  weight: ["400", "500", "600"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-jetbrains",
+  display: "swap",
+  weight: ["500", "700"],
+});
+
+export const metadata: Metadata = {
+  title: "Lớp Toán Thầy Tài · Ôn Toán 10 · 11 · 12",
+  description:
+    "Ôn luyện Toán 10, 11, 12. Online và Offline. Luyện thi TN THPT và ĐGNL. Hotline 096 122 36 80.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="vi"
+      className={`${bricolage.variable} ${inter.variable} ${jetbrainsMono.variable} scroll-smooth`}
+    >
+      <body className="min-h-screen bg-paper text-ink selection:bg-accent-lime selection:text-ink">
+        {children}
+      </body>
+    </html>
+  );
+}
