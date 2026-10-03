@@ -3422,17 +3422,15 @@ export default function AdminDashboardPage() {
                               </div>
 
                               <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-                                {pdfPageScreenshots.length > 0 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenCropModal(q.id)}
-                                    className="px-2 py-1 rounded bg-accent-orange/10 hover:bg-accent-orange/20 text-accent-orange border border-accent-orange/30 font-mono text-[10px] font-bold flex items-center gap-1 transition-colors"
-                                    title="Cắt lại hình khác từ các trang PDF gốc của đề thi"
-                                  >
-                                    <Scissors className="w-3 h-3" />
-                                    <span>✂️ Cắt lại</span>
-                                  </button>
-                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenCropModal(q.id)}
+                                  className="px-2 py-1 rounded bg-accent-orange/10 hover:bg-accent-orange/20 text-accent-orange border border-accent-orange/30 font-mono text-[10px] font-bold flex items-center gap-1 transition-colors"
+                                  title="Cắt lại hình vẽ / đồ thị từ trang đề"
+                                >
+                                  <Scissors className="w-3 h-3" />
+                                  <span>✂️ Cắt lại</span>
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => handlePasteFromClipboard(q.id)}
@@ -3466,17 +3464,15 @@ export default function AdminDashboardPage() {
                             </div>
                           ) : (
                             <div className="flex items-center justify-end gap-1.5 pt-0.5 flex-wrap">
-                              {pdfPageScreenshots.length > 0 && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenCropModal(q.id)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-card-sm bg-accent-orange text-paper-white hover:bg-accent-orange/90 font-mono text-[10px] font-bold shadow-sm transition-all"
-                                  title="Mở bảng trang PDF để kéo chuột cắt hình vẽ / đồ thị cho câu này"
-                                >
-                                  <Scissors className="w-3 h-3" />
-                                  <span>✂️ Cắt từ trang đề</span>
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleOpenCropModal(q.id)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-card-sm bg-accent-orange text-paper-white hover:bg-accent-orange/90 font-mono text-[10px] font-bold shadow-sm transition-all"
+                                title="Mở bảng trang đề để kéo chuột cắt hình vẽ / đồ thị cho câu này"
+                              >
+                                <Scissors className="w-3 h-3" />
+                                <span>✂️ Cắt từ trang đề</span>
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handlePasteFromClipboard(q.id)}
@@ -4449,8 +4445,16 @@ export default function AdminDashboardPage() {
         targetQuestionContent={
           formQuestions.find((q) => q.id === activeCropQId)?.content
         }
-        pdfPages={pdfPageScreenshots}
+        pdfPages={
+          pdfPageScreenshots.length > 0
+            ? pdfPageScreenshots
+            : (() => {
+                const currentQ = formQuestions.find((q) => q.id === activeCropQId);
+                return currentQ?.image_url ? [{ page: 1, data_url: currentQ.image_url }] : [];
+              })()
+        }
         onConfirmCrop={handleConfirmCrop}
+        onUploadPdfPages={(pages) => setPdfPageScreenshots(pages)}
       />
     </div>
   );

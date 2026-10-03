@@ -11,6 +11,7 @@ interface PdfCropModalProps {
   pdfPages: { page: number; data_url: string }[];
   initialPage?: number;
   onConfirmCrop: (questionId: number, croppedDataUrl: string) => void;
+  onUploadPdfPages?: (pages: { page: number; data_url: string }[]) => void;
 }
 
 type CropRect = { x: number; y: number; width: number; height: number };
@@ -23,7 +24,10 @@ export default function PdfCropModal({
   pdfPages,
   initialPage = 1,
   onConfirmCrop,
+  onUploadPdfPages,
 }: PdfCropModalProps) {
+  const [localPages, setLocalPages] = useState<{ page: number; data_url: string }[]>(pdfPages);
+  const [isProcessingPdf, setIsProcessingPdf] = useState(false);
   const [activePage, setActivePage] = useState<number>(initialPage);
   const [drawingPage, setDrawingPage] = useState<number | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -38,7 +42,13 @@ export default function PdfCropModal({
   const pageSectionRefs = useRef<Map<number, HTMLElement>>(new Map());
   const didScrollToInitial = useRef(false);
 
-  const sortedPages = [...pdfPages].sort((a, b) => a.page - b.page);
+  useEffect(() => {
+    if (isOpen) {
+      setLocalPages(pdfPages);
+    }
+  }, [isOpen, pdfPages]);
+
+  const sortedPages = [...localPages].sort((a, b) => a.page - b.page);
 
   // Reset + cuộn tới trang gợi ý khi mở modal
   useEffect(() => {
@@ -119,7 +129,11 @@ export default function PdfCropModal({
             const reader = new FileReader();
             reader.onload = () => {
               if (typeof reader.result === "string") {
-                setPreviewSnippet(reader.result);
+                const dataUrl = reader.result;
+                if (localPages.length === 0) {
+                  setLocalPages([{ page: 1, data_url: dataUrl }]);
+                }
+                setPreviewSnippet(dataUrl);
                 setCropRect(null);
                 setDrawingPage(null);
                 setPasteToast("Đã dán ảnh từ Clipboard thành công!");
@@ -136,7 +150,7 @@ export default function PdfCropModal({
 
     window.addEventListener("paste", handlePaste);
     return () => window.removeEventListener("paste", handlePaste);
-  }, [isOpen]);
+  }, [isOpen, localPages.length]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -218,6 +232,63 @@ export default function PdfCropModal({
     onClose();
   };
 
+  const handleUploadPageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    const file = files[0];
+
+    if (file.name.toLowerCase().endsWith(".pdf")) {
+      setIsProcessingPdf(true);
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+        const res = await fetch("/api/assignments/parse-document", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (data.pdf_page_screenshots && Array.isArray(data.pdf_page_screenshots) && data.pdf_page_screenshots.length > 0) {
+          setLocalPages(data.pdf_page_screenshots);
+          onUploadPdfPages?.(data.pdf_page_screenshots);
+          setPasteToast(`Đã nạp ${data.pdf_page_screenshots.length} trang PDF thành công!`);
+          setTimeout(() => setPasteToast(null), 3500);
+        } else {
+          alert("Không thể trích xuất trang từ file PDF này.");
+        }
+      } catch (err: any) {
+        alert("Lỗi tải PDF: " + (err.message || "Không xác định"));
+      } finally {
+        setIsProcessingPdf(false);
+      }
+    } else if (file.type.startsWith("image/")) {
+      const newPages: { page: number; data_url: string }[] = [];
+      const readPromises = Array.from(files).map((f, idx) => {
+        return new Promise<void>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === "string") {
+              newPages.push({
+                page: localPages.length + idx + 1,
+                data_url: reader.result,
+              });
+            }
+            resolve();
+          };
+          reader.readAsDataURL(f);
+        });
+      });
+      await Promise.all(readPromises);
+      if (newPages.length > 0) {
+        const combined = [...localPages, ...newPages];
+        setLocalPages(combined);
+        onUploadPdfPages?.(combined);
+        setPasteToast(`Đã thêm ${newPages.length} trang ảnh!`);
+        setTimeout(() => setPasteToast(null), 3000);
+      }
+    }
+    e.target.value = "";
+  };
+
   const handleUploadLocalFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -276,6 +347,20 @@ export default function PdfCropModal({
               </div>
             )}
 
+            <label
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-border-subtle bg-paper-white hover:bg-paper-cream text-ink font-mono text-xs font-bold cursor-pointer transition-colors"
+              title="Tải thêm ảnh trang đề hoặc file PDF đề thi khác"
+            >
+              <Upload className="w-3 h-3 text-accent-orange" />
+              <span>Nạp thêm trang</span>
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                className="hidden"
+                onChange={handleUploadPageFile}
+              />
+            </label>
+
             <div className="hidden sm:flex items-center gap-1 border border-border-subtle rounded bg-paper-white px-1.5 py-0.5 text-xs font-mono">
               <button
                 type="button"
@@ -329,12 +414,72 @@ export default function PdfCropModal({
         {/* Scrollable pages */}
         <div
           ref={scrollRef}
-          className="flex-1 overflow-y-auto overflow-x-auto bg-slate-100 p-4 select-none"
+          className="flex-1 overflow-y-auto overflow-x-auto bg-slate-100 p-4 select-none min-h-[360px]"
         >
-          {sortedPages.length === 0 ? (
+          {isProcessingPdf ? (
             <div className="text-center py-20 text-ink-muted">
-              <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-2 opacity-50" />
-              <p>Đang tải ảnh trang đề thi...</p>
+              <RefreshCw className="w-10 h-10 animate-spin mx-auto mb-3 text-accent-orange" />
+              <p className="font-mono text-sm font-bold text-ink">Đang phân tích và nạp các trang PDF đề thi...</p>
+              <p className="text-xs text-ink-muted mt-1">Vui lòng đợi giây lát</p>
+            </div>
+          ) : sortedPages.length === 0 ? (
+            <div className="max-w-md mx-auto text-center py-12 px-6 bg-paper-white rounded-card border-2 border-dashed border-border-subtle my-auto shadow-sm">
+              <div className="w-14 h-14 rounded-full bg-accent-orange/15 text-accent-orange flex items-center justify-center mx-auto mb-4 font-bold">
+                <Scissors className="w-7 h-7" />
+              </div>
+              <h3 className="font-mono text-base font-bold text-ink mb-1">
+                Chưa có trang đề thi để cắt hình
+              </h3>
+              <p className="text-xs text-ink-muted mb-6 leading-relaxed">
+                Tải ảnh chụp trang đề, nạp file PDF đề thi gốc hoặc nhấn <kbd className="px-1.5 py-0.5 rounded bg-paper-cream border border-border-subtle font-mono text-[11px] font-bold text-ink">Ctrl + V</kbd> để dán ảnh chụp màn hình (Snipping Tool).
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                <label className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-card-sm bg-accent-orange text-paper-white hover:bg-accent-orange/90 font-mono text-xs font-bold shadow-sm cursor-pointer transition-all">
+                  <Upload className="w-4 h-4" />
+                  <span>📁 Tải ảnh hoặc PDF đề</span>
+                  <input
+                    type="file"
+                    accept="image/*,application/pdf"
+                    className="hidden"
+                    onChange={handleUploadPageFile}
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const clipboardItems = await navigator.clipboard.read();
+                      for (const item of clipboardItems) {
+                        const imgType = item.types.find((t) => t.startsWith("image/"));
+                        if (imgType) {
+                          const blob = await item.getType(imgType);
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === "string") {
+                              const dataUrl = reader.result;
+                              setLocalPages([{ page: 1, data_url: dataUrl }]);
+                              setPreviewSnippet(dataUrl);
+                              setPasteToast("Đã dán ảnh từ Clipboard!");
+                              setTimeout(() => setPasteToast(null), 3000);
+                            }
+                          };
+                          reader.readAsDataURL(blob);
+                          return;
+                        }
+                      }
+                      alert("Clipboard không có dữ liệu hình ảnh. Dùng Win + Shift + S chụp trước nhé.");
+                    } catch {
+                      alert("Trình duyệt chặn Clipboard. Hãy nhấn phím Ctrl + V trực tiếp trên bàn phím.");
+                    }
+                  }}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-card-sm bg-paper-cream hover:bg-paper-white text-ink border border-border-subtle hover:border-ink font-mono text-xs font-semibold cursor-pointer transition-colors"
+                >
+                  <Clipboard className="w-4 h-4" />
+                  <span>📋 Dán từ Clipboard</span>
+                </button>
+              </div>
             </div>
           ) : (
             <div
