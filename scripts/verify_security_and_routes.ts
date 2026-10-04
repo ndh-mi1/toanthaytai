@@ -65,6 +65,7 @@ assert(allRoutes.length >= 20, "Hệ thống có đủ các API routes nghiệp 
 const publicAllowed = [
   "consultation-leads", // POST public từ Landing page
   "template", // GET tải file excel mẫu
+  "assistants", // GET public danh sách trợ giảng từ Landing page
 ];
 
 for (const routePath of allRoutes) {

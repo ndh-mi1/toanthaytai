@@ -55,7 +55,9 @@ export async function GET(req: NextRequest) {
       schedule_day: c.schedule_day,
       schedule_time: c.schedule_time,
       ta_id: c.ta_id,
-      ta_name: c.ta?.full_name || null,
+      ta_name: c.ta?.full_name
+        ? c.ta.full_name.replace(/\s*\((Trợ Giảng|TA)\)/gi, "").trim()
+        : null,
       ta_phone: c.ta?.phone || null,
       enrollment_count: c.class_enrollments?.[0]?.count || 0,
       created_at: c.created_at,

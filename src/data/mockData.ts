@@ -21,7 +21,9 @@ export interface AssistantInfo {
   role: string;
   specialty: string;
   assignedGrades: string;
-  avatarUrl: string;
+  avatarUrl?: string;
+  phone?: string;
+  initial?: string;
 }
 
 export interface ClassItem {
