@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { generateSessionPin } from "@/lib/attendance-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -130,6 +131,7 @@ export async function POST(req: NextRequest) {
       message: `Đã mở phiên điểm danh cho lớp "${classData.name}" (Hiệu lực 30 phút, bán kính 200m).`,
       session: {
         ...newSession,
+        pin_code: generateSessionPin(newSession.id),
         class_name: classData.name,
         grade: classData.grade,
         level: classData.level,

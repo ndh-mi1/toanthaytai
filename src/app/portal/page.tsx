@@ -33,6 +33,7 @@ import {
   Filter,
   Navigation,
   Compass,
+  KeyRound,
 } from "lucide-react";
 import {
   getDeadlineCountdown,
@@ -170,6 +171,8 @@ export default function StudentPortalPage() {
   const [checkInMsg, setCheckInMsg] = useState<{
     [sessionId: string]: { type: "success" | "error"; text: string; distance_m?: number };
   }>({});
+  const [pinInputs, setPinInputs] = useState<{ [sessionId: string]: string }>({});
+  const [showPinInput, setShowPinInput] = useState<{ [sessionId: string]: boolean }>({});
 
   // Khóa cuộn trang khi modal mở
   useEffect(() => {
@@ -393,6 +396,124 @@ export default function StudentPortalPage() {
       }
     );
   };
+
+  // Học sinh check-in bằng Mã PIN lớp học (Gợi ý 6)
+  const handleStudentPinCheckIn = async (sessionId: string, pinInputVal?: string) => {
+    const pin = (pinInputVal || pinInputs[sessionId] || "").trim();
+    if (!pin) {
+      setCheckInMsg((prev) => ({
+        ...prev,
+        [sessionId]: {
+          type: "error",
+          text: "Vui lòng nhập mã PIN 4 số do Thầy hoặc Trợ giảng cung cấp tại lớp.",
+        },
+      }));
+      return;
+    }
+
+    setCheckingInId(sessionId);
+    setCheckInMsg((prev) => {
+      const copy = { ...prev };
+      delete copy[sessionId];
+      return copy;
+    });
+
+    try {
+      const res = await fetch("/api/attendance/check-in", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: sessionId,
+          pin_code: pin,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setCheckInMsg((prev) => ({
+          ...prev,
+          [sessionId]: {
+            type: "error",
+            text: data.error || "Mã PIN không chính xác hoặc phiên đã kết thúc.",
+          },
+        }));
+        return;
+      }
+
+      setCheckInMsg((prev) => ({
+        ...prev,
+        [sessionId]: {
+          type: "success",
+          text: data.message || "Điểm danh thành công bằng Mã PIN lớp học!",
+          distance_m: 0,
+        },
+      }));
+
+      await loadActiveAttendance();
+    } catch (err: any) {
+      setCheckInMsg((prev) => ({
+        ...prev,
+        [sessionId]: {
+          type: "error",
+          text: err.message || "Lỗi kết nối máy chủ.",
+        },
+      }));
+    } finally {
+      setCheckingInId(null);
+    }
+  };
+
+  // Tự động kiểm tra nếu học sinh quét mã QR (mở link chứa checkin_session và pin/token)
+  useEffect(() => {
+    if (typeof window === "undefined" || !profile) return;
+    const urlParams = new URLSearchParams(window.location.search);
+    const checkinSession = urlParams.get("checkin_session");
+    const pin = urlParams.get("pin");
+    const token = urlParams.get("token");
+
+    if (checkinSession && (pin || token)) {
+      setCheckingInId(checkinSession);
+      fetch("/api/attendance/check-in", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: checkinSession,
+          pin_code: pin,
+          qr_token: token,
+        }),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.success) {
+            setCheckInMsg((prev) => ({
+              ...prev,
+              [checkinSession]: {
+                type: "success",
+                text: "🎉 Quét mã QR lớp học thành công! Bạn đã được điểm danh.",
+                distance_m: 0,
+              },
+            }));
+            loadActiveAttendance();
+            // Xóa query param khỏi thanh địa chỉ để tránh check-in lặp lại khi F5
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } else {
+            setCheckInMsg((prev) => ({
+              ...prev,
+              [checkinSession]: {
+                type: "error",
+                text: data.error || "Mã QR đã hết hạn. Vui lòng quét lại mã mới trên màn hình lớp.",
+              },
+            }));
+          }
+        })
+        .catch((err) => {
+          console.error("Lỗi tự động check-in qua QR:", err);
+        })
+        .finally(() => {
+          setCheckingInId(null);
+        });
+    }
+  }, [profile]);
 
   useEffect(() => {
     if (profile) {
@@ -947,14 +1068,16 @@ export default function StudentPortalPage() {
                     </div>
 
                     {/* Card Footer / Action */}
-                    <div className="pt-4 border-t border-border-subtle flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div className="pt-4 border-t border-border-subtle flex flex-col items-stretch gap-3">
                       {hasCheckedIn ? (
                         <div className="flex items-center justify-between w-full">
                           <div className="flex items-center gap-2">
                             {record?.status === "present" ? (
                               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-pill bg-accent-lime text-ink border border-ink font-mono text-xs font-bold">
                                 <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                ĐÃ ĐIỂM DANH ({formatDistance(record.distance_m)})
+                                {record.distance_m === 0
+                                  ? "ĐÃ ĐIỂM DANH (Tại lớp)"
+                                  : `ĐÃ ĐIỂM DANH (${formatDistance(record.distance_m)})`}
                               </span>
                             ) : record?.status === "out_of_range" ? (
                               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-pill bg-amber-100 text-amber-900 border border-amber-300 font-mono text-xs font-bold">
@@ -979,23 +1102,87 @@ export default function StudentPortalPage() {
                           )}
                         </div>
                       ) : (
-                        <button
-                          disabled={isCheckingIn}
-                          onClick={() => handleStudentCheckIn(session.id)}
-                          className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-pill bg-accent-orange hover:bg-accent-orange-hover text-paper-white font-mono text-xs font-bold border border-ink shadow-retro transition-all disabled:opacity-50"
-                        >
-                          {isCheckingIn ? (
-                            <>
-                              <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                              <span>Đang định vị & xác thực GPS...</span>
-                            </>
-                          ) : (
-                            <>
-                              <Navigation className="w-4 h-4" />
-                              <span>Điểm danh GPS ngay (Bán kính 200m)</span>
-                            </>
-                          )}
-                        </button>
+                        <div className="space-y-3 w-full">
+                          <button
+                            disabled={isCheckingIn}
+                            onClick={() => handleStudentCheckIn(session.id)}
+                            className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-pill bg-accent-orange hover:bg-accent-orange-hover text-paper-white font-mono text-xs font-bold border border-ink shadow-retro transition-all disabled:opacity-50"
+                          >
+                            {isCheckingIn ? (
+                              <>
+                                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                <span>Đang định vị & xác thực GPS...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Navigation className="w-4 h-4" />
+                                <span>Điểm danh GPS ngay (Bán kính 200m)</span>
+                              </>
+                            )}
+                          </button>
+
+                          {/* Lựa chọn thay thế: Nhập mã PIN lớp học */}
+                          <div className="pt-2 border-t border-border-subtle">
+                            {!showPinInput[session.id] ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setShowPinInput((prev) => ({ ...prev, [session.id]: true }))
+                                }
+                                className="w-full text-center py-1 font-mono text-[11px] text-ink-muted hover:text-ink underline flex items-center justify-center gap-1.5 transition-colors"
+                              >
+                                <KeyRound className="w-3.5 h-3.5 text-accent-orange" />
+                                <span>Lỗi GPS hoặc không có vị trí? Nhập mã PIN 4 số</span>
+                              </button>
+                            ) : (
+                              <div className="p-3 bg-paper-cream rounded-card border border-ink/40 space-y-2 animate-fadeIn">
+                                <div className="flex items-center justify-between text-[11px] font-mono text-ink">
+                                  <span className="font-bold flex items-center gap-1">
+                                    <KeyRound className="w-3.5 h-3.5 text-accent-orange" />
+                                    Mã PIN lớp học (Thầy/Trợ giảng đọc trên bảng):
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setShowPinInput((prev) => ({ ...prev, [session.id]: false }))
+                                    }
+                                    className="text-ink-muted hover:text-ink text-xs"
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="text"
+                                    maxLength={4}
+                                    placeholder="Ví dụ: 8246"
+                                    value={pinInputs[session.id] || ""}
+                                    onChange={(e) => {
+                                      const val = e.target.value.replace(/\D/g, "");
+                                      setPinInputs((prev) => ({ ...prev, [session.id]: val }));
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        handleStudentPinCheckIn(session.id);
+                                      }
+                                    }}
+                                    className="flex-1 px-3 py-1.5 rounded-pill border border-ink bg-paper-white font-mono text-center tracking-widest text-sm font-black text-ink focus:outline-none"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      isCheckingIn || (pinInputs[session.id] || "").length !== 4
+                                    }
+                                    onClick={() => handleStudentPinCheckIn(session.id)}
+                                    className="px-4 py-1.5 rounded-pill bg-accent-lime text-ink border border-ink font-mono text-xs font-bold hover:bg-green-400 transition-colors disabled:opacity-50 shadow-xs"
+                                  >
+                                    {isCheckingIn ? "..." : "Xác nhận"}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
                       )}
                     </div>
                   </div>

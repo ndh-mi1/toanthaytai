@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { generateSessionPin } from "@/lib/attendance-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -163,6 +164,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
         session_lat: session.session_lat,
         session_lng: session.session_lng,
         radius_m: session.radius_m || 200,
+        pin_code: generateSessionPin(session.id),
         opened_at: session.opened_at,
         expires_at: session.expires_at,
         is_active: isStillActive,

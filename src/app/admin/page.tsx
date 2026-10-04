@@ -52,7 +52,13 @@ import {
   Radio,
   Compass,
   UserX,
+  QrCode,
+  KeyRound,
+  Maximize2,
+  Minimize2,
+  ChevronDown,
 } from "lucide-react";
+import QRCode from "qrcode";
 import {
   HomeworkQuestion,
   QuestionType,
@@ -62,6 +68,8 @@ import {
   AttendanceSessionItem,
   formatDistance,
   getSessionRemainingTime,
+  generateSessionPin,
+  generateDynamicQrToken,
 } from "@/lib/attendance-helpers";
 import { parseHomeworkExcelFile } from "@/lib/excel-helpers";
 import { MathText } from "@/components/ui/MathText";
@@ -340,6 +348,18 @@ export default function AdminDashboardPage() {
   } | null>(null);
   const [reportSearchTerm, setReportSearchTerm] = useState("");
   const [reportStatusFilter, setReportStatusFilter] = useState<"all" | "present" | "out_of_range" | "absent">("all");
+
+  // Modal Chiếu QR Lớp Học (Gợi ý 1) & PIN (Gợi ý 6)
+  const [showQrModal, setShowQrModal] = useState(false);
+  const [selectedQrSession, setSelectedQrSession] = useState<any | null>(null);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("");
+  const [qrCountdown, setQrCountdown] = useState<number>(20);
+  const [qrIsFullscreen, setQrIsFullscreen] = useState(false);
+
+  // Trạng thái thao tác Duyệt Tay
+  const [manualLoadingStudentId, setManualLoadingStudentId] = useState<string | null>(null);
+  const [manualActionMsg, setManualActionMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [openManualMenuStudentId, setOpenManualMenuStudentId] = useState<string | null>(null);
 
   // ==========================================
   // EFFECT: KHỞI TẠO USER PROFILE
@@ -654,6 +674,141 @@ export default function AdminDashboardPage() {
       console.error("Lỗi tải báo cáo điểm danh:", err);
     } finally {
       setAttendanceReportLoading(false);
+    }
+  };
+
+  // Trình chiếu QR lớp học (Gợi ý 1)
+  const handleOpenClassroomQr = (session: any) => {
+    setSelectedQrSession(session);
+    setShowQrModal(true);
+    setQrCountdown(20);
+  };
+
+  // Tự động xoay mã QR động mỗi 20s
+  useEffect(() => {
+    if (!showQrModal || !selectedQrSession) return;
+
+    let isMounted = true;
+    const generateCurrentQr = async () => {
+      try {
+        const token = generateDynamicQrToken(selectedQrSession.id, Date.now());
+        const pin = generateSessionPin(selectedQrSession.id);
+        const origin = typeof window !== "undefined" ? window.location.origin : "https://loptoanthaytai.vercel.app";
+        const targetUrl = `${origin}/portal?checkin_session=${selectedQrSession.id}&pin=${pin}&token=${token}`;
+        const url = await QRCode.toDataURL(targetUrl, {
+          width: 420,
+          margin: 2,
+          color: {
+            dark: "#1A1918",
+            light: "#FFFFFF",
+          },
+        });
+        if (isMounted) setQrCodeDataUrl(url);
+      } catch (err) {
+        console.error("Lỗi tạo QR:", err);
+      }
+    };
+
+    generateCurrentQr();
+
+    const interval = setInterval(() => {
+      setQrCountdown((prev) => {
+        if (prev <= 1) {
+          generateCurrentQr();
+          return 20;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [showQrModal, selectedQrSession]);
+
+  // Duyệt tay cho học sinh (Manual Check-in / Override)
+  const handleManualCheckIn = async (
+    sessionId: string,
+    studentId: string,
+    reason: string = "Duyệt tay trực tiếp",
+    action: "present" | "remove" = "present"
+  ) => {
+    setManualLoadingStudentId(studentId);
+    setManualActionMsg(null);
+    setOpenManualMenuStudentId(null);
+
+    try {
+      const res = await fetch(`/api/attendance/sessions/${sessionId}/manual-checkin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_id: studentId,
+          reason,
+          action,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setManualActionMsg({
+          type: "error",
+          text: data.error || "Không thể thực hiện duyệt tay.",
+        });
+        return;
+      }
+
+      setManualActionMsg({
+        type: "success",
+        text: data.message || "Đã cập nhật trạng thái điểm danh!",
+      });
+
+      // Cập nhật attendanceReportData ngay lập tức để UI mượt mà
+      if (attendanceReportData) {
+        const updatedStudents = attendanceReportData.students.map((st: any) => {
+          if (st.student_id === studentId) {
+            return {
+              ...st,
+              status: action === "present" ? "present" : "absent",
+              distance_m: action === "present" ? 0 : null,
+              check_in_time: action === "present" ? new Date().toISOString() : null,
+              manual_reason: action === "present" ? reason : null,
+            };
+          }
+          return st;
+        });
+
+        const newPresent = updatedStudents.filter((s: any) => s.status === "present").length;
+        const newAbsent = updatedStudents.filter((s: any) => s.status === "absent").length;
+        const newOutOfRange = updatedStudents.filter((s: any) => s.status === "out_of_range").length;
+        const total = updatedStudents.length;
+
+        setAttendanceReportData({
+          ...attendanceReportData,
+          students: updatedStudents,
+          summary: {
+            ...attendanceReportData.summary,
+            present: newPresent,
+            present_count: newPresent,
+            absent: newAbsent,
+            absent_count: newAbsent,
+            out_of_range: newOutOfRange,
+            out_of_range_count: newOutOfRange,
+            present_rate: total > 0 ? Math.round((newPresent / total) * 100) : 0,
+            attendance_rate: total > 0 ? Math.round((newPresent / total) * 100) : 0,
+          },
+        });
+      }
+
+      // Làm mới danh sách phiên ngoài trang chính
+      fetchAttendanceSessions(attendanceClassFilter);
+    } catch (err: any) {
+      setManualActionMsg({
+        type: "error",
+        text: err.message || "Lỗi kết nối máy chủ.",
+      });
+    } finally {
+      setManualLoadingStudentId(null);
     }
   };
 
@@ -2086,6 +2241,17 @@ export default function AdminDashboardPage() {
                           </div>
                         </div>
 
+                        {/* Mã PIN khẩn cấp (Gợi ý 6) */}
+                        <div className="mb-4 p-2.5 rounded-card-sm bg-accent-orange/10 border border-accent-orange/40 flex items-center justify-between">
+                          <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-ink">
+                            <KeyRound className="w-3.5 h-3.5 text-accent-orange" />
+                            <span>MÃ PIN 4 SỐ:</span>
+                          </div>
+                          <span className="font-mono text-sm font-black tracking-widest text-ink bg-paper-white px-2.5 py-0.5 rounded border border-ink shadow-xs">
+                            {session.pin_code || generateSessionPin(session.id)}
+                          </span>
+                        </div>
+
                         {/* Tiến độ sĩ số */}
                         <div className="pt-3 border-t border-border-subtle mb-4">
                           <StripedGauge
@@ -2102,14 +2268,27 @@ export default function AdminDashboardPage() {
                       </div>
 
                       {/* Footer Actions */}
-                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle">
-                        <button
-                          onClick={() => handleViewAttendanceReport(session.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-paper-cream hover:bg-accent-orange hover:text-paper-white border border-ink text-ink font-mono text-xs font-bold transition-colors"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Báo cáo buổi ({presentCount}/{totalEnrolled})</span>
-                        </button>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border-subtle">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleViewAttendanceReport(session.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-pill bg-paper-cream hover:bg-accent-orange hover:text-paper-white border border-ink text-ink font-mono text-xs font-bold transition-colors"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Báo cáo ({presentCount}/{totalEnrolled})</span>
+                          </button>
+
+                          {isActive && (
+                            <button
+                              onClick={() => handleOpenClassroomQr(session)}
+                              title="Chiếu mã QR động cho học sinh quét tại lớp"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-pill bg-accent-lime hover:bg-green-400 text-ink border border-ink font-mono text-xs font-bold transition-colors shadow-xs"
+                            >
+                              <QrCode className="w-3.5 h-3.5" />
+                              <span>Chiếu QR</span>
+                            </button>
+                          )}
+                        </div>
 
                         {isActive && (
                           <button
@@ -4466,13 +4645,32 @@ export default function AdminDashboardPage() {
                   </p>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => setShowAttendanceReportModal(false)}
-                className="w-9 h-9 rounded-full border border-ink bg-paper-white hover:bg-accent-orange hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-2 sm:gap-3">
+                {attendanceReportData?.session?.is_active && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenClassroomQr(attendanceReportData.session)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-accent-lime hover:bg-green-400 text-ink border border-ink font-mono text-xs font-bold transition-colors shadow-xs"
+                    title="Chiếu mã QR lớp học cho học sinh quét"
+                  >
+                    <QrCode className="w-3.5 h-3.5" />
+                    <span>Chiếu QR</span>
+                  </button>
+                )}
+                {attendanceReportData?.session && (
+                  <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-accent-orange/15 border border-accent-orange font-mono text-xs font-bold text-ink">
+                    <KeyRound className="w-3.5 h-3.5 text-accent-orange" />
+                    <span>PIN: {attendanceReportData.session.pin_code || generateSessionPin(attendanceReportData.session.id)}</span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowAttendanceReportModal(false)}
+                  className="w-9 h-9 rounded-full border border-ink bg-paper-white hover:bg-accent-orange hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             {/* Modal Body */}
@@ -4484,6 +4682,32 @@ export default function AdminDashboardPage() {
                 </div>
               ) : attendanceReportData ? (
                 <>
+                  {/* Feedback Message khi thao tác duyệt tay */}
+                  {manualActionMsg && (
+                    <div
+                      className={`p-3 rounded-card-sm border text-xs font-mono flex items-center justify-between ${
+                        manualActionMsg.type === "success"
+                          ? "bg-accent-lime/20 border-accent-lime text-ink"
+                          : "bg-red-50 border-red-500 text-red-700"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        {manualActionMsg.type === "success" ? (
+                          <CheckCircle className="w-4 h-4 text-green-700 shrink-0" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                        )}
+                        <span>{manualActionMsg.text}</span>
+                      </div>
+                      <button
+                        onClick={() => setManualActionMsg(null)}
+                        className="text-xs font-bold hover:underline ml-2"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  )}
+
                   {/* Summary Metric Cards */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div className="p-4 rounded-card-sm bg-accent-lime/15 border border-accent-lime">
@@ -4580,12 +4804,13 @@ export default function AdminDashboardPage() {
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-paper-cream border-b border-ink font-mono text-[11px] font-bold uppercase text-ink">
-                          <th className="py-2.5 px-3 w-12 text-center">STT</th>
-                          <th className="py-2.5 px-4">Học sinh</th>
+                          <th className="py-2.5 px-3 w-10 text-center">STT</th>
+                          <th className="py-2.5 px-3">Học sinh</th>
                           <th className="py-2.5 px-3">SĐT</th>
                           <th className="py-2.5 px-3">Trạng thái</th>
                           <th className="py-2.5 px-3">Khoảng cách</th>
-                          <th className="py-2.5 px-4 text-right">Giờ check-in</th>
+                          <th className="py-2.5 px-3 text-right">Giờ check-in</th>
+                          <th className="py-2.5 px-3 text-center w-36">Duyệt tay</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border-subtle font-sans text-xs">
@@ -4608,7 +4833,7 @@ export default function AdminDashboardPage() {
                             return (
                               <tr key={st.student_id} className="hover:bg-paper-cream/50 transition-colors">
                                 <td className="py-3 px-3 text-center font-mono text-ink-muted">{idx + 1}</td>
-                                <td className="py-3 px-4">
+                                <td className="py-3 px-3">
                                   <div className="font-bold text-ink">{st.full_name}</div>
                                   <div className="font-mono text-[11px] text-ink-muted">@{st.username}</div>
                                 </td>
@@ -4647,7 +4872,7 @@ export default function AdminDashboardPage() {
                                     <span className="text-ink-muted">--</span>
                                   )}
                                 </td>
-                                <td className="py-3 px-4 text-right font-mono text-ink-muted">
+                                <td className="py-3 px-3 text-right font-mono text-ink-muted">
                                   {st.check_in_time
                                     ? new Date(st.check_in_time).toLocaleTimeString("vi-VN", {
                                         hour: "2-digit",
@@ -4656,12 +4881,92 @@ export default function AdminDashboardPage() {
                                       })
                                     : "--"}
                                 </td>
+                                <td className="py-3 px-3 text-center">
+                                  {st.status !== "present" ? (
+                                    <div className="relative inline-block text-left">
+                                      <button
+                                        type="button"
+                                        disabled={manualLoadingStudentId === st.student_id}
+                                        onClick={() =>
+                                          setOpenManualMenuStudentId(
+                                            openManualMenuStudentId === st.student_id ? null : st.student_id
+                                          )
+                                        }
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-pill bg-accent-orange hover:bg-accent-orange-hover text-paper-white font-mono text-[11px] font-bold border border-ink shadow-xs transition-colors disabled:opacity-50"
+                                      >
+                                        {manualLoadingStudentId === st.student_id ? (
+                                          <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" />
+                                        ) : (
+                                          <Check className="w-3 h-3 stroke-[3]" />
+                                        )}
+                                        <span>Duyệt tay</span>
+                                        <ChevronDown className="w-3 h-3" />
+                                      </button>
+
+                                      {openManualMenuStudentId === st.student_id && (
+                                        <div className="absolute right-0 mt-1 w-52 bg-paper-white border-2 border-ink rounded-card shadow-retro z-40 py-1.5 animate-fadeIn">
+                                          <div className="px-3 py-1 font-mono text-[10px] uppercase text-ink-muted border-b border-border-subtle font-bold">
+                                            Chọn lý do duyệt có mặt
+                                          </div>
+                                          {[
+                                            { label: "⚡ Duyệt nhanh có mặt", reason: "Duyệt nhanh có mặt tại lớp" },
+                                            { label: "📱 Không mang điện thoại", reason: "Không mang điện thoại" },
+                                            { label: "🪫 Điện thoại hết pin", reason: "Điện thoại hết pin" },
+                                            { label: "📍 Lỗi định vị GPS", reason: "Lỗi thiết bị / định vị GPS" },
+                                            { label: "⏰ Đi học muộn (có phép)", reason: "Đi muộn có phép" },
+                                            { label: "🔄 Học sinh học bù ca", reason: "Học sinh học bù khác ca" },
+                                          ].map((item) => (
+                                            <button
+                                              key={item.reason}
+                                              type="button"
+                                              onClick={() =>
+                                                handleManualCheckIn(
+                                                  attendanceReportData.session.id,
+                                                  st.student_id,
+                                                  item.reason,
+                                                  "present"
+                                                )
+                                              }
+                                              className="w-full text-left px-3 py-1.5 text-xs font-sans text-ink hover:bg-accent-lime/30 transition-colors flex items-center justify-between"
+                                            >
+                                              <span>{item.label}</span>
+                                            </button>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <div className="flex items-center justify-center gap-1.5">
+                                      {st.distance_m === 0 && (
+                                        <span className="font-mono text-[10px] text-ink bg-accent-lime/20 border border-ink/40 px-1.5 py-0.5 rounded">
+                                          {st.manual_reason ? st.manual_reason.slice(0, 10) : "Duyệt tay"}
+                                        </span>
+                                      )}
+                                      <button
+                                        type="button"
+                                        disabled={manualLoadingStudentId === st.student_id}
+                                        onClick={() =>
+                                          handleManualCheckIn(
+                                            attendanceReportData.session.id,
+                                            st.student_id,
+                                            "Hủy duyệt",
+                                            "remove"
+                                          )
+                                        }
+                                        title="Hủy điểm danh của học sinh này (chuyển về vắng)"
+                                        className="px-2 py-0.5 rounded text-[11px] font-mono text-red-600 hover:bg-red-50 border border-red-300 transition-colors"
+                                      >
+                                        Hủy
+                                      </button>
+                                    </div>
+                                  )}
+                                </td>
                               </tr>
                             );
                           })}
                         {attendanceReportData.students.length === 0 && (
                           <tr>
-                            <td colSpan={6} className="py-8 text-center font-mono text-xs text-ink-muted">
+                            <td colSpan={7} className="py-8 text-center font-mono text-xs text-ink-muted">
                               Lớp chưa có học sinh nào được xếp vào danh sách.
                             </td>
                           </tr>
@@ -4671,6 +4976,102 @@ export default function AdminDashboardPage() {
                   </div>
                 </>
               ) : null}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL: TRÌNH CHIẾU QR ĐỘNG LỚP HỌC (GỢI Ý 1 & GỢI Ý 6)    */}
+      {/* ======================================================== */}
+      {showQrModal && selectedQrSession && (
+        <div
+          className={`fixed inset-0 z-50 bg-ink/80 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn ${
+            qrIsFullscreen ? "p-0" : ""
+          }`}
+          onClick={() => setShowQrModal(false)}
+        >
+          <div
+            className={`w-full max-w-2xl bg-paper-white border-2 border-ink rounded-card-lg shadow-retro flex flex-col overflow-hidden text-center transition-all ${
+              qrIsFullscreen ? "max-w-none h-full rounded-none justify-center" : ""
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-ink bg-paper-cream">
+              <div className="text-left">
+                <MicroLabel dotColor="lime">Trình chiếu lớp học · ADR-14</MicroLabel>
+                <h3 className="font-display font-black text-xl text-ink mt-0.5">
+                  {selectedQrSession.class_name} · Khối {selectedQrSession.grade}
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setQrIsFullscreen(!qrIsFullscreen)}
+                  title={qrIsFullscreen ? "Thu nhỏ" : "Toàn màn hình máy chiếu"}
+                  className="p-2 rounded-full border border-ink bg-paper-white hover:bg-paper-cream text-ink transition-colors font-bold"
+                >
+                  {qrIsFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowQrModal(false)}
+                  className="w-9 h-9 rounded-full border border-ink bg-paper-white hover:bg-accent-orange hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 sm:p-8 flex flex-col items-center justify-center space-y-6">
+              {/* Rotating Badge */}
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-accent-lime/20 border border-ink font-mono text-xs font-bold text-ink">
+                <span className="w-2.5 h-2.5 rounded-full bg-green-600 animate-ping" />
+                <span>MÃ QR ĐỘNG · TỰ ĐỔI SAU:</span>
+                <span className="text-accent-orange font-black text-sm">{qrCountdown}s</span>
+              </div>
+
+              {/* QR Image Box */}
+              <div className="p-4 bg-paper-white border-4 border-ink rounded-card shadow-retro inline-block">
+                {qrCodeDataUrl ? (
+                  <img
+                    src={qrCodeDataUrl}
+                    alt="Mã QR điểm danh"
+                    className="w-64 h-64 sm:w-80 sm:h-80 mx-auto object-contain"
+                  />
+                ) : (
+                  <div className="w-64 h-64 flex items-center justify-center font-mono text-xs text-ink-muted">
+                    Đang tạo mã QR...
+                  </div>
+                )}
+              </div>
+
+              {/* Hướng dẫn quét */}
+              <p className="font-sans text-xs sm:text-sm text-ink-secondary max-w-md">
+                Học sinh mở <strong>Camera điện thoại</strong> quét mã QR trên để điểm danh ngay lập tức (không cần bật định vị GPS).
+              </p>
+
+              {/* KHU VỰC MÃ PIN KHẨN CẤP */}
+              <div className="w-full max-w-md p-4 rounded-card bg-paper-cream border-2 border-ink">
+                <div className="font-mono text-xs text-ink-muted uppercase font-bold mb-2 flex items-center justify-center gap-1.5">
+                  <KeyRound className="w-4 h-4 text-accent-orange" />
+                  <span>Hoặc học sinh nhập Mã PIN 4 số trên Portal:</span>
+                </div>
+                <div className="flex items-center justify-center gap-3">
+                  {(selectedQrSession.pin_code || generateSessionPin(selectedQrSession.id))
+                    .split("")
+                    .map((digit: string, i: number) => (
+                      <div
+                        key={i}
+                        className="w-12 h-14 sm:w-14 sm:h-16 rounded-card bg-paper-white border-2 border-ink flex items-center justify-center font-mono font-black text-2xl sm:text-3xl text-ink shadow-retro"
+                      >
+                        {digit}
+                      </div>
+                    ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>

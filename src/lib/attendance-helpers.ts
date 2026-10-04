@@ -19,6 +19,7 @@ export interface AttendanceSessionItem {
   radius_m: number;
   opened_at: string;
   expires_at: string;
+  pin_code?: string;
   is_active: boolean;
   status?: "active" | "expired";
   total_enrolled?: number;
@@ -54,6 +55,7 @@ export interface ActiveSessionResponse {
   radius_m: number;
   opened_at: string;
   expires_at: string;
+  pin_code?: string;
   my_record?: AttendanceRecordItem | null;
   student_record?: AttendanceRecordItem | null;
   has_checked_in: boolean;
@@ -154,3 +156,62 @@ export function formatDistance(distanceMeters: number | null): string {
   }
   return `${(distanceMeters / 1000).toFixed(2)}km`;
 }
+
+/**
+ * Sinh mã PIN 4 chữ số dự phòng cho phiên điểm danh (Gợi ý 6)
+ * Mã PIN được tính toán cố định và duy nhất theo từng sessionId (1000 -> 9999)
+ */
+export function generateSessionPin(sessionId: string): string {
+  if (!sessionId) return "0000";
+  let hash = 0;
+  for (let i = 0; i < sessionId.length; i++) {
+    hash = ((hash << 5) - hash + sessionId.charCodeAt(i)) | 0;
+  }
+  const pin = (Math.abs(hash) % 9000) + 1000;
+  return pin.toString();
+}
+
+/**
+ * Sinh token động xoay vòng cho QR lớp học (mỗi chu kỳ 20 giây) (Gợi ý 1)
+ * Window = 20 giây. Ngăn chặn việc học sinh chụp ảnh gửi cho bạn ở nhà quét.
+ */
+export function generateDynamicQrToken(sessionId: string, timestamp = Date.now()): string {
+  const windowIndex = Math.floor(timestamp / 20000);
+  const pin = generateSessionPin(sessionId);
+  let hash = 0;
+  const raw = `${sessionId}_${pin}_${windowIndex}`;
+  for (let i = 0; i < raw.length; i++) {
+    hash = ((hash << 5) - hash + raw.charCodeAt(i)) | 0;
+  }
+  const tokenSuffix = Math.abs(hash).toString(36).slice(0, 6);
+  return `${pin}-${tokenSuffix}`;
+}
+
+/**
+ * Kiểm tra xem token QR hoặc mã PIN gửi lên có hợp lệ với phiên hay không
+ * Chấp nhận:
+ * 1. Đúng mã PIN 4 số của phiên
+ * 2. Token QR tạo trong khoảng 60 giây gần nhất (cửa sổ hiện tại hoặc 2 cửa sổ trước)
+ */
+export function verifySessionPinOrQr(sessionId: string, input: string): boolean {
+  if (!sessionId || !input) return false;
+  const cleanInput = input.trim();
+  const validPin = generateSessionPin(sessionId);
+
+  // 1. Kiểm tra nếu nhập trực tiếp mã PIN 4 số
+  if (cleanInput === validPin) {
+    return true;
+  }
+
+  // 2. Kiểm tra nếu gửi token QR động (kiểm tra 3 cửa sổ: now, -20s, -40s)
+  const now = Date.now();
+  for (let offset = 0; offset <= 2; offset++) {
+    const candidate = generateDynamicQrToken(sessionId, now - offset * 20000);
+    if (cleanInput === candidate) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
