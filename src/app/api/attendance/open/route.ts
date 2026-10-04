@@ -39,7 +39,9 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { class_id, latitude, longitude } = body;
+    const class_id = body.class_id;
+    const rawLat = body.latitude ?? body.session_lat ?? body.lat;
+    const rawLng = body.longitude ?? body.session_lng ?? body.lng;
 
     if (!class_id) {
       return NextResponse.json(
@@ -49,10 +51,12 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Kiểm tra tính hợp lệ của tọa độ GPS
-    const lat = typeof latitude === "number" ? latitude : parseFloat(latitude);
-    const lng = typeof longitude === "number" ? longitude : parseFloat(longitude);
+    const lat = typeof rawLat === "number" ? rawLat : parseFloat(rawLat);
+    const lng = typeof rawLng === "number" ? rawLng : parseFloat(rawLng);
 
     if (
+      rawLat === undefined ||
+      rawLng === undefined ||
       isNaN(lat) ||
       isNaN(lng) ||
       lat < -90 ||

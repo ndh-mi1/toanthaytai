@@ -541,58 +541,75 @@ export default function AdminDashboardPage() {
     setOpenAttendanceLoading(true);
     setOpenAttendanceMsg(null);
 
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        setGettingGps(false);
-        try {
-          const res = await fetch("/api/attendance/open", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              class_id: openAttendanceClassId,
-              session_lat: pos.coords.latitude,
-              session_lng: pos.coords.longitude,
-            }),
-          });
+    const sendOpenSession = async (pos: GeolocationPosition) => {
+      setGettingGps(false);
+      try {
+        const res = await fetch("/api/attendance/open", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            class_id: openAttendanceClassId,
+            session_lat: pos.coords.latitude,
+            session_lng: pos.coords.longitude,
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+          }),
+        });
 
-          const data = await res.json();
-          if (!res.ok) {
-            setOpenAttendanceMsg({ type: "error", text: data.error || "Không thể mở điểm danh." });
-            setOpenAttendanceLoading(false);
-            return;
-          }
-
-          setOpenAttendanceMsg({
-            type: "success",
-            text: "Đã mở điểm danh thành công! Bán kính 200m, thời hạn 30 phút.",
-          });
+        const data = await res.json();
+        if (!res.ok) {
+          setOpenAttendanceMsg({ type: "error", text: data.error || "Không thể mở điểm danh." });
           setOpenAttendanceLoading(false);
-          await fetchAttendanceSessions();
-          setTimeout(() => {
-            setShowOpenAttendanceModal(false);
-            setOpenAttendanceMsg(null);
-          }, 1200);
-        } catch (err: any) {
-          setOpenAttendanceMsg({ type: "error", text: err.message || "Lỗi kết nối máy chủ." });
-          setOpenAttendanceLoading(false);
+          return;
         }
-      },
-      (err) => {
-        setGettingGps(false);
+
+        setOpenAttendanceMsg({
+          type: "success",
+          text: "Đã mở điểm danh thành công! Bán kính 200m, thời hạn 30 phút.",
+        });
         setOpenAttendanceLoading(false);
-        let errorMsg = "Không thể lấy toạ độ GPS. Vui lòng cấp quyền vị trí cho trình duyệt.";
-        if (err.code === err.PERMISSION_DENIED) {
-          errorMsg = "Bạn đã từ chối quyền truy cập vị trí. Vui lòng cho phép chia sẻ vị trí để mở điểm danh.";
-        } else if (err.code === err.POSITION_UNAVAILABLE) {
-          errorMsg = "Không tìm thấy thông tin vị trí GPS từ thiết bị.";
-        } else if (err.code === err.TIMEOUT) {
-          errorMsg = "Hết thời gian chờ lấy vị trí GPS.";
+        await fetchAttendanceSessions();
+        setTimeout(() => {
+          setShowOpenAttendanceModal(false);
+          setOpenAttendanceMsg(null);
+        }, 1200);
+      } catch (err: any) {
+        setOpenAttendanceMsg({ type: "error", text: err.message || "Lỗi kết nối máy chủ." });
+        setOpenAttendanceLoading(false);
+      }
+    };
+
+    const handleGpsError = (err: GeolocationPositionError) => {
+      setGettingGps(false);
+      setOpenAttendanceLoading(false);
+      let errorMsg = "Không thể lấy toạ độ GPS. Vui lòng cấp quyền vị trí cho trình duyệt.";
+      if (err.code === err.PERMISSION_DENIED) {
+        errorMsg = "Bạn đã từ chối quyền truy cập vị trí. Vui lòng cho phép chia sẻ vị trí để mở điểm danh.";
+      } else if (err.code === err.POSITION_UNAVAILABLE) {
+        errorMsg = "Không tìm thấy thông tin vị trí GPS từ thiết bị.";
+      } else if (err.code === err.TIMEOUT) {
+        errorMsg = "Hết thời gian chờ lấy vị trí GPS.";
+      }
+      setOpenAttendanceMsg({ type: "error", text: errorMsg });
+    };
+
+    // Thử lấy độ chính xác cao trước, nếu timeout thì tự động fallback độ chính xác thường
+    navigator.geolocation.getCurrentPosition(
+      sendOpenSession,
+      (err) => {
+        if (err.code === err.TIMEOUT || err.code === err.POSITION_UNAVAILABLE) {
+          navigator.geolocation.getCurrentPosition(
+            sendOpenSession,
+            handleGpsError,
+            { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
+          );
+        } else {
+          handleGpsError(err);
         }
-        setOpenAttendanceMsg({ type: "error", text: errorMsg });
       },
       {
         enableHighAccuracy: true,
-        timeout: 10000,
+        timeout: 8000,
         maximumAge: 0,
       }
     );

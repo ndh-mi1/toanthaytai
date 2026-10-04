@@ -26,7 +26,9 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { session_id, latitude, longitude } = body;
+    const session_id = body.session_id;
+    const rawLat = body.latitude ?? body["student_lat"] ?? body.lat;
+    const rawLng = body.longitude ?? body["student_lng"] ?? body.lng;
 
     if (!session_id) {
       return NextResponse.json(
@@ -36,10 +38,12 @@ export async function POST(req: NextRequest) {
     }
 
     // 1. Kiểm tra tọa độ học sinh gửi lên
-    const lat = typeof latitude === "number" ? latitude : parseFloat(latitude);
-    const lng = typeof longitude === "number" ? longitude : parseFloat(longitude);
+    const lat = typeof rawLat === "number" ? rawLat : parseFloat(rawLat);
+    const lng = typeof rawLng === "number" ? rawLng : parseFloat(rawLng);
 
     if (
+      rawLat === undefined ||
+      rawLng === undefined ||
       isNaN(lat) ||
       isNaN(lng) ||
       lat < -90 ||

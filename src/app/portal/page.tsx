@@ -307,6 +307,8 @@ export default function StudentPortalPage() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               session_id: sessionId,
+              latitude: pos.coords.latitude,
+              longitude: pos.coords.longitude,
               student_lat: pos.coords.latitude,
               student_lng: pos.coords.longitude,
             }),
