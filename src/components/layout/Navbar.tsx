@@ -7,13 +7,14 @@ import { mockCenterInfo } from "@/data/mockData";
 import { EditorialButton } from "@/components/ui/EditorialButton";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { createClient } from "@/lib/supabase/client";
-import { LogOut, LayoutDashboard } from "lucide-react";
+import { LogOut, LayoutDashboard, Menu, X } from "lucide-react";
 
 export const Navbar: React.FC = () => {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [role, setRole] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const supabase = createClient();
 
   useEffect(() => {
@@ -79,48 +80,69 @@ export const Navbar: React.FC = () => {
   const dashboardHref = role === "admin" || role === "ta" ? "/admin" : "/portal";
 
   return (
-    <header className="sticky top-0 z-50 bg-paper/95 backdrop-blur-sm border-b border-ink">
-      <div className="border-b border-border-subtle py-1.5 px-4 sm:px-8 flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-ink-secondary gap-2">
-        <span className="ui-chip truncate">{mockCenterInfo.academicYear}</span>
-        <StatusPill variant="live">Tuyển sinh</StatusPill>
+    <header className="sticky top-0 z-50 bg-paper/95 backdrop-blur-md border-b border-ink/20 transition-all">
+      {/* Top micro announcement banner */}
+      <div className="border-b border-ink/10 bg-paper-cream/80 py-1.5 px-4 sm:px-8 flex items-center justify-between text-[11px] font-mono tracking-wider text-ink-secondary gap-2">
+        <div className="flex items-center gap-2 truncate">
+          <span className="w-1.5 h-1.5 rounded-full bg-accent-orange animate-pulse shrink-0"></span>
+          <span className="font-semibold text-ink truncate">{mockCenterInfo.academicYear}</span>
+          <span className="hidden md:inline text-ink-muted">· Tuyển sinh Khối 10, 11, 12</span>
+        </div>
+        <StatusPill variant="live">Tuyển sinh 2026</StatusPill>
       </div>
 
+      {/* Main navigation row */}
       <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-        <Link href="/" className="group flex items-center gap-2.5 min-w-0 shrink">
-          <div className="w-9 h-9 rounded-card-sm bg-accent-orange text-paper-white flex items-center justify-center font-display font-extrabold text-xl border border-ink transition-transform group-hover:-rotate-3 shadow-sm shrink-0">
+        {/* Brand logo */}
+        <Link href="/" className="group flex items-center gap-3 min-w-0 shrink">
+          <div className="w-10 h-10 rounded-[12px] bg-accent-orange text-paper-white flex items-center justify-center font-display font-black text-xl border-2 border-ink transition-transform duration-200 group-hover:-rotate-6 shadow-sm shrink-0">
             ∑
           </div>
           <div className="min-w-0">
-            <span className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-ink block leading-none truncate">
+            <span className="font-display font-black text-lg sm:text-xl tracking-tight text-ink block leading-tight truncate">
               {mockCenterInfo.brandName}
             </span>
-            <span className="font-mono text-[10px] tracking-wider text-ink-muted uppercase block mt-0.5 whitespace-nowrap">
-              Toán 10 · 11 · 12
+            <span className="font-mono text-[10px] tracking-wider text-accent-orange font-bold uppercase block leading-none mt-0.5 whitespace-nowrap">
+              Toán 10 · 11 · 12 · TN THPT
             </span>
           </div>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-6 text-sm font-sans font-medium text-ink whitespace-nowrap">
-          <a href="/#classes" className="hover:underline decoration-accent-orange decoration-2 underline-offset-4">
+        {/* Desktop links */}
+        <nav className="hidden lg:flex items-center gap-7 text-sm font-sans font-semibold text-ink whitespace-nowrap">
+          <a
+            href="/#classes"
+            className="hover:text-accent-orange transition-colors decoration-accent-orange hover:underline underline-offset-8"
+          >
             Lớp học
           </a>
-          <a href="/#teacher" className="hover:underline decoration-accent-orange decoration-2 underline-offset-4">
+          <a
+            href="/#teacher"
+            className="hover:text-accent-orange transition-colors decoration-accent-orange hover:underline underline-offset-8"
+          >
             Thầy Tài
           </a>
-          <a href="/#assistants" className="hover:underline decoration-accent-orange decoration-2 underline-offset-4">
+          <a
+            href="/#assistants"
+            className="hover:text-accent-orange transition-colors decoration-accent-orange hover:underline underline-offset-8"
+          >
             Trợ giảng
           </a>
-          <a href="/#contact" className="hover:underline decoration-accent-orange decoration-2 underline-offset-4">
-            Liên hệ
+          <a
+            href="/#contact"
+            className="hover:text-accent-orange transition-colors decoration-accent-orange hover:underline underline-offset-8"
+          >
+            Tư vấn & Xếp lớp
           </a>
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Right CTA / Auth actions */}
+        <div className="flex items-center gap-2.5 shrink-0">
           <a
             href={mockCenterInfo.zaloUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex ui-chip px-3 py-2 rounded-pill border border-ink bg-paper-white text-xs font-mono font-bold hover:bg-accent-orange hover:text-paper-white transition-colors"
+            className="hidden sm:inline-flex ui-chip px-3.5 py-2 rounded-pill border border-ink bg-paper-white text-xs font-mono font-bold hover:bg-accent-orange hover:text-paper-white transition-all duration-150 shadow-sm"
           >
             Zalo {mockCenterInfo.hotline}
           </a>
@@ -129,11 +151,11 @@ export const Navbar: React.FC = () => {
             <div className="flex items-center gap-2">
               <Link
                 href={dashboardHref}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-pill border border-ink bg-accent-lime text-xs font-mono font-bold text-ink hover:opacity-90 transition-all whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-pill border border-ink bg-accent-lime hover:bg-[#cbf400] text-xs font-mono font-bold text-ink transition-all whitespace-nowrap shadow-sm active:scale-95"
               >
                 <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
-                <span className="max-w-[100px] truncate hidden sm:inline">{name || "Vào lớp"}</span>
-                <span className="sm:hidden">Vào</span>
+                <span className="max-w-[110px] truncate hidden sm:inline">{name || "Vào lớp"}</span>
+                <span className="sm:hidden">Vào lớp</span>
               </Link>
               <button
                 onClick={handleLogout}
@@ -148,8 +170,61 @@ export const Navbar: React.FC = () => {
               Đăng nhập
             </EditorialButton>
           )}
+
+          {/* Mobile hamburger toggle */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="lg:hidden p-2 rounded-pill border border-ink bg-paper-white hover:bg-paper-cream text-ink transition-colors"
+            aria-label="Mở menu điều hướng"
+          >
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
         </div>
       </div>
+
+      {/* Mobile drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden border-t border-ink/15 bg-paper-cream/95 backdrop-blur-md px-4 py-4 space-y-3 font-sans text-sm font-semibold">
+          <a
+            href="/#classes"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block py-2 px-3 rounded-card-sm hover:bg-paper-white text-ink"
+          >
+            📚 Danh sách Lớp học
+          </a>
+          <a
+            href="/#teacher"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block py-2 px-3 rounded-card-sm hover:bg-paper-white text-ink"
+          >
+            👨‍🏫 Thầy Tài & Triết lý
+          </a>
+          <a
+            href="/#assistants"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block py-2 px-3 rounded-card-sm hover:bg-paper-white text-ink"
+          >
+            👥 Đội ngũ Trợ giảng
+          </a>
+          <a
+            href="/#contact"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block py-2 px-3 rounded-card-sm hover:bg-paper-white text-ink"
+          >
+            📞 Đăng ký Tư vấn
+          </a>
+          <div className="pt-2 border-t border-border-subtle flex gap-2">
+            <a
+              href={mockCenterInfo.zaloUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 text-center py-2 px-3 rounded-pill border border-ink bg-paper-white font-mono text-xs font-bold text-accent-orange"
+            >
+              Zalo {mockCenterInfo.hotline}
+            </a>
+          </div>
+        </div>
+      )}
     </header>
   );
 };
