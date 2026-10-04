@@ -18,6 +18,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { usernameToInternalEmail } from "@/lib/auth-helpers";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -142,9 +143,7 @@ export default function LoginPage() {
             {/* Header info */}
             <div className="relative z-10">
               <div className="flex items-center justify-between mb-6 gap-2">
-                <div className="w-11 h-11 rounded-[14px] bg-accent-orange text-paper-white flex items-center justify-center font-display font-black text-2xl border-2 border-ink shadow-sm">
-                  ∑
-                </div>
+                <BrandLogo size="lg" href="/" />
                 <StatusPill variant="lime">Nội bộ</StatusPill>
               </div>
 

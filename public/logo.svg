@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
+  <defs>
+    <linearGradient id="logoBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B35" />
+      <stop offset="100%" stop-color="#E84A15" />
+    </linearGradient>
+    <filter id="retroShadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="3" dy="3.5" stdDeviation="0" flood-color="#1A1918" flood-opacity="1" />
+    </filter>
+  </defs>
+
+  <!-- Shadow backing layer -->
+  <rect x="5" y="5" width="90" height="90" rx="22" fill="#1A1918" />
+
+  <!-- Main Card Body -->
+  <rect x="3" y="3" width="90" height="90" rx="22" fill="url(#logoBgGrad)" stroke="#1A1918" stroke-width="4.5" />
+
+  <!-- Subtle Math Grid / Coordinates overlay -->
+  <path d="M 12 50 L 84 50 M 48 12 L 48 84" stroke="rgba(255, 255, 255, 0.15)" stroke-width="1.5" stroke-dasharray="3 3" />
+
+  <!-- Monogram T + ∑ (Sigma & T) -->
+  <!-- Letter T Central Pillar -->
+  <path d="M 48 27 L 48 73" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" />
+  <path d="M 48 27 L 48 73" stroke="#1A1918" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.1" />
+
+  <!-- Sigma Upper & Lower Wings forming T crossbar -->
+  <path d="M 27 27 L 69 27 L 43 50 L 69 73 L 27 73" 
+        stroke="#FFFFFF" 
+        stroke-width="9.5" 
+        stroke-linecap="round" 
+        stroke-linejoin="round" 
+        fill="none" />
+
+  <!-- Inner Stroke Highlight for High-end Depth -->
+  <path d="M 28 27 L 67 27" stroke="rgba(255,255,255,0.9)" stroke-width="4" stroke-linecap="round" />
+
+  <!-- Dynamic Golden Accent Point (Apex / Extremum / Solution Point) -->
+  <circle cx="73" cy="23" r="6" fill="#CEFF1A" stroke="#1A1918" stroke-width="3" />
+</svg>

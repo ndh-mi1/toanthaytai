@@ -1,6 +1,7 @@
 import React from "react";
 import { mockCenterInfo } from "@/data/mockData";
 import { ArrowUpRight } from "lucide-react";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export const Footer: React.FC = () => {
   return (
@@ -10,9 +11,7 @@ export const Footer: React.FC = () => {
           {/* Brand info (6 Cột) */}
           <div className="md:col-span-6 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-[12px] bg-accent-orange text-paper-white flex items-center justify-center font-display font-black text-xl border-2 border-ink shrink-0 shadow-sm">
-                ∑
-              </div>
+              <BrandLogo size="md" interactive={false} />
               <div>
                 <span className="font-display font-black text-2xl tracking-tight text-ink block leading-none">
                   {mockCenterInfo.brandName}

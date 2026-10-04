@@ -74,6 +74,7 @@ import {
 import { parseHomeworkExcelFile } from "@/lib/excel-helpers";
 import { MathText } from "@/components/ui/MathText";
 import PdfCropModal from "@/components/admin/PdfCropModal";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 interface AssignmentItem {
   id: string;
@@ -1549,12 +1550,7 @@ export default function AdminDashboardPage() {
       <div className="max-w-7xl mx-auto w-full">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border-subtle">
           <div className="flex items-center gap-3 min-w-0">
-            <Link
-              href="/"
-              className="w-9 h-9 rounded-card-sm bg-accent-orange text-paper-white flex items-center justify-center font-display font-extrabold text-xl border border-ink hover:-rotate-3 transition-transform shadow-sm shrink-0"
-            >
-              ∑
-            </Link>
+            <BrandLogo size="sm" href="/" />
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-display font-extrabold text-lg sm:text-xl text-ink whitespace-nowrap">

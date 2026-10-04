@@ -8,6 +8,7 @@ import { EditorialButton } from "@/components/ui/EditorialButton";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { createClient } from "@/lib/supabase/client";
 import { LogOut, LayoutDashboard, Menu, X } from "lucide-react";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export const Navbar: React.FC = () => {
   const router = useRouter();
@@ -95,11 +96,9 @@ export const Navbar: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand logo */}
         <Link href="/" className="group flex items-center gap-3 min-w-0 shrink">
-          <div className="w-10 h-10 rounded-[12px] bg-accent-orange text-paper-white flex items-center justify-center font-display font-black text-xl border-2 border-ink transition-transform duration-200 group-hover:-rotate-6 shadow-sm shrink-0">
-            ∑
-          </div>
+          <BrandLogo size="md" interactive={false} />
           <div className="min-w-0">
-            <span className="font-display font-black text-lg sm:text-xl tracking-tight text-ink block leading-tight truncate">
+            <span className="font-display font-black text-lg sm:text-xl tracking-tight text-ink block leading-tight truncate group-hover:text-accent-orange transition-colors">
               {mockCenterInfo.brandName}
             </span>
             <span className="font-mono text-[10px] tracking-wider text-accent-orange font-bold uppercase block leading-none mt-0.5 whitespace-nowrap">
