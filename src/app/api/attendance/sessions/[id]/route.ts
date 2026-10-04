@@ -73,14 +73,25 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     }
 
     // 2. Lấy toàn bộ danh sách học sinh được ghi danh trong lớp
-    const { data: enrollments } = await adminSupabase
+    const { data: enrollments, error: enrError } = await adminSupabase
       .from("class_enrollments")
       .select(`
         student_id,
-        enrolled_at,
+        created_at,
         student:users!class_enrollments_student_id_fkey(id, full_name, phone)
       `)
       .eq("class_id", session.class_id);
+
+    if (enrError) {
+      console.error("Lỗi lấy enrollments của session:", enrError);
+    }
+
+    // Lấy thông tin username từ auth metadata
+    const { data: authData } = await adminSupabase.auth.admin.listUsers();
+    const usernameMap = new Map<string, string>();
+    (authData?.users || []).forEach((u) => {
+      usernameMap.set(u.id, u.user_metadata?.username || u.email?.split("@")[0] || "");
+    });
 
     // 3. Lấy tất cả bản ghi điểm danh của phiên này
     const { data: records } = await adminSupabase
@@ -119,13 +130,19 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
         absentCount++;
       }
 
+      const resolvedUsername =
+        usernameMap.get(e.student_id) ||
+        (student?.phone ? student.phone : "hocsinh");
+
       return {
         student_id: e.student_id,
         full_name: student?.full_name || "Học sinh",
+        username: resolvedUsername,
         phone: student?.phone || null,
         status: finalStatus,
         distance_m: distanceM,
         checked_at: checkedAt,
+        check_in_time: checkedAt,
       };
     });
 
@@ -152,11 +169,16 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       },
       summary: {
         total_enrolled: totalEnrolled,
+        present: presentCount,
         present_count: presentCount,
-        out_of_range_count: outOfRangeCount,
-        expired_count: expiredCount,
-        absent_count: absentCount,
+        present_rate: attendanceRate,
         attendance_rate: attendanceRate,
+        out_of_range: outOfRangeCount,
+        out_of_range_count: outOfRangeCount,
+        expired: expiredCount,
+        expired_count: expiredCount,
+        absent: absentCount,
+        absent_count: absentCount,
       },
       students: studentReports,
     });

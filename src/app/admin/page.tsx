@@ -4492,9 +4492,9 @@ export default function AdminDashboardPage() {
                         <CheckCircle className="w-4 h-4 text-green-700" />
                       </div>
                       <div className="font-mono text-2xl font-black text-ink">
-                        {attendanceReportData.summary.present}
+                        {attendanceReportData.summary?.present ?? attendanceReportData.summary?.present_count ?? 0}
                         <span className="text-xs font-sans text-ink-muted ml-1">
-                          ({attendanceReportData.summary.present_rate}%)
+                          ({attendanceReportData.summary?.present_rate ?? attendanceReportData.summary?.attendance_rate ?? 0}%)
                         </span>
                       </div>
                     </div>
@@ -4505,7 +4505,7 @@ export default function AdminDashboardPage() {
                         <Navigation className="w-4 h-4 text-accent-orange" />
                       </div>
                       <div className="font-mono text-2xl font-black text-ink">
-                        {attendanceReportData.summary.out_of_range}
+                        {attendanceReportData.summary?.out_of_range ?? attendanceReportData.summary?.out_of_range_count ?? 0}
                       </div>
                     </div>
 
@@ -4515,7 +4515,7 @@ export default function AdminDashboardPage() {
                         <UserX className="w-4 h-4 text-ink-muted" />
                       </div>
                       <div className="font-mono text-2xl font-black text-ink">
-                        {attendanceReportData.summary.absent}
+                        {attendanceReportData.summary?.absent ?? attendanceReportData.summary?.absent_count ?? 0}
                       </div>
                     </div>
 
@@ -4525,7 +4525,7 @@ export default function AdminDashboardPage() {
                         <Users className="w-4 h-4 text-ink-muted" />
                       </div>
                       <div className="font-mono text-2xl font-black text-ink">
-                        {attendanceReportData.summary.total_enrolled} em
+                        {attendanceReportData.summary?.total_enrolled ?? attendanceReportData.students?.length ?? 0} em
                       </div>
                     </div>
                   </div>
@@ -4543,10 +4543,10 @@ export default function AdminDashboardPage() {
                     <div className="flex items-center gap-1.5 p-1 rounded-pill bg-paper-cream border border-ink overflow-x-auto">
                       {(
                         [
-                          { key: "all", label: `Tất cả (${attendanceReportData.students.length})` },
-                          { key: "present", label: `Có mặt (${attendanceReportData.summary.present})` },
-                          { key: "out_of_range", label: `Ngoài bán kính (${attendanceReportData.summary.out_of_range})` },
-                          { key: "absent", label: `Vắng (${attendanceReportData.summary.absent})` },
+                          { key: "all", label: `Tất cả (${attendanceReportData.students?.length ?? 0})` },
+                          { key: "present", label: `Có mặt (${attendanceReportData.summary?.present ?? attendanceReportData.summary?.present_count ?? 0})` },
+                          { key: "out_of_range", label: `Ngoài bán kính (${attendanceReportData.summary?.out_of_range ?? attendanceReportData.summary?.out_of_range_count ?? 0})` },
+                          { key: "absent", label: `Vắng (${attendanceReportData.summary?.absent ?? attendanceReportData.summary?.absent_count ?? 0})` },
                         ] as const
                       ).map((tab) => (
                         <button
