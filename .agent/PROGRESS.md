@@ -2,8 +2,8 @@
 
 > **Dự án:** Hệ thống Quản lý Lớp học Thêm Multi-Class (7-8 lớp × ~50 học sinh)  
 > **Lộ trình:** 8 tuần phát triển  
-> **Trạng thái hiện tại:** **Tuần 1, 2, 3, 4-5 HOÀN THÀNH 100%** (Nền tảng, Quản lý lớp, Điểm danh Đa kênh GPS/QR/PIN/Duyệt tay, BTVN Đề tương tác 3 loại câu + AI/PDF/Excel, Branding Logo $\sum$-T). **Kế tiếp: Tuần 6 — Kiểm tra trực tiếp trên lớp (Exams).**  
-> **Cập nhật lần cuối:** 2026-10-07 (Phiên 13: Nhận diện thương hiệu $\sum$-T, Điểm danh Đa kênh QR/PIN/Duyệt tay, Tách tài khoản test)
+> **Trạng thái hiện tại:** **Tuần 1→6 HOÀN THÀNH** + Studio đề chung + xóa user/phiên điểm danh. **Kế tiếp: Tuần 7 — Kho Video bài giảng.**  
+> **Cập nhật lần cuối:** 2026-10-07 (Phiên 15: Studio QuestionStudio, xóa tài khoản & phiên điểm danh; chốt push Tuần 6)
 
 ---
 
@@ -18,7 +18,7 @@
 | **Bổ sung 1** | **LaTeX Math:** Hiển thị công thức toán học KaTeX trong đề và bài làm (ADR-19) | 🟢 **Hoàn thành** | + `latex-hygiene.ts` (ADR-24) |
 | **Bổ sung 2** | **Import Word/PDF:** Nạp trực tiếp đề thi từ file Word (.docx) & PDF (.pdf) (ADR-20) | 🟢 **Hoàn thành** | Soft crop `box_2d`; HITL chính (ADR-22/25) |
 | **Bổ sung 3** | **Đăng ký tư vấn Landing → Admin/TA** | 🟢 **Hoàn thành** | Bảng `consultation_leads` + tab Đăng ký (ADR-26) |
-| **Tuần 6** | **Kiểm tra trên lớp:** Giờ thi server-side, autosave jsonb, tự thu bài | ⚪ *Kế tiếp* | ADR-04 |
+| **Tuần 6** | **Kiểm tra trên lớp:** Giờ thi server-side, autosave jsonb, tự thu bài | 🟢 **Hoàn thành** | ADR-04; API exams + Admin/Portal UI |
 | **Tuần 7** | **Record bài giảng:** YouTube unlisted / Drive | ⚪ *Chưa làm* | ADR-07 |
 | **Tuần 8** | **Polish & Pilot** | ⚪ *Chưa làm* | |
 
@@ -106,13 +106,13 @@
 - [ ] **Người dùng chạy** `supabase/migrations/20261002_consultation_leads.sql` trên Supabase SQL Editor (bắt buộc để form sống).
 
 ### Tuần 6: Kiểm tra trực tiếp trên lớp (Thi online)
-- [ ] Admin tạo đề thi với `duration_minutes` và `opens_at`.
-- [ ] Học sinh bấm "Bắt đầu làm bài": Server tạo `exam_attempts`, chốt `started_at` và `deadline_at` theo giờ server.
-- [ ] Client đếm ngược theo `deadline_at` từ server.
-- [ ] Cơ chế Autosave debounce: Lưu liên tục từng câu vào trường `answers (jsonb)` để chống mất bài khi rớt mạng.
-- [ ] Tự động thu bài khi hết giờ (kiểm tra ở cả client và server).
-- [ ] Chấm điểm tức thì: Chuẩn hóa câu trả lời ngắn (trim, lowercase, bỏ ký tự thừa) trước khi chấm.
-- [ ] Khóa bài thi sau khi nộp (không cho phép sửa lại).
+- [x] Admin tạo đề thi với `duration_minutes` và `opens_at` (tab **Kiểm tra**; clone BTVN hoặc import PDF/Word/Excel).
+- [x] Học sinh bấm "Bắt đầu làm bài": Server tạo `exam_attempts`, chốt `started_at` và `deadline_at` theo giờ server.
+- [x] Client đếm ngược theo `deadline_at` từ server.
+- [x] Cơ chế Autosave debounce 1.5s → `answers (jsonb)`.
+- [x] Tự động thu bài khi hết giờ (+ grace 30s server — ADR-04).
+- [x] Chấm điểm server-side (barem Bộ GD&ĐT / reuse `gradeHomeworkSubmission`).
+- [x] Khóa bài thi sau khi nộp (`submitted_at`; unique exam+student; không làm lại).
 
 ### Tuần 7: Kho Video bài giảng
 - [ ] Admin thêm video bài giảng theo `class_id` + `lesson_name` + link nhúng (YouTube Unlisted / Drive).
@@ -424,6 +424,35 @@
 - **Kế hoạch tiếp theo:**
   - Bắt tay vào **Tuần 6: Phòng Kiểm Tra Trực Tiếp Trên Lớp (Exams / Thi Online)**.
 
+### Phiên 14: Tuần 6 — Kiểm tra trên lớp (Server Timer + Autosave + Auto-submit)
+- **Thời gian:** 2026-10-07
+- **Mục tiêu:** Triển khai phân hệ Exams theo ADR-04 / DESIGN sequence C.
+- **Việc đã hoàn thành:**
+  - API: `GET/POST /api/exams`, `GET/DELETE /api/exams/[id]`, `POST .../start`, `PATCH .../autosave`, `POST .../submit`.
+  - Helper: `exam-helpers.ts` (countdown, grace 30s); `maskQuestionsForStudent` + `normalizeHomeworkQuestions` trong `assignment-helpers.ts`.
+  - Admin: tab **Kiểm tra** (`ExamsTab`) — tạo đề (clone BTVN hoặc import PDF/Word/Excel), xem kết quả, xóa.
+  - Portal: `ExamPanel` — bắt đầu/tiếp tục, đồng hồ server, autosave 1.5s, hết giờ tự nộp, khóa 1 lần.
+  - Kiểm thử: `scripts/verify_exams.ts` + gộp vào `test:audit`; `npm run build` 10/10 routes + 5 exam endpoints.
+- **Trạng thái:** 🟢 **Tuần 6 ĐÓNG**.
+- **Kế hoạch tiếp theo:** Tuần 7 — Kho Video bài giảng (YouTube unlisted / Drive, RLS theo lớp).
+
+### Phiên 15: Studio đề chung + Xóa tài khoản / phiên điểm danh — Kết phiên & Push
+- **Thời gian:** 2026-10-07 (tối)
+- **Mục tiêu:**
+  1. Nâng studio tạo đề thi / BTVN đủ thao tác (thêm/xóa/đổi loại/sắp xếp/nhân bản/lọc review).
+  2. Đồng bộ BTVN + Kiểm tra qua `QuestionStudio`.
+  3. Xóa user thật (Auth + DB); xóa phiên điểm danh (+ cascade records).
+  4. Cập nhật `.agent`, commit & push `main`.
+- **Việc đã hoàn thành:**
+  - `QuestionStudio.tsx` — HITL đầy đủ; `ExamsTab` + modal giao BTVN dùng chung.
+  - `DELETE /api/admin/users/[id]` — admin/ta; không tự xóa; reassign `attendance_sessions.opened_by`.
+  - `DELETE /api/attendance/sessions/[id]` — xóa phiên + records; nút Xóa trên card Admin.
+  - `verify_exams` trong `test:audit`; siết `layout` font Inter trên body.
+- **Trạng thái:** 🟢 **Phiên đóng** · Tuần 6 + ops xóa ổn định trên `main`.
+- **Roadmap còn lại:**
+  1. **Tuần 7:** Kho Video (CRUD link YouTube/Drive, RLS theo lớp, Portal xem theo `order_index`) — ADR-07.
+  2. **Tuần 8:** Sổ điểm tổng hợp (chuyên cần + BTVN + thi) · mẫu tin Zalo/SMS phụ huynh · Pilot 1 lớp thật · audit RLS · cron dọn file 7 ngày (ADR-06).
+  3. Tồn đọng nhẹ: chạy migration `consultation_leads` nếu chưa; smoke exam + GPS trên môi trường production.
 
 
 

@@ -54,8 +54,8 @@ flowchart TD
 | **Tuần 2** | **Quản lý Lớp & Học sinh** | Admin tạo/sửa lớp; gán học sinh vào lớp (`class_enrollments`); học sinh đăng nhập thấy đúng lớp của mình; UI gợi ý lớp theo giờ. |
 | **Tuần 3** | **Điểm danh GPS** | Mở session (200m / 30p) từ GPS **thiết bị Thầy/TA** (ADR-14); API Haversine; không lưu tọa độ thô học sinh (ADR-03); RLS chặn điểm danh chéo lớp; dashboard báo cáo. |
 | **Tuần 4-5** | **Deadline (Bài tập về nhà)** | 🟢 **ĐÃ ĐÓNG** — 3 loại câu, barem Bộ GD&ĐT, khóa điểm lần 1, AI PDF/Word + Excel fallback, HITL crop, KaTeX (xem ADR-18→25). Không mở scope mới trừ bug. |
-| **Tuần 6** | **Kiểm tra trên lớp (Thi online)** | Bắt đầu làm bài tính giờ ở server (`started_at`, `deadline_at`); client autosave jsonb; tự động thu bài khi hết giờ; chuẩn hóa câu trả lời ngắn; chấm điểm tức thì. |
-| **Tuần 7** | **Xem Record bài giảng** | Admin thêm video nhúng (YouTube unlisted / Drive); học sinh lọc video theo lớp đang học; sắp xếp theo `order_index`. |
+| **Tuần 6** | **Kiểm tra trên lớp (Thi online)** | 🟢 **ĐÃ ĐÓNG** — ADR-04 server timer + autosave + auto-submit; Studio đề chung (ADR-31). |
+| **Tuần 7** | **Xem Record bài giảng** | 🟡 *Kế tiếp* — Admin CRUD video YouTube unlisted / Drive; RLS theo lớp; Portal theo `order_index` (ADR-07). |
 | **Tuần 8** | **Polish & Pilot thực tế** | Thử nghiệm trên 1-2 lớp thật; kiểm tra sai số GPS thực tế; audit bảo mật RLS; thông báo chính sách quyền riêng tư vị trí cho học sinh/phụ huynh. |
 
 ---
@@ -80,20 +80,13 @@ flowchart TD
 - [ ] Cron dọn file đề/bài nộp > 7 ngày sau deadline (ADR-06) — tồn đọng nhẹ, không chặn Tuần 3.
 - **Không mở lại scope BTVN** trừ bug blocker thực chiến. Chi tiết: ADR-18 → ADR-25.
 
-### 4.3. Tính năng Kiểm tra trên lớp (Tuần 6 - Rủi ro kỹ thuật cao nhất)
-- [ ] Tạo bài thi với `duration_minutes` và `opens_at`.
-- [ ] Khi học sinh bấm "Bắt đầu làm bài":
-  - [ ] Server tạo bản ghi `exam_attempts` với `started_at = now()` (giờ server).
-  - [ ] Server tính `deadline_at = started_at + duration_minutes`.
-  - [ ] Client nhận `deadline_at` từ server để hiển thị đồng hồ đếm ngược (chỉ để hiển thị UI, không dùng để phán quyết).
-- [ ] Cơ chế Autosave: Mỗi khi học sinh chọn đáp án, client tự động debounce (1-2s) gửi payload lên API để cập nhật trường `answers (jsonb)`. Đảm bảo rớt mạng/F5 không mất bài.
-- [ ] Thu bài tự động:
-  - [ ] Client tự động submit khi đồng hồ về 0.
-  - [ ] Server kiểm tra: nếu thời điểm submit trễ hơn `deadline_at + 30 giây` (gia hạn trễ mạng), tự động chốt bài thi với các câu đã autosave gần nhất.
-- [ ] Chấm điểm:
-  - [ ] Trắc nghiệm 1 đáp án / Nhiều đáp án: So khớp chính xác.
-  - [ ] Trả lời ngắn: Chuẩn hóa chuỗi trước khi so khớp (loại bỏ khoảng trắng đầu/cuối, chuyển về chữ thường, bỏ dấu chấm câu thừa).
-- [ ] Khóa bài thi: Sau khi đã submit, học sinh không thể gửi thêm request cập nhật đáp án (`unique(exam_id, student_id)` và ràng buộc `submitted_at is not null`).
+### 4.3. Tính năng Kiểm tra trên lớp (Tuần 6) — 🟢 ĐÃ ĐÓNG (2026-10-07)
+- [x] Tạo bài thi với `duration_minutes` và `opens_at` (Admin tab Kiểm tra).
+- [x] Server chốt `started_at` / `deadline_at` (ADR-04); client chỉ đếm ngược UI.
+- [x] Autosave debounce 1.5s → `answers (jsonb)`.
+- [x] Hết giờ client auto-submit; server grace `deadline_at + 30s` (dùng autosave nếu quá hạn).
+- [x] Chấm server-side (3 loại câu + barem Bộ GD&ĐT); khóa `submitted_at` — không làm lại.
+- API: `GET/POST /api/exams`, `POST .../start`, `PATCH .../autosave`, `POST .../submit`.
 
 ### 4.4. Tính năng Xem Video bài giảng (Tuần 7)
 - [ ] Admin có thể tạo bài giảng với `lesson_name`, `class_id`, `video_url` (link YouTube unlisted hoặc Google Drive preview) và `order_index`.

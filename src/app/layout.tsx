@@ -50,7 +50,10 @@ export default function RootLayout({
       lang="vi"
       className={`${bricolage.variable} ${inter.variable} ${jetbrainsMono.variable} scroll-smooth`}
     >
-      <body className="min-h-screen bg-paper text-ink selection:bg-accent-lime selection:text-ink">
+      {/* inter.className gắn trực tiếp để tránh localhost fallback system-ui khi CSS var lỗi cache */}
+      <body
+        className={`${inter.className} min-h-screen bg-paper text-ink font-sans antialiased selection:bg-accent-lime selection:text-ink`}
+      >
         {children}
       </body>
     </html>

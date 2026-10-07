@@ -34,14 +34,11 @@ import {
   Layers,
   GraduationCap,
   FileText,
-  CheckSquare,
   Award,
   HelpCircle,
   Send,
   Eye,
   ClipboardList,
-  Clipboard,
-  Scissors,
   ExternalLink,
   FileSpreadsheet,
   Sparkles,
@@ -61,7 +58,6 @@ import {
 import QRCode from "qrcode";
 import {
   HomeworkQuestion,
-  QuestionType,
   getDeadlineCountdown,
 } from "@/lib/assignment-helpers";
 import {
@@ -73,8 +69,9 @@ import {
 } from "@/lib/attendance-helpers";
 import { parseHomeworkExcelFile } from "@/lib/excel-helpers";
 import { MathText } from "@/components/ui/MathText";
-import PdfCropModal from "@/components/admin/PdfCropModal";
+import QuestionStudio from "@/components/admin/QuestionStudio";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import ExamsTab from "@/components/admin/ExamsTab";
 
 interface AssignmentItem {
   id: string;
@@ -201,7 +198,7 @@ export default function AdminDashboardPage() {
   const supabase = createClient();
 
   const [activeTab, setActiveTab] = useState<
-    "classes" | "assignments" | "attendance" | "users" | "leads"
+    "classes" | "assignments" | "exams" | "attendance" | "users" | "leads"
   >("classes");
 
   // Profile
@@ -257,6 +254,7 @@ export default function AdminDashboardPage() {
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
 
   const [formFullName, setFormFullName] = useState("");
   const [formUsername, setFormUsername] = useState("");
@@ -291,7 +289,6 @@ export default function AdminDashboardPage() {
     total_questions: 10,
   });
   const [formQuestions, setFormQuestions] = useState<HomeworkQuestion[]>([]);
-  const [editingQuestionId, setEditingQuestionId] = useState<number | null>(null);
 
   // State Import Excel Đáp Án
   const [excelParsing, setExcelParsing] = useState(false);
@@ -309,8 +306,6 @@ export default function AdminDashboardPage() {
 
   // PDF Page Screenshots & Modal Cắt Hình Thủ Công (Human-in-the-Loop)
   const [pdfPageScreenshots, setPdfPageScreenshots] = useState<{ page: number; data_url: string }[]>([]);
-  const [cropModalOpen, setCropModalOpen] = useState(false);
-  const [activeCropQId, setActiveCropQId] = useState<number | null>(null);
 
   // Modal Xem Báo Cáo Nộp Bài (Gradebook / Submissions Viewer)
   const [showSubmissionsModal, setShowSubmissionsModal] = useState(false);
@@ -655,6 +650,42 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleDeleteAttendanceSession = async (session: AttendanceSessionItem) => {
+    const when = new Date(session.opened_at).toLocaleString("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+    const ok = window.confirm(
+      `XÓA VĨNH VIỄN phiên điểm danh «${session.class_name}»?\n\n` +
+        `Mở lúc: ${when}\n` +
+        `Có mặt: ${session.records_count?.present || 0} học sinh\n\n` +
+        `Xóa phiên + toàn bộ bản ghi điểm danh trong DB (không hoàn tác).\n\n` +
+        `Bấm OK để xóa.`
+    );
+    if (!ok) return;
+
+    try {
+      const res = await fetch(`/api/attendance/sessions/${session.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Xóa thất bại");
+
+      setAttendanceSessions((prev) => prev.filter((s) => s.id !== session.id));
+      if (selectedAttendanceSessionId === session.id) {
+        setShowAttendanceReportModal(false);
+        setSelectedAttendanceSessionId(null);
+        setAttendanceReportData(null);
+      }
+      alert(data.message || "Đã xóa phiên điểm danh.");
+    } catch (err: any) {
+      alert(err.message || "Không xóa được phiên điểm danh.");
+    }
+  };
+
   const handleViewAttendanceReport = async (sessionId: string) => {
     setSelectedAttendanceSessionId(sessionId);
     setShowAttendanceReportModal(true);
@@ -844,47 +875,7 @@ export default function AdminDashboardPage() {
     setDocErrorMsg(null);
     setPdfPageScreenshots([]);
     setImportSourceTab("word_pdf");
-    setEditingQuestionId(null);
     setShowAssignmentModal(true);
-  };
-
-  // Chỉnh sửa nội dung đề bài của câu hỏi (hỗ trợ viết lại đề phòng lỗi LaTeX)
-  const handleUpdateQuestionContent = (qId: number, content: string) => {
-    setFormQuestions((prev) =>
-      prev.map((q) => (q.id === qId ? { ...q, content } : q))
-    );
-  };
-
-  // Chỉnh sửa nội dung từng phương án A, B, C, D của câu trắc nghiệm
-  const handleUpdateQuestionOption = (qId: number, optKey: "A" | "B" | "C" | "D", text: string) => {
-    setFormQuestions((prev) =>
-      prev.map((q) => {
-        if (q.id !== qId) return q;
-        const currentOptions = q.options || { A: "", B: "", C: "", D: "" };
-        const updatedOptions = { ...currentOptions, [optKey]: text };
-        const hasMissing = Object.values(updatedOptions).some((v) => !v || v.trim() === "");
-        return {
-          ...q,
-          options: updatedOptions,
-          needs_review: hasMissing,
-        };
-      })
-    );
-  };
-
-  // Chỉnh sửa nội dung từng ý a, b, c, d của câu đúng/sai
-  const handleUpdateSubQuestionContent = (qId: number, subId: "a" | "b" | "c" | "d", text: string) => {
-    setFormQuestions((prev) =>
-      prev.map((q) => {
-        if (q.id !== qId || !q.sub_questions) return q;
-        return {
-          ...q,
-          sub_questions: q.sub_questions.map((sub) =>
-            sub.sub_id === subId ? { ...sub, content: text } : sub
-          ),
-        };
-      })
-    );
   };
 
   const handleDocumentFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -949,112 +940,6 @@ export default function AdminDashboardPage() {
     } finally {
       setDocParsing(false);
       if (e.target) e.target.value = "";
-    }
-  };
-
-  // Cập nhật đáp án đúng của câu trắc nghiệm
-  const handleSelectCorrectOption = (qId: number, optKey: "A" | "B" | "C" | "D") => {
-    setFormQuestions((prev) =>
-      prev.map((q) => (q.id === qId ? { ...q, correct_answer: optKey } : q))
-    );
-  };
-
-  // Đảo trạng thái Đúng / Sai cho ý con của câu dung_sai
-  const handleToggleSubQuestion = (qId: number, subId: "a" | "b" | "c" | "d") => {
-    setFormQuestions((prev) =>
-      prev.map((q) => {
-        if (q.id !== qId || !q.sub_questions) return q;
-        return {
-          ...q,
-          sub_questions: q.sub_questions.map((sub) =>
-            sub.sub_id === subId ? { ...sub, correct_answer: !sub.correct_answer } : sub
-          ),
-        };
-      })
-    );
-  };
-
-  // Xóa 1 câu hỏi khỏi danh sách xem trước
-  const handleRemoveQuestionFromForm = (qId: number) => {
-    setFormQuestions((prev) => {
-      const updated = prev.filter((q) => q.id !== qId).map((q, idx) => ({ ...q, id: idx + 1 }));
-      setAssignmentForm((f) => ({ ...f, total_questions: updated.length }));
-      return updated;
-    });
-  };
-
-  // Cập nhật điểm của 1 câu
-  const handleUpdateQuestionPoints = (qId: number, points: number) => {
-    setFormQuestions((prev) =>
-      prev.map((q) => (q.id === qId ? { ...q, points: Math.max(0, points) } : q))
-    );
-  };
-
-  // Thêm / Đổi hình ảnh cho câu hỏi (hỗ trợ file upload hoặc data URL)
-  const handleUploadQuestionImage = (qId: number, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setFormQuestions((prev) =>
-          prev.map((q) => (q.id === qId ? { ...q, image_url: reader.result as string } : q))
-        );
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
-  };
-
-  // Xóa hình ảnh khỏi câu hỏi
-  const handleRemoveQuestionImage = (qId: number) => {
-    setFormQuestions((prev) =>
-      prev.map((q) => (q.id === qId ? { ...q, image_url: undefined } : q))
-    );
-  };
-
-  // Mở modal cắt hình vẽ từ trang PDF cho câu hỏi
-  const handleOpenCropModal = (qId: number) => {
-    setActiveCropQId(qId);
-    setCropModalOpen(true);
-  };
-
-  // Xác nhận lưu ảnh cắt từ PDF cho câu hỏi
-  const handleConfirmCrop = (qId: number, croppedDataUrl: string) => {
-    setFormQuestions((prev) =>
-      prev.map((q) => (q.id === qId ? { ...q, image_url: croppedDataUrl } : q))
-    );
-    setCropModalOpen(false);
-    setActiveCropQId(null);
-  };
-
-  // Dán ảnh trực tiếp từ Clipboard (hỗ trợ Win+Shift+S / Snipping Tool)
-  const handlePasteFromClipboard = async (qId: number) => {
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.read) {
-        const items = await navigator.clipboard.read();
-        for (const item of items) {
-          const imgType = item.types.find((t) => t.startsWith("image/"));
-          if (imgType) {
-            const blob = await item.getType(imgType);
-            const reader = new FileReader();
-            reader.onload = () => {
-              if (typeof reader.result === "string") {
-                setFormQuestions((prev) =>
-                  prev.map((q) => (q.id === qId ? { ...q, image_url: reader.result as string } : q))
-                );
-              }
-            };
-            reader.readAsDataURL(blob);
-            return;
-          }
-        }
-        alert("Không tìm thấy ảnh trong Clipboard. Thầy hãy chụp ảnh màn hình (Win + Shift + S) trước nhé!");
-      } else {
-        alert("Trình duyệt không cho phép đọc Clipboard tự động. Thầy có thể click chuột vào ô câu hỏi này rồi bấm phím tắt Ctrl+V!");
-      }
-    } catch {
-      alert("Vui lòng click chuột vào ô câu hỏi này rồi bấm phím tắt Ctrl+V để dán ảnh trực tiếp.");
     }
   };
 
@@ -1126,14 +1011,17 @@ export default function AdminDashboardPage() {
     }
 
     const missingAnsQ = formQuestions.filter(
-      (q) => q.type === "tra_loi_ngan" && (!q.correct_answer || !q.correct_answer.trim())
+      (q) =>
+        (q.type === "tra_loi_ngan" && !q.correct_answer?.trim()) ||
+        (q.type === "trac_nghiem" && q.needs_review) ||
+        (q.type === "dung_sai" && q.needs_review)
     );
     if (missingAnsQ.length > 0) {
       if (
         !confirm(
-          `Phát hiện ${missingAnsQ.length} câu hỏi trả lời ngắn (Câu ${missingAnsQ
+          `Phát hiện ${missingAnsQ.length} câu còn thiếu đáp án / phương án (Câu ${missingAnsQ
             .map((q) => q.id)
-            .join(", ")}) chưa có đáp án chuẩn.\n\nThầy có chắc chắn muốn tiếp tục lưu bài tập không? (Học sinh nộp dạng câu này sẽ cần chấm tay sau)`
+            .join(", ")}).\n\nNên chỉnh trong Studio trước. Vẫn tiếp tục giao bài?`
         )
       ) {
         return;
@@ -1532,6 +1420,37 @@ export default function AdminDashboardPage() {
       u.role?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const handleDeleteUser = async (u: UserListItem) => {
+    if (u.id === profile?.id) {
+      alert("Không thể tự xóa tài khoản đang đăng nhập.");
+      return;
+    }
+    if (profile?.role === "ta" && u.role !== "student") {
+      alert("Trợ giảng chỉ được xóa tài khoản học sinh.");
+      return;
+    }
+    const ok = confirm(
+      `XÓA VĨNH VIỄN tài khoản «${u.full_name}» (@${u.username})?\n\n` +
+        `Vai trò: ${u.role.toUpperCase()}\n` +
+        `Thao tác này xóa khỏi Auth + Database (không hoàn tác).\n\n` +
+        `Bấm OK để xóa.`
+    );
+    if (!ok) return;
+
+    setDeletingUserId(u.id);
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Xóa thất bại");
+      setUsersList((prev) => prev.filter((x) => x.id !== u.id));
+      alert(data.message || "Đã xóa tài khoản.");
+    } catch (err: any) {
+      alert(err.message || "Không xóa được tài khoản.");
+    } finally {
+      setDeletingUserId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-paper flex items-center justify-center p-4">
@@ -1608,6 +1527,17 @@ export default function AdminDashboardPage() {
             >
               <FileText className="w-4 h-4 shrink-0" />
               <span>Bài tập ({assignmentsList.length})</span>
+            </button>
+            <button
+              onClick={() => setActiveTab("exams")}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
+                activeTab === "exams"
+                  ? "bg-accent-orange text-paper-white border border-ink shadow-sm"
+                  : "text-ink hover:text-accent-orange"
+              }`}
+            >
+              <ClipboardList className="w-4 h-4 shrink-0" />
+              <span>Kiểm tra</span>
             </button>
             <button
               onClick={() => setActiveTab("attendance")}
@@ -2053,6 +1983,30 @@ export default function AdminDashboardPage() {
         )}
 
         {/* ======================================================== */}
+        {/* TAB: KIỂM TRA TRÊN LỚP (TUẦN 6 — ADR-04)                */}
+        {/* ======================================================== */}
+        {activeTab === "exams" && (
+          <div className="mt-8">
+            <ExamsTab
+              classesList={classesList.map((c) => ({
+                id: c.id,
+                name: c.name,
+                grade: c.grade,
+                level: c.level,
+              }))}
+              assignmentsList={assignmentsList.map((a) => ({
+                id: a.id,
+                title: a.title,
+                class_id: a.class_id,
+                class_name: a.class_name,
+                total_questions: a.total_questions,
+                answer_key: a.answer_key || a.questions,
+              }))}
+            />
+          </div>
+        )}
+
+        {/* ======================================================== */}
         {/* TAB: ĐIỂM DANH GPS ĐỘNG (TUẦN 3 - ADR-02, ADR-14)       */}
         {/* ======================================================== */}
         {activeTab === "attendance" && (
@@ -2286,15 +2240,26 @@ export default function AdminDashboardPage() {
                           )}
                         </div>
 
-                        {isActive && (
+                        <div className="flex items-center gap-1.5">
+                          {isActive && (
+                            <button
+                              onClick={() => handleCloseAttendanceSession(session.id)}
+                              title="Kết thúc sớm phiên điểm danh"
+                              className="px-2.5 py-1.5 rounded-card-sm border border-amber-500 bg-amber-50 hover:bg-amber-500 hover:text-white text-amber-800 font-mono text-xs font-bold transition-colors"
+                            >
+                              Đóng sớm
+                            </button>
+                          )}
                           <button
-                            onClick={() => handleCloseAttendanceSession(session.id)}
-                            title="Kết thúc sớm phiên điểm danh"
-                            className="px-2.5 py-1.5 rounded-card-sm border border-red-500 bg-red-50 hover:bg-red-600 hover:text-white text-red-600 font-mono text-xs font-bold transition-colors"
+                            type="button"
+                            onClick={() => handleDeleteAttendanceSession(session)}
+                            title="Xóa vĩnh viễn phiên + bản ghi điểm danh trong database"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-card-sm border border-red-500 bg-red-50 hover:bg-red-600 hover:text-white text-red-600 font-mono text-xs font-bold transition-colors"
                           >
-                            Đóng sớm
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Xóa
                           </button>
-                        )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -2370,23 +2335,30 @@ export default function AdminDashboardPage() {
                       <th className="py-3 px-4">Vai Trò</th>
                       <th className="py-3 px-4">Số Điện Thoại</th>
                       <th className="py-3 px-4">Ngày Cấp</th>
+                      <th className="py-3 px-4 text-right">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-subtle font-sans text-xs">
                     {filteredUsers.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-8 text-center text-ink-muted font-mono">
+                        <td colSpan={6} className="py-8 text-center text-ink-muted font-mono">
                           Không tìm thấy tài khoản nào phù hợp.
                         </td>
                       </tr>
                     ) : (
-                      filteredUsers.map((u) => (
+                      filteredUsers.map((u) => {
+                        const isSelf = u.id === profile?.id;
+                        const taBlocked = profile?.role === "ta" && u.role !== "student";
+                        const canDelete = !isSelf && !taBlocked;
+                        return (
                         <tr key={u.id} className="hover:bg-paper-cream/60 transition-colors">
-                          <td className="py-3.5 px-4 font-bold text-ink flex items-center gap-2">
-                            <span className="w-7 h-7 rounded-full bg-paper-cream border border-ink flex items-center justify-center font-mono font-bold text-[11px] text-accent-orange shrink-0">
-                              {u.full_name?.charAt(0) || "U"}
-                            </span>
-                            <span>{u.full_name}</span>
+                          <td className="py-3.5 px-4 font-bold text-ink">
+                            <div className="flex items-center gap-2">
+                              <span className="w-7 h-7 rounded-full bg-paper-cream border border-ink flex items-center justify-center font-mono font-bold text-[11px] text-accent-orange shrink-0">
+                                {u.full_name?.charAt(0) || "U"}
+                              </span>
+                              <span>{u.full_name}</span>
+                            </div>
                           </td>
                           <td className="py-3.5 px-4 font-mono font-bold text-accent-orange">
                             @{u.username}
@@ -2410,8 +2382,27 @@ export default function AdminDashboardPage() {
                           <td className="py-3.5 px-4 font-mono text-[11px] text-ink-muted">
                             {new Date(u.created_at).toLocaleDateString("vi-VN")}
                           </td>
+                          <td className="py-3.5 px-4 text-right">
+                            {canDelete ? (
+                              <button
+                                type="button"
+                                disabled={deletingUserId === u.id}
+                                onClick={() => handleDeleteUser(u)}
+                                title="Xóa vĩnh viễn khỏi Auth + Database"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-card-sm border border-red-300 text-red-700 hover:bg-red-50 font-mono text-[10px] font-bold disabled:opacity-50"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                {deletingUserId === u.id ? "Đang xóa..." : "Xóa"}
+                              </button>
+                            ) : (
+                              <span className="font-mono text-[10px] text-ink-muted">
+                                {isSelf ? "Bạn" : "—"}
+                              </span>
+                            )}
+                          </td>
                         </tr>
-                      ))
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -3555,536 +3546,18 @@ export default function AdminDashboardPage() {
                   )}
                 </div>
 
-                {/* Box Xem Trước & Hiệu Chỉnh Câu Hỏi (Human-In-The-Loop Previewer) */}
-                <div className="p-4 rounded-card-md bg-paper-cream border-2 border-ink space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink flex items-center gap-1.5">
-                        <CheckSquare className="w-4 h-4 text-accent-orange" />
-                        <span>Xem Trước & Hiệu Chỉnh Đề Bài ({formQuestions.length} câu)</span>
-                      </span>
-                      <span className="font-mono text-[10px] text-ink-muted block mt-0.5">
-                        Trắc nghiệm: {formQuestions.filter((q) => q.type === "trac_nghiem").length} · Đúng/Sai:{" "}
-                        {formQuestions.filter((q) => q.type === "dung_sai").length} · Trả lời ngắn:{" "}
-                        {formQuestions.filter((q) => q.type === "tra_loi_ngan").length}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {pdfPageScreenshots.length > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-accent-orange/10 text-accent-orange border border-accent-orange/30 font-mono text-[10px] font-bold">
-                          <Scissors className="w-3 h-3" />
-                          <span>Có {pdfPageScreenshots.length} trang PDF đề thi</span>
-                        </span>
-                      )}
-                      <span className="font-sans text-[11px] text-ink-muted italic">
-                        * Click vào đáp án để đổi trực tiếp
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Cảnh báo các câu hỏi còn THIẾU đáp án (không tính câu đã có đáp án từ AI) */}
-                  {formQuestions.some(
-                    (q) =>
-                      (q.type === "tra_loi_ngan" && !q.correct_answer?.trim()) ||
-                      (q.type === "trac_nghiem" && q.needs_review) ||
-                      (q.type === "dung_sai" && q.needs_review)
-                  ) && (
-                    <div className="p-2.5 rounded-card-sm bg-amber-50 border border-amber-300 text-amber-900 font-mono text-xs flex items-center justify-between flex-wrap gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-base">⚠️</span>
-                        <span>
-                          Phát hiện{" "}
-                          <strong>
-                            {
-                              formQuestions.filter(
-                                (q) =>
-                                  (q.type === "tra_loi_ngan" && !q.correct_answer?.trim()) ||
-                                  (q.type === "trac_nghiem" && q.needs_review) ||
-                                  (q.type === "dung_sai" && q.needs_review)
-                              ).length
-                            }
-                          </strong>{" "}
-                          câu hỏi còn thiếu đáp án hoặc phương án — cần bổ sung trước khi giao bài.
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-amber-700 italic">Thầy vui lòng điền trực tiếp vào các ô viền vàng bên dưới</span>
-                    </div>
-                  )}
-
-                  {/* Danh sách cuộn preview câu hỏi */}
-                  <div className="max-h-[340px] overflow-y-auto p-2 bg-paper-white rounded-card-sm border border-border-subtle space-y-2.5">
-                    {formQuestions.length === 0 ? (
-                      <div className="py-8 text-center font-mono text-xs text-ink-muted">
-                        Chưa có câu hỏi. Hãy import bằng <strong>AI · Word/PDF</strong> (ưu tiên) hoặc Excel ở trên.
-                      </div>
-                    ) : (
-                      formQuestions.map((q) => (
-                        <div
-                          key={q.id}
-                          tabIndex={0}
-                          onPaste={(e) => {
-                            const items = e.clipboardData?.items;
-                            if (!items) return;
-                            for (let i = 0; i < items.length; i++) {
-                              if (items[i].type.startsWith("image/")) {
-                                const file = items[i].getAsFile();
-                                if (file) {
-                                  const reader = new FileReader();
-                                  reader.onload = () => {
-                                    if (typeof reader.result === "string") {
-                                      setFormQuestions((prev) =>
-                                        prev.map((item) =>
-                                          item.id === q.id ? { ...item, image_url: reader.result as string } : item
-                                        )
-                                      );
-                                    }
-                                  };
-                                  reader.readAsDataURL(file);
-                                  e.preventDefault();
-                                  break;
-                                }
-                              }
-                            }
-                          }}
-                          className="p-3 rounded-card-sm bg-paper-cream/40 border border-border-subtle space-y-2 text-xs font-sans relative group focus:outline-none focus:ring-1 focus:ring-accent-orange/50 transition-all"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="font-mono font-bold text-ink flex items-center gap-1.5">
-                              <span>Câu {q.id}</span>
-                              <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                                  q.type === "trac_nghiem"
-                                    ? "bg-blue-100 text-blue-800"
-                                    : q.type === "dung_sai"
-                                    ? "bg-purple-100 text-purple-800"
-                                    : "bg-emerald-100 text-emerald-800"
-                                }`}
-                              >
-                                {q.type === "trac_nghiem"
-                                  ? "Trắc nghiệm"
-                                  : q.type === "dung_sai"
-                                  ? "Đúng / Sai 4 ý"
-                                  : "Trả lời ngắn"}
-                              </span>
-                            </span>
-
-                            <div className="flex items-center gap-2">
-                              {/* Nút Viết lại đề / Sửa LaTeX */}
-                              <button
-                                type="button"
-                                onClick={() => setEditingQuestionId(editingQuestionId === q.id ? null : q.id)}
-                                className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold flex items-center gap-1 transition-colors border ${
-                                  editingQuestionId === q.id
-                                    ? "bg-accent-orange text-white border-accent-orange shadow-sm"
-                                    : "bg-paper-white hover:bg-paper-cream text-ink border-border-subtle hover:border-ink"
-                                }`}
-                                title="Viết lại nội dung đề bài và chỉnh sửa công thức toán LaTeX"
-                              >
-                                <Edit3 className="w-3 h-3" />
-                                <span>{editingQuestionId === q.id ? "Đóng sửa đề" : "✏️ Viết lại đề"}</span>
-                              </button>
-
-                              <div className="flex items-center gap-1">
-                                <input
-                                  type="number"
-                                  step="any"
-                                  min="0"
-                                  max="10"
-                                  value={q.points}
-                                  onChange={(e) => handleUpdateQuestionPoints(q.id, parseFloat(e.target.value) || 0)}
-                                  className="w-14 px-1.5 py-0.5 font-mono text-xs text-right font-bold text-accent-orange rounded border border-border-subtle bg-paper-white focus:outline-none focus:border-accent-orange"
-                                  title="Điểm số câu này (cho phép nhập số nguyên hoặc số thập phân tùy ý)"
-                                />
-                                <span className="font-mono text-[10px] text-ink-muted">đ</span>
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveQuestionFromForm(q.id)}
-                                title="Xóa câu hỏi này"
-                                className="p-1 rounded text-ink-muted hover:text-red-600 hover:bg-red-50 transition-colors"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-
-                          {editingQuestionId === q.id ? (
-                            <div className="p-3 rounded-card-sm bg-paper-cream/90 border-2 border-accent-orange space-y-2.5 animate-fadeIn my-1 shadow-sm">
-                              <div className="flex items-center justify-between flex-wrap gap-1">
-                                <span className="font-mono text-xs font-bold text-accent-orange flex items-center gap-1.5">
-                                  <Edit3 className="w-3.5 h-3.5" />
-                                  <span>Soạn thảo & Viết lại đề bài (Câu {q.id})</span>
-                                </span>
-                                <span className="text-[10px] text-ink-muted font-mono italic">
-                                  * Đặt công thức toán trong cặp dấu $...$ (Ví dụ: $y = x^2 - 3x + 2$)
-                                </span>
-                              </div>
-
-                              {/* Thanh công cụ chèn nhanh ký hiệu toán LaTeX */}
-                              <div className="flex items-center gap-1 flex-wrap p-1.5 bg-paper-white rounded border border-border-subtle">
-                                <span className="text-[10px] font-mono text-ink-muted font-bold mr-1">Chèn nhanh:</span>
-                                {[
-                                  { label: "$x$", insert: "$x$" },
-                                  { label: "$x^2$", insert: "$x^2$" },
-                                  { label: "\\frac{a}{b}", insert: "$\\frac{a}{b}$" },
-                                  { label: "\\sqrt{x}", insert: "$\\sqrt{x}$" },
-                                  { label: "\\le", insert: "$\\le$" },
-                                  { label: "\\ge", insert: "$\\ge$" },
-                                  { label: "\\in", insert: "$\\in$" },
-                                  { label: "\\neq", insert: "$\\neq$" },
-                                  { label: "\\infty", insert: "$\\infty$" },
-                                  { label: "\\alpha", insert: "$\\alpha$" },
-                                  { label: "\\pi", insert: "$\\pi$" },
-                                  { label: "\\vec{u}", insert: "$\\vec{u}$" },
-                                  { label: "\\pm", insert: "$\\pm$" },
-                                ].map((tool) => (
-                                  <button
-                                    key={tool.label}
-                                    type="button"
-                                    onClick={() => {
-                                      const current = q.content || "";
-                                      handleUpdateQuestionContent(q.id, current ? `${current} ${tool.insert}` : tool.insert);
-                                    }}
-                                    className="px-1.5 py-0.5 rounded bg-paper-cream hover:bg-accent-orange/15 hover:text-accent-orange border border-border-subtle font-mono text-[10px] transition-colors"
-                                    title={`Chèn ${tool.insert}`}
-                                  >
-                                    {tool.label}
-                                  </button>
-                                ))}
-                              </div>
-
-                              {/* Ô textarea nhập nội dung câu hỏi */}
-                              <div>
-                                <label className="block text-[11px] font-mono font-bold text-ink mb-1">
-                                  Nội dung câu hỏi (sửa chữ hoặc công thức LaTeX tại đây):
-                                </label>
-                                <textarea
-                                  rows={3}
-                                  value={q.content}
-                                  onChange={(e) => handleUpdateQuestionContent(q.id, e.target.value)}
-                                  className="w-full p-2 text-xs font-mono rounded border border-border-subtle bg-paper-white text-ink focus:outline-none focus:border-accent-orange focus:ring-1 focus:ring-accent-orange"
-                                  placeholder="Nhập nội dung đề bài (hỗ trợ công thức LaTeX $...$)"
-                                />
-                              </div>
-
-                              {/* Live Preview thời gian thực */}
-                              <div className="p-2.5 rounded bg-paper-white border border-border-subtle">
-                                <div className="text-[10px] font-mono text-ink-muted uppercase tracking-wider mb-1 flex items-center justify-between">
-                                  <span>Xem trước hiển thị (Live Preview):</span>
-                                  <span className="text-emerald-700 font-bold">✓ KaTeX chuẩn</span>
-                                </div>
-                                <MathText
-                                  content={q.content || "(Đề bài trống)"}
-                                  className="text-xs text-ink block"
-                                  as="div"
-                                />
-                              </div>
-
-                              {/* Chỉnh sửa các phương án A, B, C, D nếu là trắc nghiệm */}
-                              {q.type === "trac_nghiem" && (
-                                <div className="space-y-1.5 pt-1">
-                                  <label className="block text-[11px] font-mono font-bold text-ink">
-                                    Nội dung các phương án A, B, C, D:
-                                  </label>
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    {(["A", "B", "C", "D"] as const).map((opt) => (
-                                      <div key={opt} className="flex items-center gap-1.5 bg-paper-white p-1.5 rounded border border-border-subtle">
-                                        <strong className="font-mono text-xs text-accent-orange w-4 shrink-0">{opt}:</strong>
-                                        <input
-                                          type="text"
-                                          value={q.options?.[opt] || ""}
-                                          onChange={(e) => handleUpdateQuestionOption(q.id, opt, e.target.value)}
-                                          placeholder={`Nội dung phương án ${opt}`}
-                                          className="w-full text-xs font-mono bg-transparent border-none focus:outline-none text-ink"
-                                        />
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Chỉnh sửa các ý nếu là đúng/sai */}
-                              {q.type === "dung_sai" && q.sub_questions && (
-                                <div className="space-y-1.5 pt-1">
-                                  <label className="block text-[11px] font-mono font-bold text-ink">
-                                    Nội dung từng ý con a), b), c), d):
-                                  </label>
-                                  <div className="space-y-1.5">
-                                    {q.sub_questions.map((sub) => (
-                                      <div key={sub.sub_id} className="flex items-center gap-1.5 bg-paper-white p-1.5 rounded border border-border-subtle">
-                                        <strong className="font-mono text-xs text-accent-orange w-5 shrink-0">{sub.sub_id})</strong>
-                                        <input
-                                          type="text"
-                                          value={sub.content}
-                                          onChange={(e) => handleUpdateSubQuestionContent(q.id, sub.sub_id, e.target.value)}
-                                          placeholder={`Nội dung ý ${sub.sub_id}`}
-                                          className="w-full text-xs font-mono bg-transparent border-none focus:outline-none text-ink"
-                                        />
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-
-                              <div className="flex justify-end pt-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingQuestionId(null)}
-                                  className="px-3 py-1 rounded bg-accent-orange text-paper-white font-mono text-xs font-bold shadow-sm hover:bg-accent-orange/90 transition-colors"
-                                >
-                                  ✓ Hoàn tất viết lại câu {q.id}
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div
-                              onClick={() => setEditingQuestionId(q.id)}
-                              className="group/content cursor-pointer relative rounded p-1 -m-1 hover:bg-accent-orange/5 transition-colors"
-                              title="Click để chỉnh sửa đề bài và công thức LaTeX"
-                            >
-                              <MathText
-                                content={q.content}
-                                className="text-ink font-medium text-xs block text-left"
-                                as="p"
-                              />
-                              <span className="opacity-0 group-hover/content:opacity-100 text-[10px] text-accent-orange font-mono transition-opacity mt-0.5 block">
-                                ✎ Bấm để sửa nội dung đề / công thức LaTeX
-                              </span>
-                            </div>
-                          )}
-
-                          {/* Quản lý Hình vẽ / Bảng biến thiên / Đồ thị */}
-                          {q.image_url ? (
-                            <div className="p-2 rounded bg-paper-white border border-border-subtle flex flex-wrap items-center justify-between gap-2">
-                              <div
-                                onClick={() => setZoomAdminImageUrl(q.image_url!)}
-                                className="flex items-center gap-2 cursor-zoom-in group/img"
-                                title="Bấm để phóng to xem chi tiết"
-                              >
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                  src={q.image_url}
-                                  alt={`Hình câu ${q.id}`}
-                                  className="h-14 w-auto max-w-[150px] object-contain rounded border border-border-subtle bg-white p-1 group-hover/img:border-accent-orange transition-all"
-                                />
-                                <div className="font-mono text-[11px] text-ink-muted">
-                                  <span className="font-bold text-ink block">Đã gắn hình vẽ / đồ thị</span>
-                                  <span className="text-[10px] text-accent-orange group-hover/img:underline">🔍 Bấm xem phóng to</span>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenCropModal(q.id)}
-                                  className="px-2 py-1 rounded bg-accent-orange/10 hover:bg-accent-orange/20 text-accent-orange border border-accent-orange/30 font-mono text-[10px] font-bold flex items-center gap-1 transition-colors"
-                                  title="Cắt lại hình vẽ / đồ thị từ trang đề"
-                                >
-                                  <Scissors className="w-3 h-3" />
-                                  <span>✂️ Cắt lại</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handlePasteFromClipboard(q.id)}
-                                  className="px-2 py-1 rounded bg-paper-cream hover:bg-paper-white text-ink border border-border-subtle hover:border-ink font-mono text-[10px] font-bold flex items-center gap-1 transition-colors"
-                                  title="Dán ảnh từ Clipboard (Win+Shift+S / Ctrl+V)"
-                                >
-                                  <Clipboard className="w-3 h-3" />
-                                  <span>Dán lại</span>
-                                </button>
-                                <label
-                                  className="px-2 py-1 rounded bg-paper-cream hover:bg-paper-white text-ink border border-border-subtle hover:border-ink font-mono text-[10px] font-bold cursor-pointer transition-colors"
-                                  title="Chọn ảnh khác từ máy tính thay thế cho hình này"
-                                >
-                                  <span>🔄 Đổi file</span>
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={(e) => handleUploadQuestionImage(q.id, e)}
-                                  />
-                                </label>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveQuestionImage(q.id)}
-                                  className="px-2 py-1 rounded text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 font-mono text-[10px] font-bold transition-colors"
-                                  title="Gỡ hình ảnh khỏi câu này"
-                                >
-                                  ✕ Xóa
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="flex items-center justify-end gap-1.5 pt-0.5 flex-wrap">
-                              <button
-                                type="button"
-                                onClick={() => handleOpenCropModal(q.id)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-card-sm bg-accent-orange text-paper-white hover:bg-accent-orange/90 font-mono text-[10px] font-bold shadow-sm transition-all"
-                                title="Mở bảng trang đề để kéo chuột cắt hình vẽ / đồ thị cho câu này"
-                              >
-                                <Scissors className="w-3 h-3" />
-                                <span>✂️ Cắt từ trang đề</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handlePasteFromClipboard(q.id)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-card-sm bg-paper-white hover:bg-paper-cream text-ink border border-border-subtle hover:border-ink font-mono text-[10px] font-semibold transition-colors"
-                                title="Dán ảnh đã chụp màn hình (Win + Shift + S)"
-                              >
-                                <Clipboard className="w-3 h-3" />
-                                <span>📋 Dán (Ctrl+V)</span>
-                              </button>
-                              <label
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-card-sm bg-paper-white hover:bg-paper-cream text-ink-muted hover:text-ink border border-dashed border-border-subtle hover:border-ink font-mono text-[10px] font-semibold cursor-pointer transition-colors"
-                                title="Tải ảnh đồ thị, hình học từ máy tính"
-                              >
-                                <span>📁 Tải ảnh</span>
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  className="hidden"
-                                  onChange={(e) => handleUploadQuestionImage(q.id, e)}
-                                />
-                              </label>
-                            </div>
-                          )}
-
-                          {/* Hiển thị chi tiết từng loại câu */}
-                          {q.type === "trac_nghiem" && (
-                            <div className="pt-1">
-                              {q.options && Object.values(q.options).some((v) => v && v.trim() !== "") ? (
-                                <div className="grid grid-cols-2 gap-1.5">
-                                  {(["A", "B", "C", "D"] as const).map((opt) => {
-                                    const optVal = q.options?.[opt];
-                                    const isMissing = !optVal || optVal.trim() === "" || optVal.trim() === opt;
-                                    const isCorrect = q.correct_answer === opt;
-                                    return (
-                                      <button
-                                        key={opt}
-                                        type="button"
-                                        onClick={() => handleSelectCorrectOption(q.id, opt)}
-                                        title="Bấm để chọn phương án này làm đáp án đúng"
-                                        className={`p-1.5 rounded border text-[11px] font-mono flex items-center justify-between text-left transition-colors cursor-pointer ${
-                                          isCorrect
-                                            ? "bg-accent-lime/40 border-accent-lime font-bold text-ink shadow-sm"
-                                            : "bg-paper-white border-border-subtle text-ink hover:border-ink"
-                                        } ${isMissing ? "border-amber-400 bg-amber-50/50" : ""}`}
-                                      >
-                                        <div className="flex items-baseline gap-1 mr-1">
-                                          <strong className="shrink-0">{opt}.</strong>{" "}
-                                          {isMissing ? (
-                                            <span className="text-amber-700 italic text-[10px]">(Chưa có nội dung)</span>
-                                          ) : (
-                                            <MathText content={optVal} />
-                                          )}
-                                        </div>
-                                        {isCorrect && <Check className="w-3.5 h-3.5 text-accent-orange shrink-0 font-bold" />}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              ) : (
-                                <div className="p-2 rounded bg-amber-50 border border-amber-300 text-amber-800 text-[11px] font-mono flex items-center justify-between flex-wrap gap-2">
-                                  <span className="flex items-center gap-1 font-semibold">
-                                    ⚠️ Chưa nhận diện được 4 phương án A, B, C, D (vui lòng kiểm tra đề gốc)
-                                  </span>
-                                  <div className="flex items-center gap-1">
-                                    <span className="text-[10px] text-ink-muted">Đáp án đúng:</span>
-                                    {(["A", "B", "C", "D"] as const).map((opt) => (
-                                      <button
-                                        key={opt}
-                                        type="button"
-                                        onClick={() => handleSelectCorrectOption(q.id, opt)}
-                                        className={`px-2 py-0.5 rounded text-xs font-bold border transition-colors ${
-                                          q.correct_answer === opt
-                                            ? "bg-accent-orange text-white border-accent-orange shadow-sm"
-                                            : "bg-white text-ink border-border-subtle hover:border-ink"
-                                        }`}
-                                      >
-                                        {opt}
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          )}
-
-                          {q.type === "dung_sai" && q.sub_questions && (
-                            <div className="space-y-1.5 pt-1">
-                              {q.sub_questions.map((sub) => (
-                                <div
-                                  key={sub.sub_id}
-                                  className="p-1.5 rounded bg-paper-white border border-border-subtle text-[11px] flex items-center justify-between font-mono"
-                                >
-                                  <div className="flex items-baseline gap-1 text-left mr-2">
-                                    <strong className="shrink-0">{sub.sub_id})</strong>{" "}
-                                    <MathText content={sub.content} />
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleSubQuestion(q.id, sub.sub_id)}
-                                    title="Bấm để đổi giữa Đúng và Sai"
-                                    className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 transition-colors cursor-pointer border ${
-                                      sub.correct_answer
-                                        ? "bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200"
-                                        : "bg-red-100 text-red-800 border-red-300 hover:bg-red-200"
-                                    }`}
-                                  >
-                                    {sub.correct_answer ? "ĐÚNG ✎" : "SAI ✎"}
-                                  </button>
-                                </div>
-                              ))}
-                              <div className="text-[10px] font-mono text-ink-muted italic pt-0.5">
-                                * Barem Bộ GD&ĐT: 1 ý = 10% | 2 ý = 25% | 3 ý = 50% | 4 ý = 100%
-                              </div>
-                            </div>
-                          )}
-
-                          {q.type === "tra_loi_ngan" && (
-                            <div className={`p-1.5 rounded border text-[11px] font-mono flex items-center justify-between transition-colors ${
-                              !q.correct_answer?.trim()
-                                ? "bg-amber-50/70 border-amber-400"
-                                : "bg-paper-white border-border-subtle"
-                            }`}>
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-ink-muted font-medium">Đáp án chuẩn:</span>
-                                {!q.correct_answer?.trim() && (
-                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900 border border-amber-300">
-                                    ⚠️ Cần điền đáp án
-                                  </span>
-                                )}
-                              </div>
-                              <input
-                                type="text"
-                                value={q.correct_answer || ""}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setFormQuestions((prev) =>
-                                    prev.map((item) =>
-                                      item.id === q.id
-                                        ? { ...item, correct_answer: val, needs_review: !val.trim() }
-                                        : item
-                                    )
-                                  );
-                                }}
-                                className={`px-2 py-0.5 rounded border font-bold text-xs focus:outline-none focus:bg-paper-white transition-colors ${
-                                  !q.correct_answer?.trim()
-                                    ? "border-amber-400 bg-amber-50 text-amber-900 placeholder:text-amber-600/70"
-                                    : "border-emerald-300 bg-emerald-50 text-emerald-900"
-                                }`}
-                                placeholder="⚠️ Thầy vui lòng nhập đáp án chuẩn..."
-                                title="Chỉnh sửa đáp án đúng"
-                              />
-                            </div>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
+                {/* Studio đề bài dùng chung với Kiểm tra (QuestionStudio) */}
+                <QuestionStudio
+                  questions={formQuestions}
+                  onChange={(qs) => {
+                    setFormQuestions(qs);
+                    setAssignmentForm((f) => ({ ...f, total_questions: qs.length }));
+                  }}
+                  pdfPageScreenshots={pdfPageScreenshots}
+                  onPdfPagesChange={setPdfPageScreenshots}
+                  listMaxHeightClass="max-h-[min(52vh,480px)]"
+                  emptyHint="Import AI Word/PDF hoặc Excel ở trên, hoặc bấm Thêm câu trong studio."
+                />
 
                 {/* Form Footer */}
                 <div className="pt-4 flex items-center justify-end gap-3 border-t border-border-subtle">
@@ -5110,28 +4583,6 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Modal Kéo Cắt Hình Vẽ Từ Trang PDF (Human-in-the-Loop) */}
-      <PdfCropModal
-        isOpen={cropModalOpen}
-        onClose={() => {
-          setCropModalOpen(false);
-          setActiveCropQId(null);
-        }}
-        targetQuestionId={activeCropQId}
-        targetQuestionContent={
-          formQuestions.find((q) => q.id === activeCropQId)?.content
-        }
-        pdfPages={
-          pdfPageScreenshots.length > 0
-            ? pdfPageScreenshots
-            : (() => {
-                const currentQ = formQuestions.find((q) => q.id === activeCropQId);
-                return currentQ?.image_url ? [{ page: 1, data_url: currentQ.image_url }] : [];
-              })()
-        }
-        onConfirmCrop={handleConfirmCrop}
-        onUploadPdfPages={(pages) => setPdfPageScreenshots(pages)}
-      />
     </div>
   );
 }

@@ -192,3 +192,75 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     );
   }
 }
+
+/**
+ * DELETE /api/attendance/sessions/[id]
+ * Xóa vĩnh viễn phiên điểm danh (+ cascade attendance_records).
+ * Quyền: Admin / TA.
+ */
+export async function DELETE(_req: NextRequest, { params }: RouteParams) {
+  try {
+    const supabase = createServerClient();
+    const adminSupabase = createAdminClient();
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
+    }
+
+    const { data: caller } = await adminSupabase
+      .from("users")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+
+    if (!caller || (caller.role !== "admin" && caller.role !== "ta")) {
+      return NextResponse.json(
+        { error: "Bạn không có quyền xóa phiên điểm danh." },
+        { status: 403 }
+      );
+    }
+
+    const sessionId = params.id;
+
+    const { data: session, error: findErr } = await adminSupabase
+      .from("attendance_sessions")
+      .select("id, class_id, classes:classes(name)")
+      .eq("id", sessionId)
+      .maybeSingle();
+
+    if (findErr || !session) {
+      return NextResponse.json({ error: "Không tìm thấy phiên điểm danh." }, { status: 404 });
+    }
+
+    const { error: deleteErr } = await adminSupabase
+      .from("attendance_sessions")
+      .delete()
+      .eq("id", sessionId);
+
+    if (deleteErr) {
+      console.error("Lỗi xóa attendance_sessions:", deleteErr);
+      return NextResponse.json(
+        { error: "Không xóa được phiên: " + deleteErr.message },
+        { status: 500 }
+      );
+    }
+
+    const className = (session.classes as any)?.name || "lớp";
+
+    return NextResponse.json({
+      success: true,
+      message: `Đã xóa vĩnh viễn phiên điểm danh của «${className}» (kèm toàn bộ bản ghi có mặt).`,
+      deleted_id: sessionId,
+    });
+  } catch (err: any) {
+    console.error("Lỗi DELETE attendance session:", err);
+    return NextResponse.json(
+      { error: err.message || "Lỗi máy chủ khi xóa phiên." },
+      { status: 500 }
+    );
+  }
+}

@@ -48,6 +48,7 @@ import {
 } from "@/lib/attendance-helpers";
 import { MathText } from "@/components/ui/MathText";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import ExamPanel from "@/components/portal/ExamPanel";
 
 interface UserProfile {
   id: string;
@@ -1187,6 +1188,13 @@ export default function StudentPortalPage() {
             </div>
           </div>
         )}
+
+        {/* ======================================================== */}
+        {/* SECTION: KIỂM TRA TRÊN LỚP (TUẦN 6 — ADR-04)             */}
+        {/* ======================================================== */}
+        <div className="mb-12">
+          <ExamPanel />
+        </div>
 
         {/* ======================================================== */}
         {/* SECTION: BÀI TẬP VỀ NHÀ & DEADLINE (ƯU TIÊN PHIÊN 4)     */}

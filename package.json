@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test:latex": "tsx scripts/test-latex-hygiene.ts",
-    "test:audit": "tsx scripts/verify_security_and_routes.ts && tsx scripts/verify_homework.ts && tsx scripts/verify_attendance_system.ts && tsx scripts/test-latex-hygiene.ts"
+    "test:exams": "tsx scripts/verify_exams.ts",
+    "test:audit": "tsx scripts/verify_security_and_routes.ts && tsx scripts/verify_homework.ts && tsx scripts/verify_attendance_system.ts && tsx scripts/test-latex-hygiene.ts && tsx scripts/verify_exams.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

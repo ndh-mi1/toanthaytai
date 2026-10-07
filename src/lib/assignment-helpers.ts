@@ -225,6 +225,123 @@ export function gradeHomeworkSubmission(
 }
 
 /**
+ * Che đáp án đúng trước khi gửi câu hỏi về client học sinh (BTVN & Exam).
+ */
+export function maskQuestionsForStudent(questions: HomeworkQuestion[]): any[] {
+  return questions.map((q) => {
+    if (q.type === "dung_sai") {
+      return {
+        id: q.id,
+        type: "dung_sai" as const,
+        content: q.content,
+        image_url: q.image_url,
+        points: q.points,
+        sub_questions: (q.sub_questions || []).map((sub) => ({
+          sub_id: sub.sub_id,
+          content: sub.content,
+        })),
+      };
+    }
+
+    if (q.type === "tra_loi_ngan") {
+      return {
+        id: q.id,
+        type: "tra_loi_ngan" as const,
+        content: q.content,
+        image_url: q.image_url,
+        points: q.points,
+      };
+    }
+
+    return {
+      id: q.id,
+      type: "trac_nghiem" as const,
+      content: q.content,
+      image_url: q.image_url,
+      options: q.options,
+      points: q.points,
+    };
+  });
+}
+
+/**
+ * Chuẩn hóa mảng câu hỏi thô (từ form / AI / Excel) trước khi lưu answer_key.
+ */
+export function normalizeHomeworkQuestions(rawQuestions: any[]): HomeworkQuestion[] {
+  const totalQ = rawQuestions.length;
+  const defaultPoints = totalQ > 0 ? +(10 / totalQ).toFixed(4) : 1;
+
+  return rawQuestions.map((q: any, idx: number) => {
+    const qId = Number(q.id || q.question_no || idx + 1);
+    const rawType = String(q.type || "trac_nghiem").toLowerCase();
+    let type: QuestionType = "trac_nghiem";
+
+    if (rawType.includes("dung_sai") || rawType.includes("tf")) {
+      type = "dung_sai";
+    } else if (rawType.includes("tra_loi_ngan") || rawType.includes("short")) {
+      type = "tra_loi_ngan";
+    }
+
+    const points = typeof q.points === "number" && q.points > 0 ? q.points : defaultPoints;
+
+    if (type === "dung_sai") {
+      return {
+        id: qId,
+        type: "dung_sai" as const,
+        content: q.content || `Câu ${qId}: Xét tính đúng/sai của các mệnh đề sau:`,
+        image_url: q.image_url || undefined,
+        points,
+        sub_questions: Array.isArray(q.sub_questions)
+          ? q.sub_questions.map((sub: any) => ({
+              sub_id: sub.sub_id,
+              content: sub.content || "",
+              correct_answer: Boolean(sub.correct_answer),
+            }))
+          : [],
+        needs_review: q.needs_review,
+      };
+    }
+
+    if (type === "tra_loi_ngan") {
+      return {
+        id: qId,
+        type: "tra_loi_ngan" as const,
+        content: q.content || `Câu ${qId}:`,
+        image_url: q.image_url || undefined,
+        points,
+        correct_answer: String(q.correct_answer || "").trim(),
+        needs_review: q.needs_review,
+      };
+    }
+
+    return {
+      id: qId,
+      type: "trac_nghiem" as const,
+      content: q.content || `Câu ${qId}:`,
+      image_url: q.image_url || undefined,
+      options: q.options
+        ? {
+            A: q.options.A || "",
+            B: q.options.B || "",
+            C: q.options.C || "",
+            D: q.options.D || "",
+          }
+        : q.optA || q.optB || q.optC || q.optD
+        ? {
+            A: q.optA || "",
+            B: q.optB || "",
+            C: q.optC || "",
+            D: q.optD || "",
+          }
+        : undefined,
+      correct_answer: String(q.correct_answer || "A").trim().toUpperCase(),
+      points,
+      needs_review: q.needs_review,
+    };
+  });
+}
+
+/**
  * Kiểm tra hạn chót nộp bài
  */
 export function getDeadlineCountdown(deadlineStr: string): {

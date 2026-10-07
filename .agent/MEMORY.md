@@ -365,6 +365,16 @@
 
 ---
 
+### ADR-31: Studio đề dùng chung + Xóa cứng tài khoản / phiên điểm danh
+- **Trạng thái:** Đã chốt (Accepted) — 2026-10-07
+- **Quyết định:**
+  1. **QuestionStudio** (`src/components/admin/QuestionStudio.tsx`) là UI HITL duy nhất cho giao BTVN và tạo đề thi: thêm/xóa/đổi loại/↑↓/nhân bản/lọc review, sửa LaTeX, đáp án, cắt hình PDF.
+  2. **Xóa user:** `DELETE /api/admin/users/[id]` → `auth.admin.deleteUser` (+ cascade `public.users`); không tự xóa; TA chỉ xóa student; reassign `attendance_sessions.opened_by` trước khi xóa.
+  3. **Xóa phiên điểm danh:** `DELETE /api/attendance/sessions/[id]` xóa session; `attendance_records` cascade theo schema.
+- **Lý do:** Tránh hai editor lệch nhau; vận hành Admin cần dọn tài khoản test / phiên điểm danh sai mà không chỉ ẩn UI.
+
+---
+
 ## 2. HƯỚNG DẪN CẬP NHẬT FILE NÀY
 
 Khi phát sinh một quyết định kiến trúc mới trong quá trình trao đổi hoặc lập trình, agent/developer cần bổ sung theo mẫu sau vào cuối tài liệu:

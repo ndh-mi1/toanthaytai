@@ -106,6 +106,16 @@ assert(
   singleAssignmentCode.includes("maskedQuestions"),
   "API GET /api/assignments/[id] có cơ chế maskedQuestions che đáp án đúng của học sinh"
 );
+
+const examStartCode = fs.readFileSync(
+  path.join(__dirname, "../src/app/api/exams/[id]/start/route.ts"),
+  "utf8"
+);
+assert(
+  examStartCode.includes("maskQuestionsForStudent") && examStartCode.includes("deadline_at"),
+  "API POST /api/exams/[id]/start che đáp án + chốt deadline_at phía server (ADR-04)"
+
+);
 assert(
   !singleAssignmentCode.match(/return NextResponse\.json\(\{\s*assignment:\s*assignment\s*\}\)/),
   "Học sinh không bao giờ nhận nguyên vẹn raw assignment có answer_key"
