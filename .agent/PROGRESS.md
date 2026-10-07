@@ -2,8 +2,8 @@
 
 > **Dự án:** Hệ thống Quản lý Lớp học Thêm Multi-Class (7-8 lớp × ~50 học sinh)  
 > **Lộ trình:** 8 tuần phát triển  
-> **Trạng thái hiện tại:** **Tuần 3 — Điểm danh GPS động & Quyền riêng tư (ADR-02, ADR-03, ADR-14) — HOÀN THÀNH 100%.** Phân hệ BTVN & Landing chốt. **Kế tiếp: Tuần 6 — Kiểm tra trực tiếp trên lớp (Exams).**  
-> **Cập nhật lần cuối:** 2026-10-03 (Phiên 12: Hoàn thành toàn diện Điểm danh GPS động)
+> **Trạng thái hiện tại:** **Tuần 1, 2, 3, 4-5 HOÀN THÀNH 100%** (Nền tảng, Quản lý lớp, Điểm danh Đa kênh GPS/QR/PIN/Duyệt tay, BTVN Đề tương tác 3 loại câu + AI/PDF/Excel, Branding Logo $\sum$-T). **Kế tiếp: Tuần 6 — Kiểm tra trực tiếp trên lớp (Exams).**  
+> **Cập nhật lần cuối:** 2026-10-07 (Phiên 13: Nhận diện thương hiệu $\sum$-T, Điểm danh Đa kênh QR/PIN/Duyệt tay, Tách tài khoản test)
 
 ---
 
@@ -411,6 +411,19 @@
 - **Trạng thái:** 🟢 **TUẦN 3 (ĐIỂM DANH GPS) HOÀN THÀNH 100% THEO ĐÚNG DoD & ADR.**
 - **Kế hoạch tiếp theo:**
   - Sẵn sàng bước sang **Tuần 6: Phòng Kiểm Tra Trực Tiếp Trên Lớp (Exams)** với giờ thi server-side và autosave jsonb.
+
+### Phiên 13: Điểm Danh Đa Kênh Tăng Cường, Nhận Diện Thương Hiệu $\sum$-T & Chuẩn Bị Triển Khai
+- **Thời gian:** 2026-10-04 - 2026-10-07
+- **Mục tiêu phiên:**
+  1. Thẩm mỹ & Trải nghiệm Landing/Login: Redesign Landing chống generic AI, chuẩn hóa màu sắc; gỡ bỏ nút tự điền mật khẩu trên `/login` và xuất file bàn giao tài khoản test độc lập (`TAI_KHOAN_TEST.md`).
+  2. Điểm danh đa kênh thực chiến (ADR-29): Duyệt tay trực tiếp (Manual Check-in Override), Trình chiếu QR xoay động 20s lớp học (Classroom Dynamic QR Projector), và Mã PIN Khẩn cấp 4 số (Emergency 4-Digit PIN).
+  3. Khắc phục lỗi dữ liệu báo cáo buổi học: Đồng bộ cột `created_at` (thay vì `enrolled_at`) trên bảng `class_enrollments`.
+  4. Bộ nhận diện thương hiệu độc bản (ADR-30): Thiết kế logo vector Monogram $\sum$ - T với toạ độ neon vàng `#CEFF1A` trên nền cam `#FA6705`, tạo component `BrandLogo.tsx`, gắn favicon vector `src/app/icon.svg` & `public/logo.svg`, gắn đồng bộ trên Navbar, Footer, Login, Admin, Portal.
+  5. Kiểm thử toàn diện & Đóng gói: `npm run test:audit` đạt 100% PASS (5/5 nhóm test), `npm run build` hoàn thành 10/10 routes. Commit `988653b` đẩy lên nhánh chính `main`.
+- **Trạng thái:** 🟢 **Hoàn tất 100% các phân hệ nền tảng, quản lý lớp, điểm danh đa kênh và bài tập về nhà.**
+- **Kế hoạch tiếp theo:**
+  - Bắt tay vào **Tuần 6: Phòng Kiểm Tra Trực Tiếp Trên Lớp (Exams / Thi Online)**.
+
 
 
 

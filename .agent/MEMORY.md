@@ -335,6 +335,36 @@
 
 ---
 
+### ADR-28: Tách Bạch Tài Khoản Kiểm Thử, Gỡ Nút Tự Điền Khỏi UI & Bàn Giao Bảo Mật
+- **Trạng thái:** Đã chốt (Accepted) — 2026-10-04
+- **Quyết định:**
+  1. Loại bỏ hoàn toàn 3 nút "Tự Điền" tài khoản test (`admin`, `ta`, `student`) trên màn hình đăng nhập (`/login`).
+  2. Xuất toàn bộ thông tin đăng nhập, vai trò, mật khẩu và kịch bản kiểm thử ra tài liệu độc lập `TAI_KHOAN_TEST.md`.
+  3. Redesign giao diện `/login` theo ngôn ngữ Neo-brutalist / Editorial Bento sạch sẽ, sang trọng, tập trung vào form đăng nhập chuẩn mực cho người dùng thật.
+- **Lý do:** Ngăn chặn học sinh hoặc người ngoài bấm vào nút tự điền để truy cập trái phép quyền Admin/TA trên môi trường triển khai thực tế (Production), đồng thời đảm bảo UI đăng nhập nghiêm túc, an toàn.
+
+---
+
+### ADR-29: Điểm Danh Đa Kênh Tăng Cường (Multi-Channel Resilient Attendance)
+- **Trạng thái:** Đã chốt (Accepted) — 2026-10-04
+- **Quyết định:**
+  1. **Duyệt tay trực tiếp (Manual Check-in Override):** Cung cấp API `POST /api/attendance/sessions/[id]/manual-checkin` và modal thao tác nhanh cho Admin/TA duyệt có mặt ngay trên báo cáo buổi học với lý do cụ thể (`quen_dien_thoai`, `het_pin`, `loi_gps`, `khac`), bảo lưu tính minh bạch.
+  2. **Trình chiếu QR xoay động tại lớp (Classroom Dynamic QR Projector):** Máy chiếu tại lớp chiếu mã QR tự động đổi token bảo mật mỗi 20 giây (TOTP HMAC-SHA256) tích hợp deep-link. Học sinh quét camera trên điện thoại tự động chuyển tới `/portal` và check-in ngay mà không thể chụp ảnh gửi về nhà điểm danh hộ.
+  3. **Mã PIN khẩn cấp 4 số (Emergency 4-Digit PIN):** Mỗi phiên tự sinh một mã PIN 4 số ngẫu nhiên duy nhất (`session_pin`). Thầy có thể ghi 4 số này lên bảng; học sinh gặp trục trặc định vị hoặc thiết bị yếu chỉ cần nhập 4 số trên Portal để xác nhận có mặt tại lớp.
+- **Lý do:** Khắc phục triệt để các góc chết thực tế trong lớp học (học sinh quên điện thoại, điện thoại hết pin, máy không bắt được sóng GPS trong phòng kín, máy học sinh khóa quyền vị trí) mà vẫn duy trì tính trung thực và tốc độ điểm danh dưới 1 phút cho cả lớp 50 em.
+
+---
+
+### ADR-30: Nhận Diện Thương Hiệu Độc Bản — Monogram $\sum$ - T & Favicon Vector Đồng Bộ
+- **Trạng thái:** Đã chốt (Accepted) — 2026-10-05
+- **Quyết định:**
+  1. Thiết kế biểu trưng độc bản (Bespoke Monogram): Kết hợp ký hiệu Tổng Toán Học Hy Lạp ($\sum$) và chữ cái "T" (Tài / Toán), cùng điểm toạ độ vàng neon (`#CEFF1A`) trên huy hiệu cam Neo-brutalist (`#FA6705`).
+  2. Tạo component dùng chung `src/components/ui/BrandLogo.tsx` hỗ trợ hiển thị vector linh hoạt với các biến thể kích thước (`sm`, `md`, `lg`) và nhãn phụ ngữ cảnh.
+  3. Đồng bộ hóa thương hiệu trên: Favicon tab trình duyệt (`src/app/icon.svg`), Navbar, Footer, Trang đăng nhập `/login`, Trang quản trị `/admin`, và Cổng học sinh `/portal`.
+- **Lý do:** Định vị hình ảnh chuyên nghiệp, cao cấp cho trung tâm Toán Thầy Tài, tăng độ tin cậy đối với phụ huynh và học sinh khi truy cập website trên mọi thiết bị.
+
+---
+
 ## 2. HƯỚNG DẪN CẬP NHẬT FILE NÀY
 
 Khi phát sinh một quyết định kiến trúc mới trong quá trình trao đổi hoặc lập trình, agent/developer cần bổ sung theo mẫu sau vào cuối tài liệu:
