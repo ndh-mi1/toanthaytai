@@ -2,8 +2,8 @@
 
 > **Dự án:** Hệ thống Quản lý Lớp học Thêm Multi-Class (7-8 lớp × ~50 học sinh)  
 > **Lộ trình:** 8 tuần phát triển  
-> **Trạng thái hiện tại:** **Tuần 1→6 HOÀN THÀNH** + Studio đề chung + xóa user/phiên điểm danh. **Kế tiếp: Tuần 7 — Kho Video bài giảng.**  
-> **Cập nhật lần cuối:** 2026-10-07 (Phiên 15: Studio QuestionStudio, xóa tài khoản & phiên điểm danh; chốt push Tuần 6)
+> **Trạng thái hiện tại:** **Tuần 1→6 HOÀN THÀNH.** Design system indigo editorial (ADR-33) đã ship. Tuần 8 plan Analytics (ADR-32). **Kế tiếp code: Tuần 7 Video hoặc Tuần 8 Analytics.**  
+> **Cập nhật lần cuối:** 2026-10-11 (Phiên 17: Redesign UI + copy Landing; kết phiên commit/push)
 
 ---
 
@@ -11,7 +11,7 @@
 
 | Tuần | Hạng mục công việc | Trạng thái | Ghi chú & Rủi ro |
 |:---:|---|:---:|---|
-| **Tuần 1** | **Nền tảng:** Next.js Landing page + Supabase DB Schema + Auth 3 role + RLS | 🟢 **Hoàn thành** | Landing đã polish lại (ADR-27); form tư vấn sống (ADR-26) |
+| **Tuần 1** | **Nền tảng:** Next.js Landing page + Supabase DB Schema + Auth 3 role + RLS | 🟢 **Hoàn thành** | Landing redesign indigo editorial + copy mới (ADR-33); form tư vấn (ADR-26) |
 | **Tuần 2** | **Quản lý Lớp & Học sinh:** CRUD lớp, enrollment học sinh, gợi ý lớp theo giờ | 🟢 **Hoàn thành** | CRUD lớp, xếp học sinh, Smart Suggestion thời gian thực, ADR-13 sĩ số mềm |
 | **Tuần 3** | **Điểm danh GPS:** Mở phiên 200m/30p, Geolocation động Thầy/TA, Haversine server, không lưu GPS học sinh | 🟢 **Hoàn thành** | ADR-02, ADR-03, ADR-14; Báo cáo buổi; Build pass 100% |
 | **Tuần 4-5** | **Deadline (Bài tập):** Giao bài tương tác 3 loại câu, Excel 9 cột, barem Bộ GD&ĐT, khóa điểm lần 1 | 🟢 **ĐÓNG CHÍNH THỨC** | AI PDF/Word + AnswerBank; Excel fallback; HITL crop; LaTeX hygiene (ADR-18→25) |
@@ -20,7 +20,7 @@
 | **Bổ sung 3** | **Đăng ký tư vấn Landing → Admin/TA** | 🟢 **Hoàn thành** | Bảng `consultation_leads` + tab Đăng ký (ADR-26) |
 | **Tuần 6** | **Kiểm tra trên lớp:** Giờ thi server-side, autosave jsonb, tự thu bài | 🟢 **Hoàn thành** | ADR-04; API exams + Admin/Portal UI |
 | **Tuần 7** | **Record bài giảng:** YouTube unlisted / Drive | ⚪ *Chưa làm* | ADR-07 |
-| **Tuần 8** | **Polish & Pilot** | ⚪ *Chưa làm* | |
+| **Tuần 8** | **Dashboard Phân tích & Leo Rank** | 🟡 *Plan đã chốt* | ADR-32: composite 20/40/40; BXH `grade×level`; mạnh/yếu/trend |
 
 *Ghi chú ký hiệu: ⚪ Chưa làm | 🟡 Đang làm / Đang chuẩn bị | 🟢 Hoàn thành*
 
@@ -119,12 +119,14 @@
 - [ ] Phân quyền RLS: Học sinh chỉ xem được video của lớp mình đang tham gia.
 - [ ] Giao diện xem video sắp xếp chuẩn theo `order_index`.
 
-### Tuần 8: Kiểm thử thực tế (Pilot) & Hoàn thiện
-- [ ] Thử nghiệm với 1-2 lớp học thật tại phòng học thực tế.
-- [ ] Đo lường độ sai lệch GPS của học sinh trong phòng học để tinh chỉnh bán kính nếu cần.
-- [ ] Thử nghiệm tình huống học sinh rớt mạng trong phòng thi và khôi phục bài làm bằng autosave.
-- [ ] Audit bảo mật RLS toàn diện: Đảm bảo học sinh không thể truy cập tài liệu/đáp án của lớp khác.
-- [ ] Hiển thị thông báo minh bạch về việc tạm thời kiểm tra vị trí khi điểm danh để phụ huynh/học sinh an tâm.
+### Tuần 8: Dashboard Phân tích học lực & Leo Rank (ADR-32) — PLAN ĐÃ CHỐT 2026-10-08
+- [ ] Helper `analytics-helpers.ts`: composite, nhãn mạnh/yếu, trend 4 tuần, rank cohort.
+- [ ] API `GET /api/analytics/overview` · `/cohort?grade=&level=` · `/students?class_id=` (admin/ta).
+- [ ] Tab Admin **«Phân tích»** (`AnalyticsDashboard`): KPI, BXH leo rank, card cần chú ý, drill-down HS.
+- [ ] Cohort: cùng Khối × Mức (vd. 12–khó: 12T1 thi đua 12T2).
+- [ ] Composite: 20% chuyên cần + 40% BTVN lần 1 + 40% thi (normalize nếu thiếu mảng).
+- [ ] `scripts/verify_analytics.ts` + gộp `test:audit`.
+- **Hoãn sau dashboard (Pilot / 8b):** Zalo/SMS phụ huynh · PDF sổ điểm · pilot lớp thật · audit RLS rộng · cron ADR-06.
 
 ---
 
@@ -449,10 +451,37 @@
   - `DELETE /api/attendance/sessions/[id]` — xóa phiên + records; nút Xóa trên card Admin.
   - `verify_exams` trong `test:audit`; siết `layout` font Inter trên body.
 - **Trạng thái:** 🟢 **Phiên đóng** · Tuần 6 + ops xóa ổn định trên `main`.
-- **Roadmap còn lại:**
-  1. **Tuần 7:** Kho Video (CRUD link YouTube/Drive, RLS theo lớp, Portal xem theo `order_index`) — ADR-07.
-  2. **Tuần 8:** Sổ điểm tổng hợp (chuyên cần + BTVN + thi) · mẫu tin Zalo/SMS phụ huynh · Pilot 1 lớp thật · audit RLS · cron dọn file 7 ngày (ADR-06).
-  3. Tồn đọng nhẹ: chạy migration `consultation_leads` nếu chưa; smoke exam + GPS trên môi trường production.
+- **Roadmap còn lại:** (đã cập nhật ở Phiên 16)
+
+### Phiên 16: Chốt lại plan Tuần 8 — Dashboard Phân tích & Leo Rank (không code)
+- **Thời gian:** 2026-10-08
+- **Mục tiêu:** Tránh làm sai hướng Tuần 8 (không còn lấy Zalo/SMS làm trọng tâm); ghi ADR + PROCESS/PROGRESS.
+- **Quyết định người dùng:**
+  1. BXH theo cohort **Khối × Mức** (12T1 & 12T2 cùng mức khó thi đua chung).
+  2. Composite **A:** chuyên cần 20% + BTVN lần 1 40% + thi 40%.
+- **Việc đã hoàn thành (docs only):**
+  - ADR-32 trong `MEMORY.md`.
+  - PROCESS § bảng tuần + DoD 4.5.
+  - PROGRESS: bảng tuần, checklist Tuần 8 mới, nhật ký Phiên 16.
+- **Không code** trong phiên này.
+- **Trạng thái:** 🟢 **Kết phiên** · Plan Tuần 8 sẵn sàng triển khai khi bật Agent.
+- **Thứ tự gợi ý phiên sau:**
+  1. Code **Tuần 8 Analytics** (nếu ưu tiên vận hành nhìn số liệu), hoặc
+  2. Code **Tuần 7 Video** (nếu bám Gatekeeper PROCESS tuần tự).
+  3. Pilot / Zalo / cron — sau khi analytics ổn.
+
+### Phiên 17: Design System Premium Editorial + Redesign UI toàn hệ + Copy Landing
+- **Thời gian:** 2026-10-11
+- **Mục tiêu:** Viết lại `.agent/DESIGN.md`; migrate UI cam/lime → indigo editorial; tinh chỉnh Hero; cập nhật copy tuyển sinh; kết phiên commit/push.
+- **Việc đã hoàn thành:**
+  - `DESIGN.md` — Premium Editorial (token, type, component, anti-patterns); giữ ERD/luồng nghiệp vụ.
+  - Token: `tailwind.config.ts`, `globals.css`; primitives BrandLogo / StatusPill / EditorialButton / MicroLabel / StripedGauge; logo SVG.
+  - Skin Admin / Portal / Login / Landing / Exams / QuestionStudio theo palette mới.
+  - Hero: composition editorial, khung kép ảnh thầy, typography một dòng; copy *Xuất phát sớm* + HSA + Đồng Sậy - Đan Phượng.
+  - ADR-33; deprecate ADR-08 (cam brand). Gỡ import `MicroLabel` thừa ở `/login`.
+- **Không làm:** Tuần 7 Video, Tuần 8 Analytics code.
+- **Trạng thái:** 🟢 **Kết phiên** · Push `main`.
+- **Phiên sau:** Tuần 8 Analytics (ADR-32) hoặc Tuần 7 Video (ADR-07).
 
 
 

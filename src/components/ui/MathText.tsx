@@ -415,7 +415,7 @@ export const MathText: React.FC<MathTextProps> = ({
       return (
         <code
           key={idx}
-          className="font-mono text-accent-orange text-xs bg-paper-cream px-1 py-0.5 rounded"
+          className="font-mono text-indigo text-xs bg-veil px-1 py-0.5 rounded"
         >
           {token.value}
         </code>

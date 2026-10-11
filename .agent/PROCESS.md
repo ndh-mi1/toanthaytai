@@ -55,8 +55,8 @@ flowchart TD
 | **Tuần 3** | **Điểm danh GPS** | Mở session (200m / 30p) từ GPS **thiết bị Thầy/TA** (ADR-14); API Haversine; không lưu tọa độ thô học sinh (ADR-03); RLS chặn điểm danh chéo lớp; dashboard báo cáo. |
 | **Tuần 4-5** | **Deadline (Bài tập về nhà)** | 🟢 **ĐÃ ĐÓNG** — 3 loại câu, barem Bộ GD&ĐT, khóa điểm lần 1, AI PDF/Word + Excel fallback, HITL crop, KaTeX (xem ADR-18→25). Không mở scope mới trừ bug. |
 | **Tuần 6** | **Kiểm tra trên lớp (Thi online)** | 🟢 **ĐÃ ĐÓNG** — ADR-04 server timer + autosave + auto-submit; Studio đề chung (ADR-31). |
-| **Tuần 7** | **Xem Record bài giảng** | 🟡 *Kế tiếp* — Admin CRUD video YouTube unlisted / Drive; RLS theo lớp; Portal theo `order_index` (ADR-07). |
-| **Tuần 8** | **Polish & Pilot thực tế** | Thử nghiệm trên 1-2 lớp thật; kiểm tra sai số GPS thực tế; audit bảo mật RLS; thông báo chính sách quyền riêng tư vị trí cho học sinh/phụ huynh. |
+| **Tuần 7** | **Xem Record bài giảng** | 🟡 *Kế tiếp code* — Admin CRUD video YouTube unlisted / Drive; RLS theo lớp; Portal theo `order_index` (ADR-07). |
+| **Tuần 8** | **Dashboard Phân tích & Leo Rank** | 🟡 *Đã chốt plan (ADR-32)* — Composite 20/40/40; BXH cohort `grade×level`; nhãn mạnh/yếu; trend tiến bộ/sa sút. Pilot/Zalo/SMS → sau khi dashboard ổn. |
 
 ---
 
@@ -92,3 +92,11 @@ flowchart TD
 - [ ] Admin có thể tạo bài giảng với `lesson_name`, `class_id`, `video_url` (link YouTube unlisted hoặc Google Drive preview) và `order_index`.
 - [ ] Học sinh đăng nhập chỉ xem được danh sách video của các lớp mình đã đăng ký học (`class_enrollments`).
 - [ ] Giao diện xem video nhúng iframe mượt mà trên cả máy tính lẫn điện thoại, hiển thị bài học sắp xếp theo thứ tự `order_index`.
+
+### 4.5. Dashboard Phân tích học lực & Leo Rank (Tuần 8 — ADR-32)
+- [ ] Tab Admin **«Phân tích»**: filter Khối × Mức × Lớp; KPI tổng; bảng xếp hạng cohort.
+- [ ] Công thức composite 20% chuyên cần + 40% BTVN lần 1 + 40% thi (normalize khi thiếu dữ liệu).
+- [ ] Cohort rank = cùng `grade` + `level` (vd. 12T1 & 12T2 mức khó thi đua chung).
+- [ ] Nhãn Mạnh / Trung bình / Yếu + badge Tiến bộ / Sa sút / Ổn định (cửa sổ 4 tuần).
+- [ ] API staff-only: `/api/analytics/overview`, `/cohort`, `/students`; `verify_analytics` trong audit.
+- [ ] **Không** làm trong tuần này: Zalo/SMS tự động, PDF sổ điểm phức tạp, ML.

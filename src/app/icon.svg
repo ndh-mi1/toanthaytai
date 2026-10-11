@@ -1,31 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
   <defs>
     <linearGradient id="tabIconBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FF6B35" />
-      <stop offset="100%" stop-color="#E84A15" />
+      <stop offset="0%" stop-color="#4826B8" />
+      <stop offset="100%" stop-color="#2F167D" />
     </linearGradient>
   </defs>
 
-  <!-- Shadow backing layer -->
-  <rect x="5" y="5" width="90" height="90" rx="22" fill="#1A1918" />
+  <rect x="5" y="5" width="90" height="90" rx="22" fill="#19182C" />
 
-  <!-- Main Card Body -->
-  <rect x="3" y="3" width="90" height="90" rx="22" fill="url(#tabIconBg)" stroke="#1A1918" stroke-width="4.5" />
+  <rect x="3" y="3" width="90" height="90" rx="22" fill="url(#tabIconBg)" stroke="#19182C" stroke-width="3" />
 
-  <!-- Subtle Math Grid / Coordinates overlay -->
-  <path d="M 12 50 L 84 50 M 48 12 L 48 84" stroke="rgba(255, 255, 255, 0.18)" stroke-width="1.5" stroke-dasharray="3 3" />
+  <path d="M 12 50 L 84 50 M 48 12 L 48 84" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1.5" stroke-dasharray="3 3" />
 
-  <!-- Letter T Central Pillar -->
-  <path d="M 48 26 L 48 74" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" />
+  <path d="M 48 26 L 48 74" stroke="#FAF9FC" stroke-width="10" stroke-linecap="round" />
 
-  <!-- Sigma Upper & Lower Wings forming T crossbar (∑ & T) -->
-  <path d="M 27 26 L 69 26 L 43 50 L 69 74 L 27 74" 
-        stroke="#FFFFFF" 
-        stroke-width="9.5" 
-        stroke-linecap="round" 
-        stroke-linejoin="round" 
+  <path d="M 27 26 L 69 26 L 43 50 L 69 74 L 27 74"
+        stroke="#8B70F0"
+        stroke-width="9.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
         fill="none" />
 
-  <!-- Dynamic Golden / Neon Lime Accent Point -->
-  <circle cx="73" cy="22" r="6" fill="#CEFF1A" stroke="#1A1918" stroke-width="3" />
+  <circle cx="73" cy="22" r="5.5" fill="#EEE9FA" stroke="#19182C" stroke-width="2.5" />
 </svg>

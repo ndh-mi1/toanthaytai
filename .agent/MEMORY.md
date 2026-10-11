@@ -79,7 +79,7 @@
 ---
 
 ### ADR-08: Loại bỏ card nền đen than — Chuyển toàn bộ sang nền màu cam thương hiệu Thầy Tài (#FA6705)
-- **Trạng thái:** Đã chốt (Accepted)
+- **Trạng thái:** Đã thay thế (Deprecated) — xem **ADR-33** (palette indigo editorial; không còn cam/lime làm brand)
 - **Quyết định:** Không sử dụng card nền đen (`bg-ink` / `#111111`) trên giao diện. Toàn bộ các card từng có nền đen (Thẻ ảnh Thầy Tài, Thẻ thống kê cộng đồng Fanpage 3.1K, Khung ảnh chân dung, Nút chọn active) được chuyển sang nền màu cam đậm thương hiệu `#FA6705` (`bg-accent-orange`) với chữ trắng kem và viền đen mảnh 1px.
 - **Lý do:**
   - Đồng bộ chuẩn xác với bộ nhận diện thực tế của Lớp Toán Thầy Tài (ảnh bìa Facebook và logo đều mang tone màu cam ấm áp `#FA6705`).
@@ -372,6 +372,36 @@
   2. **Xóa user:** `DELETE /api/admin/users/[id]` → `auth.admin.deleteUser` (+ cascade `public.users`); không tự xóa; TA chỉ xóa student; reassign `attendance_sessions.opened_by` trước khi xóa.
   3. **Xóa phiên điểm danh:** `DELETE /api/attendance/sessions/[id]` xóa session; `attendance_records` cascade theo schema.
 - **Lý do:** Tránh hai editor lệch nhau; vận hành Admin cần dọn tài khoản test / phiên điểm danh sai mà không chỉ ẩn UI.
+
+---
+
+### ADR-32: Dashboard Phân tích học lực & Leo Rank theo cohort Khối × Mức (Tuần 8)
+- **Trạng thái:** Đã chốt (Accepted) — 2026-10-08 · **Chưa code** (chỉ plan)
+- **Quyết định:**
+  1. **Trọng tâm Tuần 8:** Tab Admin **«Phân tích»** — KPI lớp/HS, nhãn mạnh/yếu, tiến bộ/sa sút, bảng xếp hạng. Không ưu tiên Zalo/SMS / xuất PDF phức tạp trong tuần này (để Pilot sau).
+  2. **Cohort leo rank:** Học sinh cùng `classes.grade` + `classes.level` thi đua chung (vd. mọi lớp Khối 12 · mức `khó` như 12T1 & 12T2). Không xếp chéo khối hoặc mức.
+  3. **Điểm tổng hợp (thang 10):**  
+     `composite = 0.2 × attendance_score + 0.4 × btvn_avg + 0.4 × exam_avg`  
+     - `attendance_score`: tỷ lệ `present` / tổng phiên điểm danh các lớp đang ghi danh → ×10.  
+     - `btvn_avg`: TB `submissions.score` (điểm lần 1 — ADR-18).  
+     - `exam_avg`: TB `exam_attempts.score` (chỉ bài đã nộp).  
+     - Thiếu một mảng dữ liệu → normalize trọng số phần còn lại.
+  4. **Nhãn:** Mạnh = top 25% cohort hoặc composite ≥ 8.0; Yếu = bottom 25% hoặc composite < 5.0; còn lại Trung bình.
+  5. **Trend:** So TB BTVN+thi 4 tuần gần vs 4 tuần trước; Δ ≥ +0.5 → Tiến bộ; Δ ≤ −0.5 → Sa sút; else Ổn định.
+  6. **API (staff only):** `GET /api/analytics/overview` · `.../cohort?grade=&level=` · `.../students?class_id=` — dùng bảng hiện có, không migration mới. Helper: `src/lib/analytics-helpers.ts`. UI: `AnalyticsDashboard.tsx`.
+- **Lý do:** Thầy cần nhìn nhanh ai mạnh/yếu/tiến bộ trong cùng trình độ để can thiệp; xếp hạng cùng khối×mức công bằng hơn xếp toàn trung tâm.
+
+---
+
+### ADR-33: Design System Premium Editorial (Indigo) + Copy Landing “Xuất phát sớm”
+- **Trạng thái:** Đã chốt (Accepted) — 2026-10-11
+- **Quyết định:**
+  1. **Nguồn sự thật UI:** `.agent/DESIGN.md` viết lại — Premium Editorial / Swiss / Geometric Minimalism; palette `ink` `#19182C`, `indigo` `#4826B8`, `royal` `#2F167D`, `halo` `#8B70F0`, `veil` `#EEE9FA`, `paper` `#FAF9FC`.
+  2. **Triển khai token:** `tailwind.config.ts` + `globals.css`; alias `accent-orange`→indigo, `accent-lime`→halo để migrate hàng loạt. CTA primary = indigo→royal; không còn cam `#FA6705` / lime `#D4FF00` làm brand.
+  3. **Monogram Σ-T (ADR-30):** giữ hình dạng; màu logo/favicon = indigo–royal + halo (không lime trên cam).
+  4. **Hero Landing:** composition editorial (không card đôi); khung kép quanh ảnh thầy; typography một dòng tiêu đề.
+  5. **Copy Landing:** thông điệp *Xuất phát sớm – nắm chắc lợi thế để dẫn đầu*; khối 12 chuyên sâu HSA; địa chỉ Đồng Sậy - Đan Phượng; hotline `096 122 36 80`; 4 lý do tin chọn (HUST, thực chiến+Casio, trợ giảng, cơ sở) trong `mockData` + sections.
+- **Lý do:** Chuẩn hóa nhận diện cao cấp, nhất quán Admin/Portal/Landing; nội dung tuyển sinh bám chiến dịch thực tế của trung tâm. Thay thế ADR-08 (cam brand).
 
 ---
 

@@ -36,8 +36,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
   const iconElement = (
     <div
-      className={`${sizeMap[size]} relative shrink-0 rounded-[12px] bg-gradient-to-br from-[#FF6B35] to-[#E84A15] border-2 border-ink shadow-sm flex items-center justify-center p-1.5 overflow-hidden ${
-        interactive ? "transition-transform duration-200 group-hover:-rotate-6" : ""
+      className={`${sizeMap[size]} relative shrink-0 rounded-[10px] bg-gradient-to-br from-indigo to-royal border border-ink/20 shadow-editorial flex items-center justify-center p-1.5 overflow-hidden ${
+        interactive ? "transition-transform duration-200 group-hover:-rotate-3" : ""
       } ${className}`}
     >
       <svg
@@ -46,23 +46,18 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         xmlns="http://www.w3.org/2000/svg"
         className="w-full h-full"
       >
-        {/* Subtle grid lines */}
         <path
           d="M 12 50 L 88 50 M 48 12 L 48 88"
-          stroke="rgba(255, 255, 255, 0.2)"
+          stroke="rgba(255, 255, 255, 0.22)"
           strokeWidth="2"
           strokeDasharray="4 4"
         />
-
-        {/* Letter T Central Pillar */}
         <path
           d="M 48 26 L 48 74"
           stroke="#FFFFFF"
           strokeWidth="11"
           strokeLinecap="round"
         />
-
-        {/* Sigma Geometric Wings (∑ & T) */}
         <path
           d="M 27 26 L 69 26 L 43 50 L 69 74 L 27 74"
           stroke="#FFFFFF"
@@ -70,14 +65,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-
-        {/* Apex point / Coordinate of excellence */}
         <circle
           cx="73"
           cy="22"
           r="6.5"
-          fill="#CEFF1A"
-          stroke="#1A1918"
+          fill="#8B70F0"
+          stroke="#19182C"
           strokeWidth="3"
         />
       </svg>
@@ -91,19 +84,19 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         <div className={`min-w-0 ${textClassName}`}>
           <span
             className={`font-display font-black tracking-tight text-ink block leading-tight truncate ${titleSizeMap[size]} ${
-              interactive ? "group-hover:text-accent-orange transition-colors" : ""
+              interactive ? "group-hover:text-indigo transition-colors" : ""
             }`}
           >
             Lớp Toán Thầy Tài
           </span>
           {tagline !== undefined ? (
             tagline ? (
-              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted block mt-0.5 truncate">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-muted block mt-0.5 truncate">
                 {tagline}
               </span>
             ) : null
           ) : (
-            <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted block mt-0.5 truncate">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-muted block mt-0.5 truncate">
               Toán 10 · 11 · 12 · ĐGNL
             </span>
           )}

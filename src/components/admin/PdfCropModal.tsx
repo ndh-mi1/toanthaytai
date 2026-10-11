@@ -312,14 +312,14 @@ export default function PdfCropModal({
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 md:p-6 bg-ink/75 backdrop-blur-sm animate-fade-in">
       <div className="bg-paper-white border border-border-subtle rounded-card shadow-modal w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-border-subtle bg-paper-cream flex items-center justify-between shrink-0">
+        <div className="px-5 py-3.5 border-b border-border-subtle bg-veil flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-accent-orange/15 text-accent-orange flex items-center justify-center font-bold shrink-0">
+            <div className="w-8 h-8 rounded-full bg-indigo/15 text-indigo flex items-center justify-center font-bold shrink-0">
               <Scissors className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-xs font-bold uppercase tracking-wider text-accent-orange">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-indigo">
                   CẮT HÌNH VẼ & ĐỒ THỊ TỪ TRANG ĐỀ
                 </span>
                 <span className="px-2 py-0.5 rounded bg-ink text-paper-white font-mono text-[11px] font-bold">
@@ -348,10 +348,10 @@ export default function PdfCropModal({
             )}
 
             <label
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-border-subtle bg-paper-white hover:bg-paper-cream text-ink font-mono text-xs font-bold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-border-subtle bg-paper-white hover:bg-veil text-ink font-mono text-xs font-bold cursor-pointer transition-colors"
               title="Tải thêm ảnh trang đề hoặc file PDF đề thi khác"
             >
-              <Upload className="w-3 h-3 text-accent-orange" />
+              <Upload className="w-3 h-3 text-indigo" />
               <span>Nạp thêm trang</span>
               <input
                 type="file"
@@ -365,7 +365,7 @@ export default function PdfCropModal({
               <button
                 type="button"
                 onClick={() => setZoomLevel((z) => Math.max(0.75, z - 0.15))}
-                className="p-1 rounded hover:bg-paper-cream"
+                className="p-1 rounded hover:bg-veil"
                 title="Thu nhỏ"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
@@ -374,7 +374,7 @@ export default function PdfCropModal({
               <button
                 type="button"
                 onClick={() => setZoomLevel((z) => Math.min(1.8, z + 0.15))}
-                className="p-1 rounded hover:bg-paper-cream"
+                className="p-1 rounded hover:bg-veil"
                 title="Phóng to"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
@@ -384,7 +384,7 @@ export default function PdfCropModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-card-sm text-ink-muted hover:text-ink hover:bg-paper-cream transition-colors ml-1"
+              className="p-1.5 rounded-card-sm text-ink-muted hover:text-ink hover:bg-veil transition-colors ml-1"
               title="Đóng (Esc)"
             >
               <X className="w-4 h-4" />
@@ -393,9 +393,9 @@ export default function PdfCropModal({
         </div>
 
         {/* Instructions */}
-        <div className="px-5 py-2 bg-accent-lime/20 border-b border-border-subtle flex flex-wrap items-center justify-between text-xs text-ink gap-2 shrink-0">
+        <div className="px-5 py-2 bg-halo/15 border-b border-border-subtle flex flex-wrap items-center justify-between text-xs text-ink gap-2 shrink-0">
           <div className="flex items-center gap-1.5">
-            <span className="font-bold text-accent-orange">💡 Hướng dẫn:</span>
+            <span className="font-bold text-indigo">Hướng dẫn:</span>
             <span>
               <strong>Cuộn</strong> để lướt từng trang đề · Kéo chuột khoanh đồ thị / hình vẽ · Hoặc{" "}
               <kbd className="px-1.5 py-0.5 rounded bg-paper-white border border-border-subtle font-mono text-[10px] font-bold">
@@ -418,24 +418,24 @@ export default function PdfCropModal({
         >
           {isProcessingPdf ? (
             <div className="text-center py-20 text-ink-muted">
-              <RefreshCw className="w-10 h-10 animate-spin mx-auto mb-3 text-accent-orange" />
+              <RefreshCw className="w-10 h-10 animate-spin mx-auto mb-3 text-indigo" />
               <p className="font-mono text-sm font-bold text-ink">Đang phân tích và nạp các trang PDF đề thi...</p>
               <p className="text-xs text-ink-muted mt-1">Vui lòng đợi giây lát</p>
             </div>
           ) : sortedPages.length === 0 ? (
             <div className="max-w-md mx-auto text-center py-12 px-6 bg-paper-white rounded-card border-2 border-dashed border-border-subtle my-auto shadow-sm">
-              <div className="w-14 h-14 rounded-full bg-accent-orange/15 text-accent-orange flex items-center justify-center mx-auto mb-4 font-bold">
+              <div className="w-14 h-14 rounded-full bg-indigo/15 text-indigo flex items-center justify-center mx-auto mb-4 font-bold">
                 <Scissors className="w-7 h-7" />
               </div>
               <h3 className="font-mono text-base font-bold text-ink mb-1">
                 Chưa có trang đề thi để cắt hình
               </h3>
               <p className="text-xs text-ink-muted mb-6 leading-relaxed">
-                Tải ảnh chụp trang đề, nạp file PDF đề thi gốc hoặc nhấn <kbd className="px-1.5 py-0.5 rounded bg-paper-cream border border-border-subtle font-mono text-[11px] font-bold text-ink">Ctrl + V</kbd> để dán ảnh chụp màn hình (Snipping Tool).
+                Tải ảnh chụp trang đề, nạp file PDF đề thi gốc hoặc nhấn <kbd className="px-1.5 py-0.5 rounded bg-veil border border-border-subtle font-mono text-[11px] font-bold text-ink">Ctrl + V</kbd> để dán ảnh chụp màn hình (Snipping Tool).
               </p>
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
-                <label className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-card-sm bg-accent-orange text-paper-white hover:bg-accent-orange/90 font-mono text-xs font-bold shadow-sm cursor-pointer transition-all">
+                <label className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-card-sm bg-indigo text-paper-white hover:bg-royal font-mono text-xs font-bold shadow-sm cursor-pointer transition-all">
                   <Upload className="w-4 h-4" />
                   <span>📁 Tải ảnh hoặc PDF đề</span>
                   <input
@@ -474,7 +474,7 @@ export default function PdfCropModal({
                       alert("Trình duyệt chặn Clipboard. Hãy nhấn phím Ctrl + V trực tiếp trên bàn phím.");
                     }
                   }}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-card-sm bg-paper-cream hover:bg-paper-white text-ink border border-border-subtle hover:border-ink font-mono text-xs font-semibold cursor-pointer transition-colors"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-card-sm bg-veil hover:bg-paper-white text-ink border border-border-subtle hover:border-indigo font-mono text-xs font-semibold cursor-pointer transition-colors"
                 >
                   <Clipboard className="w-4 h-4" />
                   <span>📋 Dán từ Clipboard</span>
@@ -526,7 +526,7 @@ export default function PdfCropModal({
 
                     {drawingPage === p.page && cropRect && cropRect.width > 2 && cropRect.height > 2 && (
                       <div
-                        className="absolute pointer-events-none border-2 border-accent-orange bg-accent-orange/15 shadow-sm"
+                        className="absolute pointer-events-none border-2 border-indigo bg-indigo/15 shadow-sm"
                         style={{
                           left: cropRect.x,
                           top: cropRect.y,
@@ -551,7 +551,7 @@ export default function PdfCropModal({
           <div className="flex items-center gap-3">
             {previewSnippet ? (
               <div className="flex items-center gap-2.5">
-                <div className="w-16 h-14 border border-accent-orange rounded bg-paper-cream overflow-hidden flex items-center justify-center p-0.5">
+                <div className="w-16 h-14 border border-indigo rounded bg-veil overflow-hidden flex items-center justify-center p-0.5">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={previewSnippet}
@@ -560,7 +560,7 @@ export default function PdfCropModal({
                   />
                 </div>
                 <div>
-                  <span className="font-mono text-[11px] font-bold text-accent-orange block">
+                  <span className="font-mono text-[11px] font-bold text-indigo block">
                     Đã chọn vùng hình vẽ
                     {drawingPage != null ? ` (trang ${drawingPage})` : ""}
                   </span>
@@ -579,7 +579,7 @@ export default function PdfCropModal({
 
           <div className="flex items-center gap-2">
             <label
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-card-sm bg-paper-cream hover:bg-paper-white text-ink border border-border-subtle hover:border-ink font-mono text-xs font-semibold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-card-sm bg-veil hover:bg-paper-white text-ink border border-border-subtle hover:border-indigo font-mono text-xs font-semibold cursor-pointer transition-colors"
               title="Chọn ảnh từ máy tính thay vì cắt từ đề"
             >
               <Upload className="w-3.5 h-3.5" />
@@ -619,7 +619,7 @@ export default function PdfCropModal({
                   );
                 }
               }}
-              className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-card-sm bg-paper-cream hover:bg-paper-white text-ink border border-border-subtle hover:border-ink font-mono text-xs font-semibold cursor-pointer transition-colors"
+              className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-card-sm bg-veil hover:bg-paper-white text-ink border border-border-subtle hover:border-indigo font-mono text-xs font-semibold cursor-pointer transition-colors"
               title="Dán ảnh vừa chụp (Ctrl+V)"
             >
               <Clipboard className="w-3.5 h-3.5" />
@@ -638,7 +638,7 @@ export default function PdfCropModal({
               type="button"
               disabled={!previewSnippet}
               onClick={handleConfirm}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-card-sm bg-accent-orange hover:bg-accent-orange/90 text-paper-white font-mono text-xs font-bold shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-card-sm bg-indigo hover:bg-royal text-paper-white font-mono text-xs font-bold shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <Check className="w-4 h-4" />
               <span>Gán vào Câu {targetQuestionId}</span>

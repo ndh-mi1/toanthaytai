@@ -9,7 +9,7 @@ import { Footer } from "@/components/layout/Footer";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen flex flex-col bg-paper selection:bg-accent-lime selection:text-ink">
+    <div className="min-h-screen flex flex-col bg-paper selection:bg-veil selection:text-ink">
       <Navbar />
       <main className="flex-grow">
         <HeroSection />

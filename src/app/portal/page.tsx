@@ -684,7 +684,7 @@ export default function StudentPortalPage() {
     return (
       <div className="min-h-screen bg-paper flex items-center justify-center p-4">
         <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-accent-orange border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="w-8 h-8 border-2 border-indigo border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="font-mono text-xs text-ink-muted whitespace-nowrap">
             Đang tải...
           </p>
@@ -778,13 +778,13 @@ export default function StudentPortalPage() {
               <span className="font-mono text-xs font-bold text-ink block whitespace-nowrap">
                 {profile?.full_name}
               </span>
-              <span className="font-mono text-[10px] text-accent-orange font-bold block whitespace-nowrap">
+              <span className="font-mono text-[10px] text-indigo font-bold block whitespace-nowrap">
                 @{profile?.username}
               </span>
             </div>
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-card-sm border border-ink bg-paper-cream hover:bg-accent-orange hover:text-paper-white transition-colors font-mono text-xs font-bold text-ink whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-card-sm border border-border bg-veil hover:bg-royal hover:text-paper-white transition-colors font-mono text-xs font-bold text-ink whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" />
               <span>Đăng xuất</span>
@@ -794,12 +794,12 @@ export default function StudentPortalPage() {
 
         <div className="mt-8 mb-8">
           {activeNow ? (
-            <div className="p-6 sm:p-8 rounded-card-lg bg-accent-lime border-2 border-ink shadow-retro relative overflow-hidden">
+            <div className="p-6 sm:p-8 rounded-card-lg bg-veil border border-indigo shadow-editorial relative overflow-hidden">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-ink text-accent-lime border border-ink whitespace-nowrap">
-                      <span className="w-2 h-2 rounded-full bg-accent-lime animate-ping" />
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-ink text-halo border border-border whitespace-nowrap">
+                      <span className="w-2 h-2 rounded-full bg-indigo animate-ping" />
                       Đang học
                     </span>
                     <span className="font-mono text-xs text-ink font-bold whitespace-nowrap">
@@ -828,15 +828,15 @@ export default function StudentPortalPage() {
                 </div>
 
                 <div className="shrink-0 flex items-center">
-                  <div className="px-4 py-2.5 rounded-pill bg-paper-white border border-ink font-mono text-xs font-bold text-ink flex items-center justify-center gap-2 whitespace-nowrap">
-                    <Radio className="w-4 h-4 text-accent-orange animate-pulse shrink-0" />
+                  <div className="px-4 py-2.5 rounded-pill bg-paper-white border border-border font-mono text-xs font-bold text-ink flex items-center justify-center gap-2 whitespace-nowrap">
+                    <Radio className="w-4 h-4 text-indigo animate-pulse shrink-0" />
                     <span>Ca đang mở</span>
                   </div>
                 </div>
               </div>
             </div>
           ) : upcomingToday ? (
-            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-ink relative overflow-hidden">
+            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                 <div className="space-y-2">
                   <MicroLabel dotColor="orange">Hôm nay</MicroLabel>
@@ -851,7 +851,7 @@ export default function StudentPortalPage() {
                 </div>
 
                 <div className="shrink-0">
-                  <span className="inline-flex items-center gap-2 px-4 py-2 rounded-card-sm border border-ink bg-paper-cream font-mono text-xs font-bold text-accent-orange whitespace-nowrap">
+                  <span className="inline-flex items-center gap-2 px-4 py-2 rounded-card-sm border border-border bg-veil font-mono text-xs font-bold text-indigo whitespace-nowrap">
                     <Clock className="w-4 h-4 shrink-0" />
                     <span>{upcomingToday.schedule_status.readableStatus}</span>
                   </span>
@@ -859,8 +859,8 @@ export default function StudentPortalPage() {
               </div>
             </div>
           ) : primaryClass ? (
-            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-ink relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-accent-lime/20 rounded-full blur-2xl pointer-events-none" />
+            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-halo/15 rounded-full blur-2xl pointer-events-none" />
 
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                 <div className="space-y-2">
@@ -874,15 +874,15 @@ export default function StudentPortalPage() {
                 </div>
 
                 <div className="shrink-0">
-                  <span className="inline-flex items-center gap-2 px-4 py-2 rounded-card-sm border border-ink bg-paper-cream font-mono text-xs font-bold text-ink whitespace-nowrap">
-                    <Calendar className="w-4 h-4 text-accent-orange shrink-0" />
+                  <span className="inline-flex items-center gap-2 px-4 py-2 rounded-card-sm border border-border bg-veil font-mono text-xs font-bold text-ink whitespace-nowrap">
+                    <Calendar className="w-4 h-4 text-indigo shrink-0" />
                     <span>{primaryClass.schedule_status.readableStatus}</span>
                   </span>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-ink relative overflow-hidden">
+            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
               <div className="space-y-3">
                 <MicroLabel dotColor="orange">Chưa xếp lớp</MicroLabel>
                 <h1 className="font-display font-black text-2xl sm:text-3xl text-ink tracking-tight">
@@ -905,7 +905,7 @@ export default function StudentPortalPage() {
               value: `${enrolledClasses.length} lớp`,
               sub: primaryClass?.name || "Chưa xếp lớp",
               icon: BookOpen,
-              color: "text-accent-orange",
+              color: "text-indigo",
             },
             {
               label: "Điểm danh GPS",
@@ -923,7 +923,7 @@ export default function StudentPortalPage() {
               icon: MapPin,
               color:
                 activeAttendanceSessions.some((s) => !s.has_checked_in)
-                  ? "text-accent-orange font-bold animate-pulse"
+                  ? "text-indigo font-bold animate-pulse"
                   : "text-ink",
             },
             {
@@ -940,7 +940,7 @@ export default function StudentPortalPage() {
                   ? "Đã nộp đủ"
                   : "Chưa có bài",
               icon: FileCheck2,
-              color: pendingCount > 0 ? "text-accent-orange font-bold" : "text-ink",
+              color: pendingCount > 0 ? "text-indigo font-bold" : "text-ink",
             },
             {
               label: "Bài thi",
@@ -954,7 +954,7 @@ export default function StudentPortalPage() {
             return (
               <div
                 key={idx}
-                className="p-5 rounded-card bg-paper-white border border-ink flex flex-col justify-between"
+                className="p-5 rounded-card bg-paper-white border border-border flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between mb-3">
                   <span className="font-mono text-[10px] font-bold text-ink-muted whitespace-nowrap">
@@ -982,12 +982,12 @@ export default function StudentPortalPage() {
           <div className="space-y-4 mb-12">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display font-extrabold text-xl text-ink flex items-center gap-2 min-w-0">
-                <Radio className="w-5 h-5 text-accent-orange animate-pulse shrink-0" />
+                <Radio className="w-5 h-5 text-indigo animate-pulse shrink-0" />
                 <span className="whitespace-nowrap">
                   Phiên Điểm Danh Đang Mở ({activeAttendanceSessions.length})
                 </span>
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-accent-lime text-ink border border-ink">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-halo/20 text-indigo border border-border">
                 Bán kính 200m
               </span>
             </div>
@@ -1003,10 +1003,10 @@ export default function StudentPortalPage() {
                 return (
                   <div
                     key={session.id}
-                    className={`p-6 rounded-card-lg border-2 border-ink flex flex-col justify-between transition-all ${
+                    className={`p-6 rounded-card-lg border border-border flex flex-col justify-between transition-all ${
                       hasCheckedIn
                         ? "bg-paper-white"
-                        : "bg-accent-lime/10 shadow-retro ring-2 ring-accent-lime"
+                        : "bg-veil shadow-editorial ring-2 ring-halo"
                     }`}
                   >
                     <div>
@@ -1015,8 +1015,8 @@ export default function StudentPortalPage() {
                         <MicroLabel dotColor={hasCheckedIn ? "lime" : "orange"}>
                           {session.class_name} · Khối {session.grade}
                         </MicroLabel>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill bg-paper-white text-ink border border-ink font-mono text-[11px] font-bold shadow-sm">
-                          <Clock className="w-3.5 h-3.5 text-accent-orange shrink-0" />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill bg-paper-white text-ink border border-border font-mono text-[11px] font-bold shadow-sm">
+                          <Clock className="w-3.5 h-3.5 text-indigo shrink-0" />
                           Còn {remaining.display}
                         </span>
                       </div>
@@ -1033,7 +1033,7 @@ export default function StudentPortalPage() {
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Navigation className="w-4 h-4 text-accent-orange shrink-0" />
+                          <Navigation className="w-4 h-4 text-indigo shrink-0" />
                           <span>
                             Yêu cầu: Có mặt trong bán kính <strong>{session.radius_m}m</strong> quanh phòng học
                           </span>
@@ -1045,7 +1045,7 @@ export default function StudentPortalPage() {
                         <div
                           className={`mb-4 p-3 rounded-card-sm border text-xs font-mono flex items-start gap-2 ${
                             feedback.type === "success"
-                              ? "bg-accent-lime/20 border-accent-lime text-ink"
+                              ? "bg-halo/15 border-halo/40 text-ink"
                               : "bg-red-50 border-red-500 text-red-700"
                           }`}
                         >
@@ -1070,7 +1070,7 @@ export default function StudentPortalPage() {
                         <div className="flex items-center justify-between w-full">
                           <div className="flex items-center gap-2">
                             {record?.status === "present" ? (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-pill bg-accent-lime text-ink border border-ink font-mono text-xs font-bold">
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-pill bg-halo/20 text-indigo border border-border font-mono text-xs font-bold">
                                 <Check className="w-3.5 h-3.5 stroke-[3]" />
                                 {record.distance_m === 0
                                   ? "ĐÃ ĐIỂM DANH (Tại lớp)"
@@ -1103,7 +1103,7 @@ export default function StudentPortalPage() {
                           <button
                             disabled={isCheckingIn}
                             onClick={() => handleStudentCheckIn(session.id)}
-                            className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-pill bg-accent-orange hover:bg-accent-orange-hover text-paper-white font-mono text-xs font-bold border border-ink shadow-retro transition-all disabled:opacity-50"
+                            className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-pill bg-indigo hover:bg-royal text-paper-white font-mono text-xs font-bold border border-border shadow-editorial transition-all disabled:opacity-50"
                           >
                             {isCheckingIn ? (
                               <>
@@ -1128,14 +1128,14 @@ export default function StudentPortalPage() {
                                 }
                                 className="w-full text-center py-1 font-mono text-[11px] text-ink-muted hover:text-ink underline flex items-center justify-center gap-1.5 transition-colors"
                               >
-                                <KeyRound className="w-3.5 h-3.5 text-accent-orange" />
+                                <KeyRound className="w-3.5 h-3.5 text-indigo" />
                                 <span>Lỗi GPS hoặc không có vị trí? Nhập mã PIN 4 số</span>
                               </button>
                             ) : (
-                              <div className="p-3 bg-paper-cream rounded-card border border-ink/40 space-y-2 animate-fadeIn">
+                              <div className="p-3 bg-veil rounded-card border border-border/40 space-y-2 animate-fadeIn">
                                 <div className="flex items-center justify-between text-[11px] font-mono text-ink">
                                   <span className="font-bold flex items-center gap-1">
-                                    <KeyRound className="w-3.5 h-3.5 text-accent-orange" />
+                                    <KeyRound className="w-3.5 h-3.5 text-indigo" />
                                     Mã PIN lớp học (Thầy/Trợ giảng đọc trên bảng):
                                   </span>
                                   <button
@@ -1163,7 +1163,7 @@ export default function StudentPortalPage() {
                                         handleStudentPinCheckIn(session.id);
                                       }
                                     }}
-                                    className="flex-1 px-3 py-1.5 rounded-pill border border-ink bg-paper-white font-mono text-center tracking-widest text-sm font-black text-ink focus:outline-none"
+                                    className="flex-1 px-3 py-1.5 rounded-pill border border-border bg-paper-white font-mono text-center tracking-widest text-sm font-black text-ink focus:outline-none"
                                   />
                                   <button
                                     type="button"
@@ -1171,7 +1171,7 @@ export default function StudentPortalPage() {
                                       isCheckingIn || (pinInputs[session.id] || "").length !== 4
                                     }
                                     onClick={() => handleStudentPinCheckIn(session.id)}
-                                    className="px-4 py-1.5 rounded-pill bg-accent-lime text-ink border border-ink font-mono text-xs font-bold hover:bg-green-400 transition-colors disabled:opacity-50 shadow-xs"
+                                    className="px-4 py-1.5 rounded-pill bg-indigo text-white border border-indigo font-mono text-xs font-bold hover:bg-royal transition-colors disabled:opacity-50 shadow-xs"
                                   >
                                     {isCheckingIn ? "..." : "Xác nhận"}
                                   </button>
@@ -1203,7 +1203,7 @@ export default function StudentPortalPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="font-display font-extrabold text-xl text-ink flex items-center gap-2">
-                <FileCheck2 className="w-5 h-5 text-accent-orange shrink-0" />
+                <FileCheck2 className="w-5 h-5 text-indigo shrink-0" />
                 <span className="whitespace-nowrap">Bài tập ({assignments.length})</span>
               </h2>
               <p className="font-sans text-sm text-ink-secondary mt-0.5">
@@ -1212,13 +1212,13 @@ export default function StudentPortalPage() {
             </div>
 
             {/* Filter Tabs */}
-            <div className="inline-flex p-1 bg-paper-cream rounded-card-sm border border-ink self-start sm:self-auto font-mono text-xs">
+            <div className="inline-flex p-1 bg-veil rounded-card-sm border border-border self-start sm:self-auto font-mono text-xs">
               <button
                 onClick={() => setAssignmentFilter("all")}
                 className={`px-3 py-1 rounded-card-sm font-bold transition-colors ${
                   assignmentFilter === "all"
                     ? "bg-ink text-paper-white"
-                    : "text-ink hover:text-accent-orange"
+                    : "text-ink hover:text-indigo"
                 }`}
               >
                 Tất cả ({assignments.length})
@@ -1227,8 +1227,8 @@ export default function StudentPortalPage() {
                 onClick={() => setAssignmentFilter("pending")}
                 className={`px-3 py-1 rounded-card-sm font-bold transition-colors ${
                   assignmentFilter === "pending"
-                    ? "bg-accent-orange text-paper-white"
-                    : "text-ink hover:text-accent-orange"
+                    ? "bg-indigo text-paper-white"
+                    : "text-ink hover:text-indigo"
                 }`}
               >
                 Cần làm ({pendingCount})
@@ -1237,8 +1237,8 @@ export default function StudentPortalPage() {
                 onClick={() => setAssignmentFilter("completed")}
                 className={`px-3 py-1 rounded-card-sm font-bold transition-colors ${
                   assignmentFilter === "completed"
-                    ? "bg-accent-lime text-ink"
-                    : "text-ink hover:text-accent-orange"
+                    ? "bg-halo/20 text-indigo"
+                    : "text-ink hover:text-indigo"
                 }`}
               >
                 Đã nộp ({submittedCount})
@@ -1247,11 +1247,11 @@ export default function StudentPortalPage() {
           </div>
 
           {assignmentsLoading ? (
-            <div className="p-8 text-center bg-paper-white rounded-card border border-ink font-mono text-xs text-ink-muted">
+            <div className="p-8 text-center bg-paper-white rounded-card border border-border font-mono text-xs text-ink-muted">
               Đang tải danh sách bài tập về nhà...
             </div>
           ) : filteredAssignments.length === 0 ? (
-            <div className="p-8 text-center bg-paper-white rounded-card border border-ink">
+            <div className="p-8 text-center bg-paper-white rounded-card border border-border">
               <FileCheck2 className="w-10 h-10 text-ink-muted mx-auto mb-2" />
               <h3 className="font-display font-bold text-base text-ink">
                 {assignmentFilter === "pending"
@@ -1275,10 +1275,10 @@ export default function StudentPortalPage() {
                     key={a.id}
                     className={`p-6 rounded-card border flex flex-col justify-between transition-transform duration-200 hover:-translate-y-1 ${
                       hasSubmitted
-                        ? "bg-paper-white border-ink"
+                        ? "bg-paper-white border-border"
                         : countdown.isUrgent
-                        ? "bg-accent-orange/5 border-2 border-accent-orange"
-                        : "bg-paper-white border-ink"
+                        ? "bg-indigo/5 border-2 border-indigo"
+                        : "bg-paper-white border-border"
                     }`}
                   >
                     <div>
@@ -1290,7 +1290,7 @@ export default function StudentPortalPage() {
 
                         {hasSubmitted ? (
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold bg-accent-lime text-ink border border-ink flex items-center gap-1">
+                            <span className="px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold bg-halo/20 text-indigo border border-border flex items-center gap-1">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>
                                 {a.submission?.score !== undefined ? `${a.submission.score}/10` : "Đã nộp"}
@@ -1302,7 +1302,7 @@ export default function StudentPortalPage() {
                               </span>
                             )}
                             {a.submission?.total_attempts && a.submission.total_attempts > 1 && (
-                              <span className="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-paper-cream text-ink border border-border-subtle whitespace-nowrap">
+                              <span className="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-veil text-ink border border-border-subtle whitespace-nowrap">
                                 {a.submission.total_attempts} lần
                               </span>
                             )}
@@ -1314,10 +1314,10 @@ export default function StudentPortalPage() {
                           </span>
                         ) : (
                           <span
-                            className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold border border-ink flex items-center gap-1 ${
+                            className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold border border-border flex items-center gap-1 ${
                               countdown.isUrgent
-                                ? "bg-accent-orange text-paper-white animate-pulse"
-                                : "bg-paper-cream text-ink"
+                                ? "bg-indigo text-paper-white animate-pulse"
+                                : "bg-veil text-ink"
                             }`}
                           >
                             <Clock className="w-3.5 h-3.5" />
@@ -1334,7 +1334,7 @@ export default function StudentPortalPage() {
                       {/* Info lines */}
                       <div className="space-y-1.5 text-xs font-sans text-ink-secondary mb-4">
                         <div className="flex items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-accent-orange shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-indigo shrink-0" />
                           <span>
                             Quy mô: <strong className="text-ink">{a.total_questions} câu hỏi (3 dạng đề)</strong>
                           </span>
@@ -1365,7 +1365,7 @@ export default function StudentPortalPage() {
                           href={a.question_file_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-3 py-2 rounded-card-sm border border-ink bg-paper-cream hover:bg-paper-white font-mono text-xs font-bold text-ink inline-flex items-center gap-1 transition-colors"
+                          className="px-3 py-2 rounded-card-sm border border-border bg-veil hover:bg-paper-white font-mono text-xs font-bold text-ink inline-flex items-center gap-1 transition-colors"
                           title="Mở đề bài PDF trong tab mới"
                         >
                           <FileText className="w-3.5 h-3.5" />
@@ -1378,14 +1378,14 @@ export default function StudentPortalPage() {
                         <div className="flex-1 flex items-center gap-1.5">
                           <button
                             onClick={() => handleOpenAssignmentModal(a, false)}
-                            className="flex-1 py-2 px-2.5 rounded-card-sm border border-ink bg-paper-white hover:bg-accent-lime font-mono text-xs font-bold text-ink inline-flex items-center justify-center gap-1 transition-colors"
+                            className="flex-1 py-2 px-2.5 rounded-card-sm border border-border bg-paper-white hover:bg-veil font-mono text-xs font-bold text-ink inline-flex items-center justify-center gap-1 transition-colors"
                           >
                             <Eye className="w-3.5 h-3.5 text-ink" />
                             <span>Xem lại</span>
                           </button>
                           <button
                             onClick={() => handleOpenAssignmentModal(a, true)}
-                            className="flex-1 py-2 px-2.5 rounded-card-sm border border-ink bg-accent-orange text-paper-white hover:bg-accent-orange/90 font-mono text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors shadow-sm"
+                            className="flex-1 py-2 px-2.5 rounded-card-sm border border-border bg-indigo text-paper-white hover:bg-royal font-mono text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors shadow-sm"
                             title="Làm lại bài tập để ôn luyện (chỉ lưu điểm lần đầu vào sổ điểm)"
                           >
                             <span>Luyện tập lại ↺</span>
@@ -1394,10 +1394,10 @@ export default function StudentPortalPage() {
                       ) : (
                         <button
                           onClick={() => handleOpenAssignmentModal(a, false)}
-                          className={`flex-1 py-2 px-3 rounded-card-sm border border-ink font-mono text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors ${
+                          className={`flex-1 py-2 px-3 rounded-card-sm border border-border font-mono text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors ${
                             countdown.isExpired
                               ? "bg-red-600 text-paper-white hover:bg-red-700 shadow-sm"
-                              : "bg-accent-orange text-paper-white hover:bg-accent-orange/90 shadow-sm"
+                              : "bg-indigo text-paper-white hover:bg-royal shadow-sm"
                           }`}
                         >
                           <FileCheck2 className="w-3.5 h-3.5" />
@@ -1419,17 +1419,17 @@ export default function StudentPortalPage() {
         <div className="space-y-4 mb-12">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display font-extrabold text-xl text-ink flex items-center gap-2 min-w-0">
-              <BookOpen className="w-5 h-5 text-accent-orange shrink-0" />
+              <BookOpen className="w-5 h-5 text-indigo shrink-0" />
               <span className="whitespace-nowrap">Lớp của tôi ({enrolledClasses.length})</span>
             </h2>
           </div>
 
           {classesLoading ? (
-            <div className="p-8 text-center bg-paper-white rounded-card border border-ink font-mono text-xs text-ink-muted">
+            <div className="p-8 text-center bg-paper-white rounded-card border border-border font-mono text-xs text-ink-muted">
               Đang tải...
             </div>
           ) : enrolledClasses.length === 0 ? (
-            <div className="p-8 text-center bg-paper-white rounded-card border border-ink">
+            <div className="p-8 text-center bg-paper-white rounded-card border border-border">
               <BookOpen className="w-10 h-10 text-ink-muted mx-auto mb-2" />
               <h3 className="font-display font-bold text-base text-ink">Chưa có lớp</h3>
               <p className="font-sans text-sm text-ink-secondary mt-1">
@@ -1445,8 +1445,8 @@ export default function StudentPortalPage() {
                     key={cls.enrollment_id}
                     className={`p-6 rounded-card border flex flex-col justify-between transition-transform duration-200 hover:-translate-y-1 ${
                       isNow
-                        ? "bg-accent-lime/15 border-2 border-ink"
-                        : "bg-paper-white border-ink"
+                        ? "bg-veil border border-border"
+                        : "bg-paper-white border-border"
                     }`}
                   >
                     <div>
@@ -1455,10 +1455,10 @@ export default function StudentPortalPage() {
                           Khối {cls.grade}
                         </MicroLabel>
                         <span
-                          className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold border border-ink whitespace-nowrap ${
+                          className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold border border-border whitespace-nowrap ${
                             isNow
-                              ? "bg-accent-lime text-ink animate-pulse"
-                              : "bg-paper-cream text-ink"
+                              ? "bg-halo/20 text-indigo animate-pulse"
+                              : "bg-veil text-ink"
                           }`}
                         >
                           {cls.schedule_status.readableStatus}
@@ -1471,7 +1471,7 @@ export default function StudentPortalPage() {
 
                       <div className="space-y-2 text-xs font-sans text-ink-secondary mb-4">
                         <div className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-accent-orange shrink-0" />
+                          <Calendar className="w-4 h-4 text-indigo shrink-0" />
                           <span className="font-medium text-ink">
                             {cls.schedule_day || "Lịch học linh hoạt"}
                           </span>
@@ -1501,7 +1501,7 @@ export default function StudentPortalPage() {
                     </div>
 
                     <div className="pt-3 border-t border-border-subtle flex items-center justify-between">
-                      <span className="font-mono text-[11px] font-bold text-accent-orange">
+                      <span className="font-mono text-[11px] font-bold text-indigo">
                         {cls.schedule_status.nextSessionText}
                       </span>
                     </div>
@@ -1525,11 +1525,11 @@ export default function StudentPortalPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Feature 1: Homework (PRIORITIZED) */}
-            <div className="p-6 rounded-card bg-accent-lime/10 border-2 border-ink flex flex-col justify-between">
+            <div className="p-6 rounded-card bg-veil border border-border flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <StatusPill variant="lime">ĐANG HOẠT ĐỘNG</StatusPill>
-                  <FileCheck2 className="w-5 h-5 text-accent-orange" />
+                  <FileCheck2 className="w-5 h-5 text-indigo" />
                 </div>
                 <h3 className="font-display font-bold text-lg text-ink mb-1">
                   Bài Tập Về Nhà (BTVN)
@@ -1540,16 +1540,16 @@ export default function StudentPortalPage() {
               </div>
               <div className="pt-4 border-t border-border-subtle flex items-center justify-between">
                 <span className="font-mono text-[11px] font-bold text-ink-muted">TUẦN 4-5 (ƯU TIÊN)</span>
-                <span className="font-mono text-xs text-accent-orange font-bold">Khả dụng ✓</span>
+                <span className="font-mono text-xs text-indigo font-bold">Khả dụng ✓</span>
               </div>
             </div>
 
             {/* Feature 2: Attendance GPS */}
-            <div className="p-6 rounded-card bg-accent-lime/10 border-2 border-ink flex flex-col justify-between">
+            <div className="p-6 rounded-card bg-veil border border-border flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <StatusPill variant="lime">ĐANG HOẠT ĐỘNG</StatusPill>
-                  <Navigation className="w-5 h-5 text-accent-orange" />
+                  <Navigation className="w-5 h-5 text-indigo" />
                 </div>
                 <h3 className="font-display font-bold text-lg text-ink mb-1">
                   Điểm Danh Vào Lớp (GPS)
@@ -1560,12 +1560,12 @@ export default function StudentPortalPage() {
               </div>
               <div className="pt-4 border-t border-border-subtle flex items-center justify-between">
                 <span className="font-mono text-[11px] font-bold text-ink-muted">TUẦN 3</span>
-                <span className="font-mono text-xs text-accent-orange font-bold">Khả dụng ✓</span>
+                <span className="font-mono text-xs text-indigo font-bold">Khả dụng ✓</span>
               </div>
             </div>
 
             {/* Feature 3: Online Exam */}
-            <div className="p-6 rounded-card bg-paper-white border border-ink flex flex-col justify-between">
+            <div className="p-6 rounded-card bg-paper-white border border-border flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <StatusPill variant="neutral">PHÒNG KIỂM TRA</StatusPill>
@@ -1596,7 +1596,7 @@ export default function StudentPortalPage() {
           </span>
         </div>
         <div className="flex items-center gap-4">
-          <span className="text-accent-orange font-bold whitespace-nowrap">Cổng học sinh</span>
+          <span className="text-indigo font-bold whitespace-nowrap">Cổng học sinh</span>
         </div>
       </div>
 
@@ -1605,24 +1605,24 @@ export default function StudentPortalPage() {
       {/* ======================================================== */}
       {selectedAssignment && (
         <div className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-          <div className="w-full max-w-4xl max-h-[92vh] flex flex-col bg-paper-white rounded-card-lg border-2 border-ink shadow-retro overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="w-full max-w-4xl max-h-[92vh] flex flex-col bg-paper-white rounded-card-lg border border-border shadow-editorial overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="p-4 sm:p-6 border-b border-ink bg-paper-cream flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+            <div className="p-4 sm:p-6 border-b border-border bg-veil flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <MicroLabel dotColor="orange">
                     {selectedAssignment.class_name} · K{selectedAssignment.grade}
                   </MicroLabel>
                   {isReviewMode ? (
-                    <span className="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-accent-lime text-ink border border-ink whitespace-nowrap">
+                    <span className="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-halo/20 text-indigo border border-border whitespace-nowrap">
                       Kết quả
                     </span>
                   ) : isPracticeRetry ? (
-                    <span className="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-accent-orange text-paper-white border border-ink whitespace-nowrap">
+                    <span className="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-indigo text-paper-white border border-border whitespace-nowrap">
                       Luyện tập lần {(selectedAssignment.submission?.total_attempts || 1) + 1}
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-paper-white text-ink border border-ink whitespace-nowrap">
+                    <span className="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-paper-white text-ink border border-border whitespace-nowrap">
                       Đang làm
                     </span>
                   )}
@@ -1638,7 +1638,7 @@ export default function StudentPortalPage() {
                     href={selectedAssignment.question_file_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-1.5 rounded-card-sm border border-ink bg-paper-white hover:bg-accent-orange hover:text-paper-white transition-colors font-mono text-xs font-bold text-ink inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-card-sm border border-border bg-paper-white hover:bg-royal hover:text-paper-white transition-colors font-mono text-xs font-bold text-ink inline-flex items-center gap-1.5"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     <span>Mở đề PDF ↗</span>
@@ -1647,7 +1647,7 @@ export default function StudentPortalPage() {
 
                 <button
                   onClick={() => setSelectedAssignment(null)}
-                  className="w-8 h-8 rounded-card-sm border border-ink bg-paper-white hover:bg-ink hover:text-paper-white flex items-center justify-center transition-colors"
+                  className="w-8 h-8 rounded-card-sm border border-border bg-paper-white hover:bg-ink hover:text-paper-white flex items-center justify-center transition-colors"
                   title="Đóng modal"
                 >
                   <X className="w-4 h-4" />
@@ -1659,7 +1659,7 @@ export default function StudentPortalPage() {
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-paper">
               {modalDetailsLoading ? (
                 <div className="py-16 text-center space-y-2">
-                  <div className="w-8 h-8 border-2 border-accent-orange border-t-transparent rounded-full animate-spin mx-auto" />
+                  <div className="w-8 h-8 border-2 border-indigo border-t-transparent rounded-full animate-spin mx-auto" />
                   <p className="font-mono text-xs text-ink-muted uppercase">
                     Đang tải chi tiết bài làm...
                   </p>
@@ -1670,7 +1670,7 @@ export default function StudentPortalPage() {
                 /* ======================================================== */
                 <div className="space-y-6">
                   {/* Result Score Card Bento */}
-                  <div className="p-6 rounded-card bg-paper-white border-2 border-ink shadow-sm">
+                  <div className="p-6 rounded-card bg-paper-white border border-border shadow-sm">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                       <div className="space-y-1">
                         <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink-muted block">
@@ -1690,7 +1690,7 @@ export default function StudentPortalPage() {
                         </div>
 
                         <div className="pt-2 text-xs font-mono">
-                          <span className="text-accent-orange font-bold">
+                          <span className="text-indigo font-bold">
                             Lượt xem hiện tại: Lần #{activeSubmission?.attempt_number || selectedReviewAttemptIdx + 1} —{" "}
                             {Number(activeSubmission?.score || 0).toFixed(2)} / 10.0
                           </span>
@@ -1714,7 +1714,7 @@ export default function StudentPortalPage() {
                             ĐÃ NỘP TRỄ (Sau Deadline)
                           </span>
                         ) : (
-                          <span className="px-3 py-1 rounded-full font-mono text-xs font-bold bg-accent-lime text-ink border border-ink inline-flex items-center gap-1.5">
+                          <span className="px-3 py-1 rounded-full font-mono text-xs font-bold bg-halo/20 text-indigo border border-border inline-flex items-center gap-1.5">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Đã nộp đúng hạn
                           </span>
@@ -1727,7 +1727,7 @@ export default function StudentPortalPage() {
                         <button
                           type="button"
                           onClick={() => handleOpenAssignmentModal(selectedAssignment, true)}
-                          className="mt-1 px-3 py-1.5 rounded-card-sm border border-ink bg-accent-orange text-paper-white hover:bg-accent-orange/90 font-mono text-xs font-bold transition-all shadow-sm"
+                          className="mt-1 px-3 py-1.5 rounded-card-sm border border-border bg-indigo text-paper-white hover:bg-royal font-mono text-xs font-bold transition-all shadow-sm"
                         >
                           Luyện tập làm lại bài ↺
                         </button>
@@ -1747,8 +1747,8 @@ export default function StudentPortalPage() {
                             onClick={() => setSelectedReviewAttemptIdx(idx)}
                             className={`px-3 py-1 rounded-pill font-mono text-xs font-bold border transition-colors ${
                               selectedReviewAttemptIdx === idx
-                                ? "bg-accent-orange text-paper-white border-ink shadow-sm"
-                                : "bg-paper-cream text-ink border-border-subtle hover:border-ink"
+                                ? "bg-indigo text-paper-white border-border shadow-sm"
+                                : "bg-veil text-ink border-border-subtle hover:border-indigo"
                             }`}
                           >
                             Lần {att.attempt_number || idx + 1}{" "}
@@ -1765,13 +1765,13 @@ export default function StudentPortalPage() {
                       CHI TIẾT ĐÁP ÁN TỪNG CÂU ({totalQuestions} CÂU)
                     </span>
 
-                    <div className="inline-flex p-1 bg-paper-cream rounded-card-sm border border-ink font-mono text-xs">
+                    <div className="inline-flex p-1 bg-veil rounded-card-sm border border-border font-mono text-xs">
                       <button
                         onClick={() => setReviewFilter("all")}
                         className={`px-3 py-1 rounded-card-sm font-bold transition-colors ${
                           reviewFilter === "all"
                             ? "bg-ink text-paper-white"
-                            : "text-ink hover:text-accent-orange"
+                            : "text-ink hover:text-indigo"
                         }`}
                       >
                         Tất cả ({totalQuestions})
@@ -1796,8 +1796,8 @@ export default function StudentPortalPage() {
                         onClick={() => setReviewFilter("correct")}
                         className={`px-3 py-1 rounded-card-sm font-bold transition-colors ${
                           reviewFilter === "correct"
-                            ? "bg-accent-lime text-ink"
-                            : "text-ink hover:text-accent-orange"
+                            ? "bg-halo/20 text-indigo"
+                            : "text-ink hover:text-indigo"
                         }`}
                       >
                         Đúng trọn vẹn (
@@ -1825,7 +1825,7 @@ export default function StudentPortalPage() {
                           key={item.question_id}
                           className={`p-4 rounded-card-md border-2 transition-all space-y-2.5 ${
                             isCorrect
-                              ? "bg-paper-white border-accent-lime"
+                              ? "bg-paper-white border-halo/40"
                               : item.points_earned > 0
                               ? "bg-amber-50/60 border-amber-300"
                               : "bg-red-50/60 border-red-300"
@@ -1854,7 +1854,7 @@ export default function StudentPortalPage() {
                             <span
                               className={`px-2 py-0.5 rounded text-xs font-mono font-bold border ${
                                 isCorrect
-                                  ? "bg-accent-lime text-ink border-ink"
+                                  ? "bg-halo/20 text-indigo border-border"
                                   : item.points_earned > 0
                                   ? "bg-amber-100 text-amber-900 border-amber-300"
                                   : "bg-red-100 text-red-700 border-red-300"
@@ -1875,7 +1875,7 @@ export default function StudentPortalPage() {
                                 <div className="my-2.5 flex justify-center">
                                   <div
                                     onClick={() => setZoomImageUrl(item.image_url || qData.image_url!)}
-                                    className="group relative cursor-zoom-in max-w-full inline-block bg-white p-2 rounded-card-sm border border-border-subtle shadow-sm hover:border-accent-orange transition-all"
+                                    className="group relative cursor-zoom-in max-w-full inline-block bg-white p-2 rounded-card-sm border border-border-subtle shadow-sm hover:border-indigo transition-all"
                                     title="Bấm để phóng to xem chi tiết"
                                   >
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2027,8 +2027,8 @@ export default function StudentPortalPage() {
 
                   {/* Thông báo chế độ luyện tập */}
                   {isPracticeRetry && (
-                    <div className="p-3.5 rounded-card-md bg-accent-lime/30 border border-ink text-ink text-xs font-mono flex items-center gap-2.5">
-                      <Sparkles className="w-5 h-5 text-accent-orange shrink-0" />
+                    <div className="p-3.5 rounded-card-md bg-halo/20 border border-border text-ink text-xs font-mono flex items-center gap-2.5">
+                      <Sparkles className="w-5 h-5 text-indigo shrink-0" />
                       <div>
                         <strong className="block uppercase">Chế độ luyện tập ôn thi</strong>
                         <span>
@@ -2039,33 +2039,33 @@ export default function StudentPortalPage() {
                   )}
 
                   {/* Toolbar Tiến độ & Điều hướng câu hỏi Azota Style */}
-                  <div className="p-4 rounded-card bg-paper-white border border-ink space-y-3">
+                  <div className="p-4 rounded-card bg-paper-white border border-border space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-xs font-bold text-ink uppercase">
                             Tiến độ làm bài: {answeredCount}/{totalQuestions} câu
                           </span>
-                          <span className="font-mono text-xs text-accent-orange font-bold">
+                          <span className="font-mono text-xs text-indigo font-bold">
                             ({progressPercent}%)
                           </span>
                         </div>
-                        <div className="w-full sm:w-64 bg-paper-cream h-2 rounded-full border border-ink overflow-hidden">
+                        <div className="w-full sm:w-64 bg-veil h-2 rounded-full border border-border overflow-hidden">
                           <div
-                            className="bg-accent-orange h-full transition-all duration-300"
+                            className="bg-indigo h-full transition-all duration-300"
                             style={{ width: `${progressPercent}%` }}
                           />
                         </div>
                       </div>
 
                       {/* Filter tabs */}
-                      <div className="inline-flex p-1 bg-paper-cream rounded-card-sm border border-ink font-mono text-xs self-start sm:self-auto">
+                      <div className="inline-flex p-1 bg-veil rounded-card-sm border border-border font-mono text-xs self-start sm:self-auto">
                         <button
                           onClick={() => setQuestionFilter("all")}
                           className={`px-2.5 py-1 rounded-card-sm font-bold transition-colors ${
                             questionFilter === "all"
                               ? "bg-ink text-paper-white"
-                              : "text-ink hover:text-accent-orange"
+                              : "text-ink hover:text-indigo"
                           }`}
                         >
                           Tất cả ({totalQuestions})
@@ -2074,8 +2074,8 @@ export default function StudentPortalPage() {
                           onClick={() => setQuestionFilter("unanswered")}
                           className={`px-2.5 py-1 rounded-card-sm font-bold transition-colors ${
                             questionFilter === "unanswered"
-                              ? "bg-accent-orange text-paper-white"
-                              : "text-ink hover:text-accent-orange"
+                              ? "bg-indigo text-paper-white"
+                              : "text-ink hover:text-indigo"
                           }`}
                         >
                           Chưa làm ({unansweredCount})
@@ -2084,8 +2084,8 @@ export default function StudentPortalPage() {
                           onClick={() => setQuestionFilter("answered")}
                           className={`px-2.5 py-1 rounded-card-sm font-bold transition-colors ${
                             questionFilter === "answered"
-                              ? "bg-accent-lime text-ink"
-                              : "text-ink hover:text-accent-orange"
+                              ? "bg-halo/20 text-indigo"
+                              : "text-ink hover:text-indigo"
                           }`}
                         >
                           Đã làm ({answeredCount})
@@ -2106,8 +2106,8 @@ export default function StudentPortalPage() {
                             href={`#q-${q.id}`}
                             className={`w-7 h-7 rounded text-xs font-mono font-bold flex items-center justify-center border transition-all ${
                               isAns
-                                ? "bg-accent-lime text-ink border-ink font-black shadow-sm"
-                                : "bg-paper-cream/80 text-ink-muted border-border-subtle hover:border-ink hover:text-ink"
+                                ? "bg-halo/20 text-indigo border-border font-black shadow-sm"
+                                : "bg-veil/80 text-ink-muted border-border-subtle hover:border-indigo hover:text-ink"
                             }`}
                             title={`Câu ${q.id} (${isAns ? "Đã làm" : "Chưa làm"})`}
                           >
@@ -2131,14 +2131,14 @@ export default function StudentPortalPage() {
                           id={`q-${q.id}`}
                           className={`p-5 rounded-card-md border-2 transition-all space-y-4 ${
                             isAns
-                              ? "bg-paper-white border-ink shadow-sm"
-                              : "bg-paper-white/90 border-ink/40"
+                              ? "bg-paper-white border-border shadow-sm"
+                              : "bg-paper-white/90 border-border/40"
                           }`}
                         >
                           {/* Header câu hỏi */}
                           <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-extrabold text-sm text-ink bg-paper-cream px-2.5 py-1 rounded border border-ink">
+                              <span className="font-mono font-extrabold text-sm text-ink bg-veil px-2.5 py-1 rounded border border-border">
                                 CÂU {q.id}
                               </span>
                               <span
@@ -2159,7 +2159,7 @@ export default function StudentPortalPage() {
                             </div>
 
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-xs text-accent-orange font-bold">
+                              <span className="font-mono text-xs text-indigo font-bold">
                                 {q.points} điểm
                               </span>
                               {isAns ? (
@@ -2167,7 +2167,7 @@ export default function StudentPortalPage() {
                                   <Check className="w-3 h-3" /> Đã làm
                                 </span>
                               ) : (
-                                <span className="font-mono text-[11px] text-ink-muted bg-paper-cream px-2 py-0.5 rounded border border-border-subtle">
+                                <span className="font-mono text-[11px] text-ink-muted bg-veil px-2 py-0.5 rounded border border-border-subtle">
                                   Chưa xong
                                 </span>
                               )}
@@ -2184,7 +2184,7 @@ export default function StudentPortalPage() {
                             <div className="my-2.5 flex justify-center">
                               <div
                                 onClick={() => setZoomImageUrl(q.image_url!)}
-                                className="group relative cursor-zoom-in max-w-full inline-block bg-white p-2 rounded-card-sm border border-border-subtle shadow-sm hover:border-accent-orange transition-all"
+                                className="group relative cursor-zoom-in max-w-full inline-block bg-white p-2 rounded-card-sm border border-border-subtle shadow-sm hover:border-indigo transition-all"
                                 title="Bấm để phóng to xem chi tiết"
                               >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2215,15 +2215,15 @@ export default function StudentPortalPage() {
                                     onClick={() => handleSelectMCQ(q.id, optKey)}
                                     className={`p-3.5 rounded-card-sm border-2 cursor-pointer flex items-center gap-3 transition-all ${
                                       isSelected
-                                        ? "bg-accent-orange/10 border-accent-orange shadow-sm font-semibold text-ink"
-                                        : "bg-paper-cream/30 border-border-subtle hover:border-ink hover:bg-paper-white text-ink"
+                                        ? "bg-indigo/10 border-indigo shadow-sm font-semibold text-ink"
+                                        : "bg-veil/30 border-border-subtle hover:border-indigo hover:bg-paper-white text-ink"
                                     }`}
                                   >
                                     <div
                                       className={`w-6 h-6 rounded-full border-2 flex items-center justify-center font-mono text-xs font-bold shrink-0 transition-colors ${
                                         isSelected
-                                          ? "border-accent-orange bg-accent-orange text-paper-white"
-                                          : "border-ink/50 bg-paper-white text-ink"
+                                          ? "border-indigo bg-indigo text-paper-white"
+                                          : "border-border/50 bg-paper-white text-ink"
                                       }`}
                                     >
                                       {optKey}
@@ -2254,10 +2254,10 @@ export default function StudentPortalPage() {
                                 return (
                                   <div
                                     key={sub.sub_id}
-                                    className="p-3 rounded-card-sm border border-border-subtle bg-paper-cream/30 hover:bg-paper-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                                    className="p-3 rounded-card-sm border border-border-subtle bg-veil/30 hover:bg-paper-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
                                   >
                                     <div className="font-sans text-xs text-ink leading-relaxed flex items-baseline gap-1 mr-2 text-left">
-                                      <strong className="font-mono text-accent-orange mr-1.5 shrink-0">
+                                      <strong className="font-mono text-indigo mr-1.5 shrink-0">
                                         {sub.sub_id})
                                       </strong>
                                       <MathText content={sub.content} />
@@ -2311,7 +2311,7 @@ export default function StudentPortalPage() {
                                     handleChangeShortAnswer(q.id, e.target.value)
                                   }
                                   placeholder="Nhập số hoặc chữ kết quả (vd: 3, -1.5, ...)"
-                                  className="w-full px-3.5 py-2.5 rounded-card-sm border-2 border-ink bg-paper-white font-mono text-sm font-bold text-ink focus:outline-none focus:border-accent-orange transition-colors"
+                                  className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-paper-white font-mono text-sm font-bold text-ink focus:outline-none focus:border-indigo transition-colors"
                                 />
                               </div>
                               <p className="font-sans text-[11px] text-ink-muted">
@@ -2328,7 +2328,7 @@ export default function StudentPortalPage() {
             </div>
 
             {/* Modal Sticky Footer */}
-            <div className="p-4 sm:p-5 border-t border-ink bg-paper-cream flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+            <div className="p-4 sm:p-5 border-t border-border bg-veil flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
               {isReviewMode ? (
                 <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3">
                   <span className="font-mono text-xs text-ink-muted">
@@ -2337,13 +2337,13 @@ export default function StudentPortalPage() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleOpenAssignmentModal(selectedAssignment, true)}
-                      className="px-4 py-2 rounded-card-sm border border-ink bg-accent-orange text-paper-white hover:bg-accent-orange/90 font-mono text-xs font-bold uppercase transition-colors shadow-sm"
+                      className="px-4 py-2 rounded-card-sm border border-border bg-indigo text-paper-white hover:bg-royal font-mono text-xs font-bold uppercase transition-colors shadow-sm"
                     >
                       Luyện tập lại bài này ↺
                     </button>
                     <button
                       onClick={() => setSelectedAssignment(null)}
-                      className="px-4 py-2 rounded-card-sm border border-border-subtle bg-paper-white hover:bg-paper-cream font-mono text-xs font-bold uppercase text-ink transition-colors"
+                      className="px-4 py-2 rounded-card-sm border border-border-subtle bg-paper-white hover:bg-veil font-mono text-xs font-bold uppercase text-ink transition-colors"
                     >
                       Đóng
                     </button>
@@ -2356,7 +2356,7 @@ export default function StudentPortalPage() {
                       Đã hoàn thành: {answeredCount}/{totalQuestions} câu
                     </span>
                     {unansweredCount > 0 ? (
-                      <span className="font-mono text-[11px] text-accent-orange block">
+                      <span className="font-mono text-[11px] text-indigo block">
                         (Còn {unansweredCount} câu chưa hoàn thành)
                       </span>
                     ) : (
@@ -2389,7 +2389,7 @@ export default function StudentPortalPage() {
                             setCurrentAnswers(cleared);
                           }
                         }}
-                        className="px-3 py-2 rounded-card-sm border border-ink bg-paper-white hover:bg-paper-cream font-mono text-xs text-ink-muted hover:text-ink transition-colors"
+                        className="px-3 py-2 rounded-card-sm border border-border bg-paper-white hover:bg-veil font-mono text-xs text-ink-muted hover:text-ink transition-colors"
                       >
                         Xóa làm lại
                       </button>
@@ -2399,7 +2399,7 @@ export default function StudentPortalPage() {
                       type="button"
                       onClick={() => setSubmitConfirmOpen(true)}
                       disabled={answeredCount === 0 || isSubmitting}
-                      className="flex-1 sm:flex-initial px-6 py-2 rounded-card-sm border border-ink bg-accent-orange text-paper-white hover:bg-accent-orange/90 font-mono text-xs font-bold uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed shadow-retro transition-all flex items-center justify-center gap-2"
+                      className="flex-1 sm:flex-initial px-6 py-2 rounded-card-sm border border-border bg-indigo text-paper-white hover:bg-royal font-mono text-xs font-bold uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed shadow-editorial transition-all flex items-center justify-center gap-2"
                     >
                       <Send className="w-4 h-4" />
                       <span>Nộp Bài Chấm Điểm ⚡</span>
@@ -2417,8 +2417,8 @@ export default function StudentPortalPage() {
       {/* ======================================================== */}
       {submitConfirmOpen && selectedAssignment && (
         <div className="fixed inset-0 z-[60] bg-ink/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-paper-white rounded-card-lg border-2 border-ink shadow-retro p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center gap-2 text-accent-orange">
+          <div className="w-full max-w-md bg-paper-white rounded-card-lg border border-border shadow-editorial p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-2 text-indigo">
               <AlertCircle className="w-6 h-6" />
               <h3 className="font-display font-extrabold text-lg text-ink">
                 Xác nhận nộp bài tập?
@@ -2428,7 +2428,7 @@ export default function StudentPortalPage() {
             <p className="font-sans text-sm text-ink-secondary leading-relaxed">
               Bạn đã trả lời <strong>{answeredCount}/{totalQuestions}</strong> câu hỏi.
               {unansweredCount > 0 && (
-                <span className="text-accent-orange block mt-1 font-semibold">
+                <span className="text-indigo block mt-1 font-semibold">
                   ⚠️ Còn {unansweredCount} câu chưa hoàn thành và sẽ bị tính 0 điểm.
                 </span>
               )}
@@ -2465,7 +2465,7 @@ export default function StudentPortalPage() {
                 type="button"
                 onClick={() => setSubmitConfirmOpen(false)}
                 disabled={isSubmitting}
-                className="px-4 py-2 rounded-card-sm border border-ink bg-paper-cream hover:bg-paper-white font-mono text-xs font-bold text-ink transition-colors"
+                className="px-4 py-2 rounded-card-sm border border-border bg-veil hover:bg-paper-white font-mono text-xs font-bold text-ink transition-colors"
               >
                 Làm tiếp
               </button>
@@ -2473,7 +2473,7 @@ export default function StudentPortalPage() {
                 type="button"
                 onClick={handleSubmitAssignment}
                 disabled={isSubmitting}
-                className="px-5 py-2 rounded-card-sm border border-ink bg-accent-orange text-paper-white hover:bg-accent-orange/90 font-mono text-xs font-bold uppercase transition-all shadow-sm flex items-center gap-2"
+                className="px-5 py-2 rounded-card-sm border border-border bg-indigo text-paper-white hover:bg-royal font-mono text-xs font-bold uppercase transition-all shadow-sm flex items-center gap-2"
               >
                 {isSubmitting ? (
                   <>
@@ -2499,12 +2499,12 @@ export default function StudentPortalPage() {
           onClick={() => setZoomImageUrl(null)}
         >
           <div
-            className="relative max-w-4xl max-h-[90vh] bg-white p-3 rounded-card border-2 border-ink shadow-retro"
+            className="relative max-w-4xl max-h-[90vh] bg-white p-3 rounded-card border border-border shadow-editorial"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setZoomImageUrl(null)}
-              className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-accent-orange text-white border border-ink flex items-center justify-center font-bold hover:scale-110 transition-transform shadow-sm"
+              className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-indigo text-white border border-border flex items-center justify-center font-bold hover:scale-110 transition-transform shadow-sm"
               title="Đóng"
             >
               ✕

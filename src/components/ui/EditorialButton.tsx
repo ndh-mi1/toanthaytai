@@ -23,22 +23,22 @@ export const EditorialButton: React.FC<EditorialButtonProps> = ({
   type = "button",
   disabled = false,
 }) => {
-  const baseClasses = `group inline-flex items-center justify-between gap-3 font-sans font-semibold text-sm pl-5 pr-2 py-2 rounded-pill border border-ink transition-all duration-150 ${
+  const baseClasses = `group inline-flex items-center justify-between gap-3 font-sans font-semibold text-sm pl-5 pr-2 py-2 rounded-pill border transition-colors duration-150 ${
     disabled ? "opacity-60 cursor-not-allowed pointer-events-none" : "active:scale-[0.98]"
   }`;
 
   const variantStyles = {
     primary: {
-      container: "bg-accent-lime hover:bg-[#c6f000] text-ink",
-      arrowCircle: "bg-ink text-accent-lime",
+      container: "bg-indigo hover:bg-royal text-white border-indigo",
+      arrowCircle: "bg-ink text-white",
     },
     dark: {
-      container: "bg-ink hover:bg-[#222222] text-paper-cream",
-      arrowCircle: "bg-accent-lime text-ink",
+      container: "bg-ink hover:bg-royal text-paper border-ink",
+      arrowCircle: "bg-halo text-ink",
     },
     outline: {
-      container: "bg-paper-white hover:bg-paper-cream text-ink",
-      arrowCircle: "bg-ink text-paper-white",
+      container: "bg-white hover:bg-veil text-ink border-border",
+      arrowCircle: "bg-ink text-white",
     },
   };
 

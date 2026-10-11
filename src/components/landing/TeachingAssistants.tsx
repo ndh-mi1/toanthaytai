@@ -46,11 +46,11 @@ export const TeachingAssistants: React.FC = () => {
   };
 
   return (
-    <section id="assistants" className="py-16 sm:py-24 border-t border-ink/15 bg-paper">
+    <section id="assistants" className="py-16 sm:py-24 border-t border-border bg-paper">
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         {/* Section Heading */}
         <div className="mb-10 max-w-xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-paper-white border border-ink/20 text-xs font-mono font-bold text-accent-orange mb-3 shadow-sm">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-paper-white border border-border text-xs font-mono font-bold text-indigo mb-3 shadow-sm">
             <Users className="w-3.5 h-3.5" />
             <span>ĐỘI NGŨ ĐỒNG HÀNH</span>
           </div>
@@ -58,7 +58,7 @@ export const TeachingAssistants: React.FC = () => {
             Trợ giảng chuyên trách
           </h2>
           <p className="font-sans text-sm sm:text-base text-ink-secondary mt-3 leading-relaxed">
-            Mỗi lớp đều có trợ giảng kèm sát, đôn đốc nộp bài tập về nhà, chấm chữa chi tiết và giải đáp thắc mắc 24/7.
+            Hỗ trợ ngoài giờ, livestream chữa đề và cập nhật tình hình học tập tới phụ huynh — đồng hành sát sao, tương tác kịp thời.
           </p>
         </div>
 
@@ -97,18 +97,18 @@ export const TeachingAssistants: React.FC = () => {
                       <span className="font-mono text-xs font-bold text-ink-muted uppercase tracking-wider">
                         TG · 0{index + 1}
                       </span>
-                      <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-paper-cream border border-ink/20 text-[10px] font-mono font-bold text-ink">
+                      <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-veil border border-border text-[10px] font-mono font-bold text-ink">
                         {ta.assignedGrades}
                       </span>
                     </div>
 
                     {/* Concentric Initial Avatar */}
-                    <div className="w-14 h-14 rounded-[16px] bg-accent-orange text-paper-white flex items-center justify-center font-display font-black text-2xl border-2 border-ink mb-4 shadow-sm group-hover:scale-105 transition-transform">
+                    <div className="w-14 h-14 rounded-[16px] bg-indigo text-paper-white flex items-center justify-center font-display font-black text-2xl border border-border mb-4 shadow-sm group-hover:scale-105 transition-transform">
                       {getInitial(ta.name, ta.initial)}
                     </div>
 
                     {/* Name & Role */}
-                    <h3 className="font-display font-black text-2xl text-ink tracking-tight flex items-center gap-2 group-hover:text-accent-orange transition-colors">
+                    <h3 className="font-display font-black text-2xl text-ink tracking-tight flex items-center gap-2 group-hover:text-indigo transition-colors">
                       <span>{ta.name}</span>
                       {isRealData && (
                         <span title="Tài khoản trợ giảng đã được cấp chính thức">
@@ -116,7 +116,7 @@ export const TeachingAssistants: React.FC = () => {
                         </span>
                       )}
                     </h3>
-                    <p className="font-mono text-xs text-accent-orange font-bold mt-1">
+                    <p className="font-mono text-xs text-indigo font-bold mt-1">
                       {ta.role}
                     </p>
                     <p className="font-sans text-xs sm:text-sm text-ink-secondary mt-3 leading-relaxed">
@@ -131,10 +131,10 @@ export const TeachingAssistants: React.FC = () => {
                           href={`https://zalo.me/${ta.phone.replace(/\D/g, "")}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-bold text-accent-orange hover:underline inline-flex items-center gap-1 group/zalo"
+                          className="font-bold text-indigo hover:underline inline-flex items-center gap-1 group/zalo"
                           title="Liên hệ Zalo với Trợ giảng"
                         >
-                          <MessageCircle className="w-3.5 h-3.5 text-accent-orange" />
+                          <MessageCircle className="w-3.5 h-3.5 text-indigo" />
                           <span>{ta.phone}</span>
                           <span className="group-hover/zalo:translate-x-0.5 transition-transform text-[10px]">↗</span>
                         </a>
@@ -158,18 +158,18 @@ export const TeachingAssistants: React.FC = () => {
             {isRealData && displayList.length === 1 && (
               <>
                 <div className="doppel-shell flex flex-col justify-between">
-                  <div className="doppel-core bg-paper-cream p-6 sm:p-7 flex flex-col justify-between h-full">
+                  <div className="doppel-core bg-veil p-6 sm:p-7 flex flex-col justify-between h-full">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-4">
-                        <span className="font-mono text-[11px] uppercase tracking-wider text-accent-orange font-bold">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-indigo font-bold">
                           TIÊU CHUẨN ĐỒNG HÀNH
                         </span>
-                        <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-paper-white border border-ink/20 text-[10px] font-mono font-bold text-ink">
+                        <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-paper-white border border-border text-[10px] font-mono font-bold text-ink">
                           Tuyển chọn kỹ
                         </span>
                       </div>
 
-                      <div className="w-14 h-14 rounded-[16px] bg-accent-lime/40 text-ink flex items-center justify-center border-2 border-ink mb-4 shadow-sm">
+                      <div className="w-14 h-14 rounded-[16px] bg-halo/25 text-ink flex items-center justify-center border border-border mb-4 shadow-sm">
                         <ShieldCheck className="w-7 h-7 text-ink" />
                       </div>
 
@@ -180,7 +180,7 @@ export const TeachingAssistants: React.FC = () => {
                         Chuyên môn & Tinh thần trách nhiệm
                       </p>
                       <p className="font-sans text-xs sm:text-sm text-ink-secondary mt-3 leading-relaxed">
-                        100% Trợ giảng được tuyển chọn từ các bạn sinh viên Chuyên Toán, ĐH Sư Phạm top đầu, đạt điểm 9+ môn Toán kỳ thi TN THPT.
+                        Đội ngũ trợ giảng hỗ trợ ngoài giờ, livestream chữa đề và cập nhật tình hình học tập tới phụ huynh — đồng hành sát sao, tương tác kịp thời.
                       </p>
                     </div>
 
@@ -192,35 +192,35 @@ export const TeachingAssistants: React.FC = () => {
                 </div>
 
                 <div className="doppel-shell flex flex-col justify-between">
-                  <div className="doppel-core bg-paper-cream p-6 sm:p-7 flex flex-col justify-between h-full">
+                  <div className="doppel-core bg-veil p-6 sm:p-7 flex flex-col justify-between h-full">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-4">
-                        <span className="font-mono text-[11px] uppercase tracking-wider text-accent-orange font-bold">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-indigo font-bold">
                           HỖ TRỢ 1:1
                         </span>
-                        <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-paper-white border border-ink/20 text-[10px] font-mono font-bold text-ink">
+                        <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-paper-white border border-border text-[10px] font-mono font-bold text-ink">
                           Theo sát 24/7
                         </span>
                       </div>
 
-                      <div className="w-14 h-14 rounded-[16px] bg-accent-orange/20 text-accent-orange flex items-center justify-center border-2 border-ink mb-4 shadow-sm">
-                        <Sparkles className="w-7 h-7 text-accent-orange" />
+                      <div className="w-14 h-14 rounded-[16px] bg-indigo/20 text-indigo flex items-center justify-center border border-border mb-4 shadow-sm">
+                        <Sparkles className="w-7 h-7 text-indigo" />
                       </div>
 
                       <h3 className="font-display font-black text-2xl text-ink tracking-tight">
                         Đôn đốc & Giải đáp
                       </h3>
-                      <p className="font-mono text-xs text-accent-orange font-bold mt-1">
+                      <p className="font-mono text-xs text-indigo font-bold mt-1">
                         Theo sát từng buổi học
                       </p>
                       <p className="font-sans text-xs sm:text-sm text-ink-secondary mt-3 leading-relaxed">
-                        Chấm và sửa chi tiết từng bước làm, nhắc nhở nộp bài đúng hạn và giải đáp nhanh mọi khúc mắc qua Zalo nhóm lớp.
+                        Hỗ trợ ngoài giờ học, chữa bài chi tiết và giải đáp nhanh qua nhóm lớp — phụ huynh luôn được cập nhật tiến độ kịp thời.
                       </p>
                     </div>
 
                     <div className="font-mono text-[11px] text-ink-muted mt-6 pt-4 border-t border-border-subtle flex items-center justify-between whitespace-nowrap">
                       <span>Không để học sinh bị hổng kiến thức</span>
-                      <span className="text-accent-orange font-bold text-[10px]">Hỗ trợ 24/7</span>
+                      <span className="text-indigo font-bold text-[10px]">Hỗ trợ 24/7</span>
                     </div>
                   </div>
                 </div>
@@ -230,18 +230,18 @@ export const TeachingAssistants: React.FC = () => {
             {/* Khi có 2 trợ giảng thật, hiển thị thêm 1 thẻ tiêu chuẩn */}
             {isRealData && displayList.length === 2 && (
               <div className="doppel-shell flex flex-col justify-between">
-                <div className="doppel-core bg-paper-cream p-6 sm:p-7 flex flex-col justify-between h-full">
+                <div className="doppel-core bg-veil p-6 sm:p-7 flex flex-col justify-between h-full">
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-4">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-accent-orange font-bold">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-indigo font-bold">
                         TIÊU CHUẨN
                       </span>
-                      <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-paper-white border border-ink/20 text-[10px] font-mono font-bold text-ink">
+                      <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-paper-white border border-border text-[10px] font-mono font-bold text-ink">
                         Tuyển chọn
                       </span>
                     </div>
 
-                    <div className="w-14 h-14 rounded-[16px] bg-accent-lime/40 text-ink flex items-center justify-center border-2 border-ink mb-4 shadow-sm">
+                    <div className="w-14 h-14 rounded-[16px] bg-halo/25 text-ink flex items-center justify-center border border-border mb-4 shadow-sm">
                       <ShieldCheck className="w-7 h-7 text-ink" />
                     </div>
 
@@ -252,7 +252,7 @@ export const TeachingAssistants: React.FC = () => {
                       Trợ giảng chuyên trách
                     </p>
                     <p className="font-sans text-xs sm:text-sm text-ink-secondary mt-3 leading-relaxed">
-                      Đồng hành cùng học sinh trong suốt khóa học: sửa bài chi tiết, báo cáo chuyên cần định kỳ cho phụ huynh và giải đáp 24/7.
+                      Đồng hành suốt khóa học: hỗ trợ ngoài giờ, livestream chữa đề, báo cáo phụ huynh và giải đáp kịp thời.
                     </p>
                   </div>
 

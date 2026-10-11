@@ -5,20 +5,20 @@ import { EditorialButton } from "@/components/ui/EditorialButton";
 import { ExternalLink, CheckCircle2, Award, BookOpen, GraduationCap } from "lucide-react";
 
 const teacherPillars = [
-  "Chuyên đề bám sát cấu trúc đề thi TN THPT & ĐGNL mới nhất",
-  "Luyện đề bấm giờ chuẩn thi thật, chấm chữa chỉ rõ từng bước",
-  "Mô hình tích hợp Offline kỷ luật tại lớp & Online tương tác trực tiếp",
-  "Đồng hành sát sao từng học sinh, cam kết không để hổng kiến thức",
+  "Chuyên môn vững vàng: Thạc sĩ Toán Tin - ĐH Bách Khoa Hà Nội (HUST), nhiều năm ôn thi đại học điểm cao",
+  "Phương pháp thực chiến: dạy sâu hiểu bản chất, kết hợp giải nhanh và thủ thuật Casio bứt tốc",
+  "Đồng hành sát sao: trợ giảng hỗ trợ ngoài giờ, livestream chữa đề, cập nhật tiến độ tới phụ huynh",
+  "Cơ sở vật chất khang trang: không gian học mới, điều hòa mát mẻ, đầy đủ thiết bị hiện đại",
 ];
 
 export const TeacherIntro: React.FC = () => {
   return (
-    <section id="teacher" className="py-16 sm:py-24 border-t border-ink/15 bg-paper-cream">
+    <section id="teacher" className="py-16 sm:py-24 border-t border-border bg-veil">
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         {/* Section Heading */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-paper-white border border-ink/20 text-xs font-mono font-bold text-accent-orange mb-3 shadow-sm">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-paper-white border border-border text-xs font-mono font-bold text-indigo mb-3 shadow-sm">
               <GraduationCap className="w-3.5 h-3.5" />
               <span>GIÁO VIÊN CHỦ NHIỆM</span>
             </div>
@@ -27,10 +27,10 @@ export const TeacherIntro: React.FC = () => {
             </h2>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="ui-chip px-3.5 py-1.5 rounded-pill bg-accent-orange text-paper-white text-xs font-mono font-bold border border-ink shadow-sm">
+            <span className="ui-chip px-3.5 py-1.5 rounded-pill bg-indigo text-paper-white text-xs font-mono font-bold border border-border shadow-sm">
               Trực tiếp đứng lớp 100%
             </span>
-            <span className="ui-chip px-3.5 py-1.5 rounded-pill bg-accent-lime text-ink text-xs font-mono font-bold border border-ink shadow-sm">
+            <span className="ui-chip px-3.5 py-1.5 rounded-pill bg-halo/20 text-indigo text-xs font-mono font-bold border border-border shadow-sm">
               {mockStats.totalStudents} người theo dõi
             </span>
           </div>
@@ -40,11 +40,11 @@ export const TeacherIntro: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Card Hồ sơ Giáo viên (5 Cột) */}
           <div className="lg:col-span-5 doppel-shell flex flex-col">
-            <div className="doppel-core bg-gradient-to-br from-[#FA6705] via-[#F25F00] to-[#E05000] text-paper-white p-7 sm:p-9 flex flex-col justify-between h-full relative overflow-hidden group">
+            <div className="doppel-core bg-gradient-to-br from-[#4826B8] via-[#3d1fa8] to-[#2F167D] text-paper-white p-7 sm:p-9 flex flex-col justify-between h-full relative overflow-hidden group">
               <div className="absolute inset-0 bg-halftone-pattern opacity-15 pointer-events-none" />
 
               <div className="relative z-10 flex items-center justify-between mb-4">
-                <span className="font-mono text-xs uppercase tracking-wider text-paper-cream/90 font-bold">
+                <span className="font-mono text-xs uppercase tracking-wider text-paper-white/90 font-bold">
                   HỒ SƠ GIẢNG VIÊN
                 </span>
                 <StatusPill variant="lime">Chuyên Toán</StatusPill>
@@ -52,7 +52,7 @@ export const TeacherIntro: React.FC = () => {
 
               <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center py-6">
                 {/* Machined portrait frame */}
-                <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-[24px] p-2 bg-paper-white/20 border-2 border-paper-white shadow-retro-offset transition-transform duration-300 group-hover:scale-105">
+                <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-[24px] p-2 bg-paper-white/20 border-2 border-paper-white shadow-editorial-md transition-transform duration-300 group-hover:scale-105">
                   <div className="w-full h-full rounded-[16px] overflow-hidden bg-paper-white">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -66,11 +66,11 @@ export const TeacherIntro: React.FC = () => {
                 <h3 className="font-display font-black text-3xl text-paper-white tracking-tight mt-6">
                   {mockTeacher.name}
                 </h3>
-                <p className="font-mono text-xs text-accent-lime font-bold mt-1 tracking-wider uppercase">
-                  Sáng lập Lớp Toán Thầy Tài
+                <p className="font-mono text-xs text-halo font-bold mt-1 tracking-wider uppercase">
+                  Thạc sĩ Toán Tin · HUST
                 </p>
-                <p className="font-sans text-xs text-paper-cream/85 mt-2 max-w-[32ch] leading-relaxed">
-                  Chuyên sâu bồi dưỡng Toán 10 · 11 · 12, Luyện thi TN THPT & Đánh Giá Năng Lực (ĐGNL).
+                <p className="font-sans text-xs text-paper-white/85 mt-2 max-w-[32ch] leading-relaxed">
+                  Nhiều năm ôn thi đại học điểm cao. Đồng hành Toán 10 · 11 · 12, TN THPT & ĐGNL (HSA).
                 </p>
               </div>
 
@@ -82,7 +82,7 @@ export const TeacherIntro: React.FC = () => {
                   className="w-full flex items-center justify-between p-3 rounded-card-sm border border-paper-white/30 bg-ink/20 hover:bg-ink/35 transition-colors text-paper-white font-mono text-xs font-bold"
                 >
                   <span className="flex items-center gap-2">
-                    <Award className="w-4 h-4 text-accent-lime" />
+                    <Award className="w-4 h-4 text-halo" />
                     Fanpage chính thức ({mockStats.totalStudents})
                   </span>
                   <ExternalLink className="w-4 h-4 shrink-0" />
@@ -96,8 +96,8 @@ export const TeacherIntro: React.FC = () => {
             <div className="doppel-core bg-paper-white p-7 sm:p-9 flex flex-col justify-between h-full">
               <div className="space-y-6">
                 {/* Philosophy Callout */}
-                <blockquote className="p-6 rounded-[18px] border-2 border-ink bg-paper-cream border-l-[8px] border-l-accent-orange shadow-sm">
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-accent-orange font-bold mb-1">
+                <blockquote className="p-6 rounded-[18px] border border-border bg-veil border-l-[8px] border-l-indigo shadow-sm">
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-indigo font-bold mb-1">
                     TRIẾT LÝ GIẢNG DẠY
                   </p>
                   <p className="font-display font-black text-2xl sm:text-3xl text-ink tracking-tight leading-snug">
@@ -106,19 +106,19 @@ export const TeacherIntro: React.FC = () => {
                 </blockquote>
 
                 <p className="font-sans text-base text-ink-secondary leading-relaxed">
-                  Thầy trực tiếp giảng dạy và theo sát từng học sinh trong suốt quá trình ôn luyện. Triết lý đào tạo chú trọng hiểu sâu bản chất toán học, phát triển tư duy giải nhanh tối ưu, không học mẹo học vẹt.
+                  {mockTeacher.bio}
                 </p>
 
                 {/* 4 Pillars */}
                 <div className="space-y-3 pt-2">
                   <p className="font-mono text-xs font-bold text-ink uppercase tracking-wider">
-                    ĐIỂM NỔI BẬT TRONG MỖI KHÓA HỌC:
+                    Vì sao phụ huynh và học sinh tin chọn:
                   </p>
                   <div className="grid grid-cols-1 gap-2.5">
                     {teacherPillars.map((item) => (
                       <div
                         key={item}
-                        className="flex items-start gap-3 p-3.5 rounded-card-sm border border-border-subtle bg-paper-cream/60"
+                        className="flex items-start gap-3 p-3.5 rounded-card-sm border border-border-subtle bg-veil/60"
                       >
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                         <span className="font-sans text-xs sm:text-sm font-medium text-ink">

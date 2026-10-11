@@ -1,5 +1,10 @@
 import type { Config } from "tailwindcss";
 
+/**
+ * Design tokens — Premium Editorial (xem .agent/DESIGN.md).
+ * Alias accent-orange / accent-lime giữ tên class cũ → map sang indigo / halo
+ * để migrate UI hàng loạt mà không gãy className trên toàn repo.
+ */
 const config: Config = {
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -10,50 +15,95 @@ const config: Config = {
     extend: {
       colors: {
         paper: {
-          DEFAULT: "#F4F1EA",
-          cream: "#FAF8F5",
+          DEFAULT: "#FAF9FC",
+          cream: "#EEE9FA",
           white: "#FFFFFF",
-          muted: "#EAE6DC",
+          muted: "#E4E0ED",
         },
         ink: {
-          DEFAULT: "#111111",
-          secondary: "#525250",
-          muted: "#85837E",
-          inverse: "#FAF8F5",
+          DEFAULT: "#19182C",
+          secondary: "#77738B",
+          muted: "#77738B",
+          inverse: "#FAF9FC",
         },
+        indigo: {
+          DEFAULT: "#4826B8",
+          soft: "#EEE9FA",
+          hover: "#2F167D",
+        },
+        royal: "#2F167D",
+        halo: "#8B70F0",
+        veil: "#EEE9FA",
+        muted: "#77738B",
         accent: {
-          lime: "#D4FF00",
-          orange: "#FA6705",
-          lavender: "#C4B5FD",
+          // Alias cũ → token mới (CTA / brand)
+          lime: "#8B70F0",
+          orange: "#4826B8",
+          "orange-hover": "#2F167D",
+          lavender: "#EEE9FA",
         },
         border: {
-          dark: "#111111",
-          subtle: "#D6D1C4",
-          dashed: "#85837E",
+          DEFAULT: "#E4E0ED",
+          dark: "#19182C",
+          subtle: "#E4E0ED",
+          dashed: "#77738B",
         },
         status: {
-          live: "#FA6705",
-          present: "#D4FF00",
-          absent: "#111111",
-          warning: "#FFB800",
+          live: "#4826B8",
+          present: "#1F7A4D",
+          absent: "#19182C",
+          warning: "#B86A00",
+          danger: "#C0392B",
+          success: "#1F7A4D",
+        },
+        success: {
+          DEFAULT: "#1F7A4D",
+          soft: "#E6F5EE",
+        },
+        warning: {
+          DEFAULT: "#B86A00",
+          soft: "#FFF4E5",
+        },
+        danger: {
+          DEFAULT: "#C0392B",
+          soft: "#FDECEA",
         },
       },
       fontFamily: {
-        display: ["var(--font-bricolage)", "system-ui", "sans-serif"],
-        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
-        mono: ["var(--font-jetbrains)", "monospace"],
+        display: [
+          "var(--font-bricolage)",
+          "Segoe UI",
+          "Helvetica Neue",
+          "Arial",
+          "sans-serif",
+        ],
+        sans: [
+          "var(--font-inter)",
+          "Segoe UI",
+          "system-ui",
+          "sans-serif",
+        ],
+        mono: [
+          "var(--font-jetbrains)",
+          "ui-monospace",
+          "Cascadia Code",
+          "Consolas",
+          "monospace",
+        ],
       },
       spacing: {
         bento: "14px",
       },
       borderRadius: {
-        "card-lg": "24px",
-        "card-md": "16px",
-        "card-sm": "12px",
+        "card-lg": "16px",
+        "card-md": "10px",
+        "card-sm": "6px",
         pill: "9999px",
       },
       boxShadow: {
-        "retro-offset": "2px 2px 0px #111111",
+        "retro-offset": "0 8px 24px rgb(25 24 44 / 8%)",
+        editorial: "0 1px 2px rgb(25 24 44 / 6%)",
+        "editorial-md": "0 8px 24px rgb(25 24 44 / 8%)",
       },
     },
   },

@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { MicroLabel } from "@/components/ui/MicroLabel";
 import { StatusPill } from "@/components/ui/StatusPill";
 import {
   ArrowLeft,
@@ -112,21 +111,21 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-paper flex flex-col justify-between p-4 sm:p-8 selection:bg-accent-lime selection:text-ink">
+    <div className="min-h-screen bg-paper flex flex-col justify-between p-4 sm:p-8 selection:bg-veil selection:text-ink">
       {/* Top Navigation Bar */}
-      <header className="max-w-7xl mx-auto w-full flex items-center justify-between pb-6 border-b border-border-subtle">
+      <header className="max-w-7xl mx-auto w-full flex items-center justify-between pb-6 border-b border-border">
         <Link
           href="/"
-          className="group inline-flex items-center gap-2.5 font-mono text-xs font-bold text-ink hover:text-accent-orange transition-colors"
+          className="group inline-flex items-center gap-2.5 font-mono text-xs font-bold text-ink hover:text-indigo transition-colors"
         >
-          <span className="w-7 h-7 rounded-full bg-paper-white border border-ink flex items-center justify-center group-hover:-translate-x-0.5 transition-transform">
+          <span className="w-7 h-7 rounded-full bg-white border border-border flex items-center justify-center group-hover:-translate-x-0.5 transition-transform">
             <ArrowLeft className="w-3.5 h-3.5" />
           </span>
           <span>Về trang chủ</span>
         </Link>
 
         <div className="flex items-center gap-2">
-          <span className="hidden sm:inline font-mono text-xs text-ink-muted">
+          <span className="hidden sm:inline font-mono text-xs text-muted">
             Lớp Toán Thầy Tài
           </span>
           <StatusPill variant="live">Cổng Xác Thực</StatusPill>
@@ -156,8 +155,8 @@ export default function LoginPage() {
 
               {/* Error Alert Box */}
               {errorMsg && (
-                <div className="mb-6 p-4 rounded-card-sm bg-red-50 border border-red-500 text-xs sm:text-sm font-sans text-red-800 space-y-1 animate-fadeIn">
-                  <div className="font-mono font-bold text-red-600 flex items-center gap-1.5">
+                <div className="mb-6 p-4 rounded-card-sm bg-danger-soft border border-danger/40 text-xs sm:text-sm font-sans text-danger space-y-1">
+                  <div className="font-mono font-bold flex items-center gap-1.5">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>Lỗi đăng nhập</span>
                   </div>
@@ -165,10 +164,9 @@ export default function LoginPage() {
                 </div>
               )}
 
-              {/* Success Alert Box */}
               {successMsg && (
-                <div className="mb-6 p-4 rounded-card-sm bg-emerald-50 border border-emerald-500 text-xs sm:text-sm font-sans text-emerald-800 space-y-1 animate-fadeIn">
-                  <div className="font-mono font-bold text-emerald-700 flex items-center gap-1.5">
+                <div className="mb-6 p-4 rounded-card-sm bg-success-soft border border-success/40 text-xs sm:text-sm font-sans text-success space-y-1">
+                  <div className="font-mono font-bold flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>Xác thực thành công</span>
                   </div>
@@ -184,7 +182,7 @@ export default function LoginPage() {
                     Tên đăng nhập *
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ink-muted">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
                       <User className="w-4 h-4" />
                     </div>
                     <input
@@ -194,15 +192,14 @@ export default function LoginPage() {
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="vd: huy.nguyendinh"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-card-sm border border-ink/20 bg-paper-cream text-sm font-sans focus:outline-none focus:ring-2 focus:ring-accent-orange/30 focus:border-accent-orange text-ink transition-all"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-card-sm border border-border bg-veil text-sm font-sans focus:outline-none focus:ring-2 focus:ring-halo/40 focus:border-indigo text-ink transition-all"
                     />
                   </div>
-                  <span className="block font-mono text-[10px] text-ink-muted">
+                  <span className="block font-mono text-[10px] text-muted">
                     Nhập tên đăng nhập (không cần đuôi email)
                   </span>
                 </div>
 
-                {/* Password Input */}
                 <div className="space-y-1.5 pt-1">
                   <div className="flex items-center justify-between gap-2">
                     <label className="block font-mono text-xs font-bold text-ink uppercase tracking-wider">
@@ -212,13 +209,13 @@ export default function LoginPage() {
                       href="https://zalo.me/0961223680"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[11px] font-mono font-semibold text-accent-orange hover:underline whitespace-nowrap"
+                      className="text-[11px] font-mono font-semibold text-indigo hover:underline whitespace-nowrap"
                     >
                       Quên mật khẩu?
                     </a>
                   </div>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ink-muted">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
                       <Lock className="w-4 h-4" />
                     </div>
                     <input
@@ -228,12 +225,12 @@ export default function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-10 pr-11 py-2.5 rounded-card-sm border border-ink/20 bg-paper-cream text-sm font-sans focus:outline-none focus:ring-2 focus:ring-accent-orange/30 focus:border-accent-orange text-ink transition-all font-mono"
+                      className="w-full pl-10 pr-11 py-2.5 rounded-card-sm border border-border bg-veil text-sm font-sans focus:outline-none focus:ring-2 focus:ring-halo/40 focus:border-indigo text-ink transition-all font-mono"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-ink-muted hover:text-ink transition-colors"
+                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted hover:text-ink transition-colors"
                       title={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                     >
                       {showPassword ? (
@@ -245,15 +242,14 @@ export default function LoginPage() {
                   </div>
                 </div>
 
-                {/* Submit Button */}
                 <div className="pt-3">
                   <button
                     type="submit"
                     disabled={loading}
-                    className="group w-full py-3 px-6 rounded-pill bg-accent-lime hover:bg-[#cbf400] text-ink border border-ink font-sans font-bold text-sm transition-all duration-150 flex items-center justify-between shadow-sm active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="group w-full py-3 px-6 rounded-pill bg-indigo hover:bg-royal text-white border border-indigo font-sans font-bold text-sm transition-colors duration-150 flex items-center justify-between shadow-editorial active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <span>{loading ? "Đang xác thực..." : "Đăng nhập hệ thống"}</span>
-                    <span className="w-7 h-7 rounded-full bg-ink text-accent-lime flex items-center justify-center group-hover:translate-x-0.5 transition-transform shrink-0">
+                    <span className="w-7 h-7 rounded-full bg-ink text-white flex items-center justify-center group-hover:translate-x-0.5 transition-transform shrink-0">
                       <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
                     </span>
                   </button>
@@ -264,22 +260,22 @@ export default function LoginPage() {
               <div className="mt-8 pt-5 border-t border-border-subtle space-y-2">
                 <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-ink-muted">
                   <span>Chưa có tài khoản?</span>
-                  <span className="font-bold text-accent-orange">Cấp bởi Trung tâm</span>
+                  <span className="font-bold text-indigo">Cấp bởi Trung tâm</span>
                 </div>
-                <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                <p className="font-sans text-xs text-muted leading-relaxed">
                   Liên hệ Thầy Tài qua Hotline/Zalo{" "}
                   <a
                     href="https://zalo.me/0961223680"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono font-bold text-ink hover:text-accent-orange underline decoration-accent-orange"
+                    className="font-mono font-bold text-ink hover:text-indigo underline decoration-indigo"
                   >
                     096 122 36 80
                   </a>{" "}
                   để được cấp tài khoản hoặc hỗ trợ đặt lại mật khẩu.
                 </p>
-                <div className="pt-2 flex items-center gap-1.5 text-[10px] font-mono text-ink-muted">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <div className="pt-2 flex items-center gap-1.5 text-[10px] font-mono text-muted">
+                  <ShieldCheck className="w-3.5 h-3.5 text-success" />
                   <span>Phiên đăng nhập được bảo mật bởi Supabase Auth</span>
                 </div>
               </div>
@@ -288,8 +284,7 @@ export default function LoginPage() {
         </div>
       </main>
 
-      {/* Page Footer */}
-      <footer className="max-w-7xl mx-auto w-full text-center text-xs font-mono text-ink-muted pt-6 border-t border-border-subtle">
+      <footer className="max-w-7xl mx-auto w-full text-center text-xs font-mono text-muted pt-6 border-t border-border">
         © 2026 Lớp Toán Thầy Tài · Cổng quản lý học tập & luyện thi
       </footer>
     </div>

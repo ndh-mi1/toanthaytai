@@ -1,133 +1,137 @@
 import React from "react";
 import { mockCenterInfo, mockStats, mockTeacher } from "@/data/mockData";
-import { MicroLabel } from "@/components/ui/MicroLabel";
-import { StatusPill } from "@/components/ui/StatusPill";
 import { EditorialButton } from "@/components/ui/EditorialButton";
-import { ArrowRight, CheckCircle2, Sparkles, Target, Users } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 export const HeroSection: React.FC = () => {
   return (
     <section className="pt-5 sm:pt-8 pb-10 sm:pb-14">
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        {/* HÀNG 1: ASYMMETRIC BENTO (7 cols + 5 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-[18px]">
-          {/* Card chính (7 cột) - Double Bezel Architecture */}
-          <div className="lg:col-span-7 land-reveal doppel-shell flex flex-col justify-between">
-            <div className="doppel-core bg-paper-cream p-7 sm:p-10 flex flex-col justify-between h-full relative overflow-hidden">
-              <div className="absolute inset-0 bg-grid-technical opacity-50 pointer-events-none" />
+        {/* ── Hero composition: một mặt phẳng editorial (không card đôi) ── */}
+        <div className="land-reveal relative grid grid-cols-1 lg:grid-cols-12 lg:min-h-[560px] lg:items-stretch gap-6 lg:gap-8">
+          {/* Motif hình học — neo hierarchy, không trang trí rải */}
+          <div
+            className="pointer-events-none absolute left-0 top-4 hidden h-36 w-36 rounded-full border border-border lg:block"
+            aria-hidden
+          />
+          <div
+            className="pointer-events-none absolute left-10 top-14 hidden h-20 w-20 rounded-full bg-striped-indigo opacity-[0.12] lg:block"
+            aria-hidden
+          />
 
-              <div className="relative z-10">
-                <div className="flex items-center justify-between gap-3 mb-6">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-paper-white border border-ink/20 text-xs font-mono font-bold text-ink">
-                    <span className="w-2 h-2 rounded-full bg-accent-orange animate-pulse shrink-0"></span>
-                    <span>NIÊN KHÓA 2026 - 2027</span>
-                  </div>
-                  <StatusPill variant="live">Tuyển sinh đợt 1</StatusPill>
-                </div>
+          {/* Copy — brand + CTA (giãn để lấp khoảng giữa) */}
+          <div className="relative z-10 flex flex-col justify-center lg:col-span-7 py-4 sm:py-8 lg:py-10 lg:pr-2">
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
+              Niên khóa 2026 – 2027
+              <span className="mx-2.5 text-halo" aria-hidden>
+                /
+              </span>
+              <span className="text-indigo font-bold">Tuyển sinh đợt 1</span>
+            </p>
 
-                <h1 className="font-display font-black text-4xl sm:text-6xl lg:text-[4rem] tracking-tight text-ink leading-[1.05] max-w-[14ch]">
-                  Lớp Toán
-                  <span className="text-accent-orange font-light mx-2 italic">/</span>
-                  Thầy Tài
-                </h1>
+            <h1 className="mt-5 font-display font-black tracking-[-0.035em] text-ink leading-none text-[clamp(2.4rem,5.4vw,4.25rem)] whitespace-nowrap">
+              Lớp Toán
+              <span className="mx-2 font-light italic text-indigo" aria-hidden>
+                /
+              </span>
+              Thầy Tài
+            </h1>
 
-                <p className="font-sans text-base sm:text-lg text-ink-secondary mt-5 max-w-[44ch] leading-relaxed">
-                  Chuyên bồi dưỡng Toán 10 · 11 · 12, luyện thi TN THPT & Đánh Giá Năng Lực (ĐGNL). Học đúng sức, luyện đề thật, chấm chữa từng bước.
-                </p>
+            <p className="mt-5 font-display font-extrabold text-xl sm:text-2xl text-ink tracking-tight leading-snug max-w-[28ch]">
+              Xuất phát sớm – nắm chắc lợi thế để dẫn đầu
+            </p>
 
-                {/* Micro feature pills */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-6 pt-5 border-t border-ink/10">
-                  <div className="flex items-center gap-2 text-xs font-mono font-semibold text-ink">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Sĩ số ~50 em / lớp</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs font-mono font-semibold text-ink">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Trợ giảng kèm 1:1</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs font-mono font-semibold text-ink">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Điểm danh GPS chuẩn</span>
-                  </div>
-                </div>
-              </div>
+            <p className="mt-4 max-w-none lg:max-w-[52ch] font-sans text-base sm:text-lg text-muted leading-[1.55]">
+              Kỳ thi chuyển cấp đã qua — đây là lúc 2K11 tận hưởng mùa hè và chuẩn bị chặng 3 năm THPT. Chương trình GDPT mới đòi hỏi đổi mới tư duy Toán; bắt nhịp sớm giúp các em không bị ngợp và tự tin bứt phá ngay từ đầu.
+            </p>
 
-              {/* Action Buttons Row */}
-              <div className="relative z-10 pt-8 mt-6 border-t border-ink/10 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-3">
-                  <EditorialButton href="#classes" variant="primary">
-                    Khám phá lịch lớp
-                  </EditorialButton>
-                  <EditorialButton href="#contact" variant="outline">
-                    Đăng ký tư vấn
-                  </EditorialButton>
-                </div>
+            <p className="mt-7 font-mono text-[11px] sm:text-xs font-semibold uppercase tracking-[0.07em] text-ink/80 whitespace-nowrap overflow-x-auto">
+              Thạc sĩ HUST
+              <span className="mx-2.5 text-border" aria-hidden>
+                ·
+              </span>
+              Giải nhanh + Casio
+              <span className="mx-2.5 text-border" aria-hidden>
+                ·
+              </span>
+              Trợ giảng ngoài giờ
+            </p>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="ui-chip px-3 py-1 rounded-pill bg-paper-white border border-ink text-xs font-mono font-bold text-ink shadow-sm">
-                    Online & Offline
-                  </span>
-                  <span className="ui-chip px-3 py-1 rounded-pill bg-accent-orange text-paper-white border border-ink text-xs font-mono font-bold shadow-sm">
-                    TN · ĐGNL 9+
-                  </span>
-                </div>
-              </div>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <EditorialButton href="#classes" variant="primary">
+                Khám phá lịch lớp
+              </EditorialButton>
+              <EditorialButton href="#contact" variant="outline">
+                Đăng ký giữ chỗ
+              </EditorialButton>
             </div>
+
+            <div className="mt-9 h-px w-20 bg-border" aria-hidden />
+            <p className="mt-4 font-mono text-xs uppercase tracking-[0.12em] text-muted whitespace-nowrap">
+              Khối 12 chuyên sâu HSA
+              <span className="mx-2 text-border" aria-hidden>
+                ·
+              </span>
+              <span className="text-indigo font-bold">ĐGNL · TN THPT</span>
+            </p>
           </div>
 
-          {/* Card Thầy Tài (5 cột) - Editorial Spotlight */}
-          <div className="lg:col-span-5 land-reveal land-reveal-delay-1 doppel-shell flex flex-col">
-            <div className="doppel-core bg-gradient-to-br from-[#FA6705] via-[#F25F00] to-[#E05000] text-paper-white p-7 sm:p-9 flex flex-col justify-between h-full relative overflow-hidden group">
-              <div className="absolute inset-0 bg-halftone-pattern opacity-15 pointer-events-none" />
+          {/* Ảnh — khung kép: viền ngoài + viền trong */}
+          <div className="relative z-10 lg:col-span-5">
+            <div className="h-full rounded-[20px] border-2 border-ink bg-paper p-1.5 shadow-editorial">
+              <figure className="group relative m-0 h-full min-h-[440px] sm:min-h-[520px] lg:min-h-[calc(100%-0px)] overflow-hidden bg-ink rounded-[14px] border border-ink">
+                {/* Vòng halo + hatch — neo góc ảnh */}
+                <div
+                  className="pointer-events-none absolute -right-12 top-8 z-[1] h-44 w-44 rounded-full border-[14px] border-halo/20"
+                  aria-hidden
+                />
+                <div
+                  className="pointer-events-none absolute left-4 top-6 z-[1] h-16 w-16 rounded-full bg-striped-indigo opacity-40 mix-blend-soft-light"
+                  aria-hidden
+                />
 
-              <div className="relative z-10 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-paper-cream/90">
-                <span className="font-bold flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Giáo viên chuyên trách
-                </span>
-                <span className="px-2.5 py-0.5 rounded-pill bg-paper-white/20 border border-paper-white/30 text-[10px] font-bold">
-                  Chủ nhiệm
-                </span>
-              </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={mockTeacher.avatarUrl}
+                  alt={mockTeacher.name}
+                  className="absolute inset-0 h-full w-full object-cover object-[center_18%] land-image-zoom"
+                />
 
-              <div className="relative z-10 my-auto py-6 flex flex-col items-center justify-center text-center">
-                {/* Double-bezel portrait frame */}
-                <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-[22px] p-1.5 bg-paper-white/25 border-2 border-paper-white shadow-retro-offset transition-transform duration-300 group-hover:scale-105">
-                  <div className="w-full h-full rounded-[16px] overflow-hidden bg-paper-white">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={mockTeacher.avatarUrl}
-                      alt={mockTeacher.name}
-                      className="w-full h-full object-cover object-center"
-                    />
+                {/* Dải đọc chữ đáy — royal đặc, không phủ cả ảnh */}
+                <figcaption className="absolute inset-x-0 bottom-0 z-[2] bg-gradient-to-t from-ink via-ink/90 to-transparent pt-28 px-6 pb-6 sm:px-8 sm:pb-8 text-white">
+                  <div className="flex items-end justify-between gap-5 border-t border-white/20 pt-5">
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-halo">
+                        Giáo viên chuyên trách · Chủ nhiệm
+                      </p>
+                      <h2 className="mt-1.5 font-display font-black text-2xl sm:text-3xl tracking-tight leading-none">
+                        {mockTeacher.name}
+                      </h2>
+                    <p className="mt-2 max-w-[28ch] font-sans text-sm text-white/80 leading-relaxed">
+                      Thạc sĩ Toán Tin · HUST. Trực tiếp đứng lớp &amp; đồng hành sát sao.
+                    </p>
+                      <a
+                        href="#teacher"
+                        className="mt-4 inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-white hover:text-halo transition-colors group/link"
+                      >
+                        <span>Xem hồ sơ</span>
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/30 group-hover/link:border-halo group-hover/link:translate-x-0.5 transition-all">
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </span>
+                      </a>
+                    </div>
+
+                    <div className="shrink-0 text-right pb-0.5">
+                      <p className="font-display font-black text-[2.5rem] sm:text-5xl tabular-nums tracking-tight leading-none">
+                        {mockStats.totalStudents}
+                      </p>
+                      <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-white/65">
+                        Theo dõi
+                      </p>
+                    </div>
                   </div>
-                </div>
-
-                <h2 className="font-display font-black text-2xl sm:text-3xl text-paper-white tracking-tight mt-5">
-                  {mockTeacher.name}
-                </h2>
-                <p className="font-mono text-xs text-accent-lime font-bold mt-1 uppercase tracking-wider">
-                  Trực tiếp đứng lớp & Đồng hành
-                </p>
-                <p className="font-sans text-xs text-paper-cream/80 mt-2 max-w-[28ch] leading-relaxed">
-                  Hơn 3.100+ học sinh và phụ huynh tin tưởng đồng hành cùng Thầy.
-                </p>
-              </div>
-
-              <div className="relative z-10 pt-4 border-t border-paper-white/20 flex items-center justify-between">
-                <span className="ui-chip px-3 py-1 rounded-pill bg-paper-white text-ink font-mono text-xs font-bold border border-ink shadow-sm">
-                  {mockStats.totalStudents} theo dõi
-                </span>
-                <a
-                  href="#teacher"
-                  className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-paper-white hover:text-accent-lime transition-colors group/link"
-                >
-                  <span>Xem hồ sơ</span>
-                  <span className="w-6 h-6 rounded-full bg-paper-white/20 flex items-center justify-center group-hover/link:translate-x-1 transition-transform">
-                    <ArrowRight className="w-3 h-3 text-paper-white" />
-                  </span>
-                </a>
-              </div>
+                </figcaption>
+              </figure>
             </div>
           </div>
         </div>
@@ -140,22 +144,22 @@ export const HeroSection: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted font-bold">
-                    Lộ trình phân hóa
+                    Dành cho 2K11
                   </span>
                   <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-paper-cream border border-ink/20 text-[10px] font-mono font-bold text-ink">
-                    3 Cấp độ
+                    GDPT mới
                   </span>
                 </div>
 
                 <h3 className="font-display font-extrabold text-xl text-ink tracking-tight mb-3">
-                  Học đúng sức, tiến bộ đều
+                  Bắt nhịp sớm, không bị ngợp
                 </h3>
 
                 <div className="grid grid-cols-3 gap-2 mb-4">
                   {[
-                    { label: "Dễ", hint: "Nền tảng", color: "bg-emerald-50 border-emerald-400 text-emerald-900" },
-                    { label: "Vừa", hint: "Luyện đề", color: "bg-amber-50 border-amber-400 text-amber-900" },
-                    { label: "Khó", hint: "Mục tiêu 9+", color: "bg-orange-50 border-orange-400 text-orange-900" },
+                    { label: "10", hint: "Nền tảng", color: "bg-success-soft border-success/40 text-success" },
+                    { label: "11", hint: "Củng cố", color: "bg-veil border-halo/50 text-indigo" },
+                    { label: "12", hint: "HSA · TN", color: "bg-indigo/10 border-indigo/40 text-royal" },
                   ].map((lv) => (
                     <div
                       key={lv.label}
@@ -172,44 +176,44 @@ export const HeroSection: React.FC = () => {
                 </div>
 
                 <p className="font-sans text-xs text-ink-secondary leading-relaxed">
-                  Kiểm tra đầu vào phân lớp chuẩn xác. Có bài tập về nhà và đề thi bấm giờ hàng tuần để củng cố phản xạ.
+                  Ba năm THPT phía trước cần tư duy Toán mới. Xuất phát sớm giúp các em giữ lợi thế và dẫn đầu ngay từ những buổi học đầu tiên.
                 </p>
               </div>
 
               <div className="pt-4 mt-5 border-t border-border-subtle flex items-center justify-between text-[11px] font-mono text-ink-muted">
                 <span>Toán 10 · 11 · 12</span>
-                <span className="text-accent-orange font-bold">Phân hóa rõ rệt</span>
+                <span className="text-indigo font-bold">Xuất phát sớm</span>
               </div>
             </div>
           </div>
 
           {/* Card 2: Phương pháp & Kỷ luật (Dark Tech Contrast) */}
           <div className="land-reveal land-reveal-delay-2 doppel-shell flex flex-col justify-between">
-            <div className="doppel-core bg-[#141414] text-paper-white p-6 sm:p-7 flex flex-col justify-between h-full relative overflow-hidden">
+            <div className="doppel-core bg-ink text-paper p-6 sm:p-7 flex flex-col justify-between h-full relative overflow-hidden">
               <div className="absolute inset-0 bg-grid-technical opacity-10 pointer-events-none" />
 
               <div className="relative z-10">
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-accent-lime font-bold">
-                    Kỷ luật phòng thi
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-halo font-bold">
+                    Phương pháp thực chiến
                   </span>
-                  <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-white/10 border border-white/20 text-[10px] font-mono font-bold text-paper-cream">
-                    Kèm 1:1
+                  <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-white/10 border border-white/20 text-[10px] font-mono font-bold text-paper">
+                    Casio
                   </span>
                 </div>
 
-                <h3 className="font-display font-extrabold text-xl text-paper-white tracking-tight mb-3">
-                  Không học vẹt, luyện phản xạ thật
+                <h3 className="font-display font-extrabold text-xl text-white tracking-tight mb-3">
+                  Hiểu bản chất, giải nhanh bứt tốc
                 </h3>
 
-                <p className="font-sans text-xs text-paper-cream/80 leading-relaxed space-y-2">
-                  Luyện đề có đồng hồ bấm giờ chuẩn như thi thật. Hệ thống chấm trắc nghiệm & tự luận hiển thị ngay barem điểm MoET chi tiết, chữa rõ từng bẫy đề thi.
+                <p className="font-sans text-xs text-white/75 leading-relaxed space-y-2">
+                  Dạy sâu để nắm chắc nền tảng, kết hợp kỹ năng giải nhanh và thủ thuật Casio. Khối 12 có lớp chuyên sâu HSA đồng hành kỳ thi ĐGNL.
                 </p>
               </div>
 
-              <div className="relative z-10 pt-4 mt-5 border-t border-white/15 flex items-center justify-between text-[11px] font-mono text-paper-cream/70">
-                <span>Trực tiếp & Online Live</span>
-                <span className="text-accent-lime font-bold">Theo sát từng em</span>
+              <div className="relative z-10 pt-4 mt-5 border-t border-white/15 flex items-center justify-between text-[11px] font-mono text-white/60">
+                <span>TN THPT &amp; ĐGNL</span>
+                <span className="text-halo font-bold">Chuyên sâu HSA</span>
               </div>
             </div>
           </div>
@@ -220,10 +224,10 @@ export const HeroSection: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted font-bold">
-                    Cộng đồng tin cậy
+                    Vì sao tin chọn
                   </span>
-                  <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-accent-lime text-ink border border-ink text-[10px] font-mono font-bold">
-                    Hà Nội & Toàn quốc
+                  <span className="ui-chip px-2.5 py-0.5 rounded-pill bg-veil text-indigo border border-border text-[10px] font-mono font-bold">
+                    Đồng Sậy · Đan Phượng
                   </span>
                 </div>
 
@@ -231,13 +235,13 @@ export const HeroSection: React.FC = () => {
                   <span className="font-display font-black text-4xl sm:text-5xl text-ink tracking-tighter">
                     {mockStats.totalStudents}
                   </span>
-                  <span className="font-mono text-xs font-bold text-accent-orange uppercase">
-                    Thành viên
+                  <span className="font-mono text-xs font-bold text-indigo uppercase">
+                    Theo dõi
                   </span>
                 </div>
 
                 <p className="font-sans text-xs text-ink-secondary mt-3 leading-relaxed">
-                  Phụ huynh và học sinh luôn tin tưởng nhận lịch học, tài liệu giải nhanh và cập nhật phương án thi mới nhất.
+                  Trợ giảng hỗ trợ ngoài giờ, livestream chữa đề, cập nhật học tập tới phụ huynh. Cơ sở khang trang, điều hòa, thiết bị hiện đại.
                 </p>
               </div>
 
@@ -245,10 +249,10 @@ export const HeroSection: React.FC = () => {
                 href={mockCenterInfo.zaloUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="pt-4 mt-5 border-t border-border-subtle flex items-center justify-between text-xs font-mono text-ink hover:text-accent-orange transition-colors group"
+                className="pt-4 mt-5 border-t border-border flex items-center justify-between text-xs font-mono text-ink hover:text-indigo transition-colors group"
               >
-                <span className="font-bold">Hotline / Zalo Thầy Tài:</span>
-                <span className="font-mono font-bold text-accent-orange group-hover:underline">
+                <span className="font-bold">Zalo Thầy Tài:</span>
+                <span className="font-mono font-bold text-indigo group-hover:underline">
                   {mockCenterInfo.hotline} ↗
                 </span>
               </a>
@@ -262,19 +266,19 @@ export const HeroSection: React.FC = () => {
             {[0, 1].map((dup) => (
               <div key={dup} className="flex items-center gap-8 px-4">
                 {[
-                  "Toán Khối 10",
-                  "Toán Khối 11",
-                  "Toán Khối 12",
+                  "Xuất phát sớm",
+                  "Toán Khối 10 · 11 · 12",
+                  "Chuyên sâu HSA",
                   "Luyện thi TN THPT",
-                  "Đánh Giá Năng Lực (ĐGNL)",
-                  "Điểm danh GPS chuẩn",
-                  "Trợ giảng kèm 1:1",
-                  "Barem Điểm MoET Chuẩn",
-                  "Rèn Đức - Luyện Tài",
+                  "Đánh Giá Năng Lực",
+                  "Giải nhanh + Casio",
+                  "Trợ giảng ngoài giờ",
+                  "Đồng Sậy · Đan Phượng",
+                  "Nắm chắc lợi thế để dẫn đầu",
                 ].map((item) => (
                   <span key={`${dup}-${item}`} className="inline-flex items-center gap-8">
                     <span>{item}</span>
-                    <span className="text-accent-orange font-bold text-sm" aria-hidden>
+                    <span className="text-indigo font-bold text-sm" aria-hidden>
                       /
                     </span>
                   </span>

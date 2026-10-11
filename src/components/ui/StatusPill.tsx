@@ -2,28 +2,31 @@ import React from "react";
 
 interface StatusPillProps {
   children: React.ReactNode;
-  variant?: "live" | "lime" | "dark" | "paper" | "lavender" | "orange" | "neutral";
+  variant?: "live" | "lime" | "dark" | "paper" | "lavender" | "orange" | "neutral" | "success" | "warning" | "danger";
   className?: string;
 }
 
 export const StatusPill: React.FC<StatusPillProps> = ({
   children,
-  variant = "lime",
+  variant = "lavender",
   className = "",
 }) => {
   const variantClasses: Record<string, string> = {
-    live: "bg-accent-orange text-paper-cream border-ink",
-    orange: "bg-accent-orange text-paper-cream border-ink",
-    lime: "bg-accent-lime text-ink border-ink",
-    dark: "bg-ink text-paper-cream border-ink",
-    paper: "bg-paper-cream text-ink border-ink",
-    neutral: "bg-paper-cream text-ink border-ink",
-    lavender: "bg-accent-lavender text-ink border-ink",
+    live: "bg-indigo text-white border-indigo",
+    orange: "bg-indigo text-white border-indigo",
+    lime: "bg-halo/20 text-indigo border-halo/40",
+    success: "bg-success-soft text-success border-success/30",
+    warning: "bg-warning-soft text-warning border-warning/30",
+    danger: "bg-danger-soft text-danger border-danger/30",
+    dark: "bg-ink text-paper border-ink",
+    paper: "bg-veil text-ink border-border",
+    neutral: "bg-veil text-ink border-border",
+    lavender: "bg-veil text-indigo border-border",
   };
 
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap px-3 py-1 rounded-pill text-[11px] font-mono font-bold border border-ink uppercase tracking-wider ${variantClasses[variant]} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap px-3 py-1 rounded-pill text-[11px] font-mono font-bold border uppercase tracking-wider ${variantClasses[variant]} ${className}`}
     >
       {children}
     </span>

@@ -3,84 +3,111 @@
 @tailwind utilities;
 
 :root {
-  --color-bg-paper: #F4F1EA;
-  --color-surface-white: #FFFFFF;
-  --color-surface-cream: #FAF8F5;
-  --color-surface-dark: #111111;
-  --color-surface-muted: #EAE6DC;
+  --color-ink: #19182c;
+  --color-indigo: #4826b8;
+  --color-royal: #2f167d;
+  --color-halo: #8b70f0;
+  --color-veil: #eee9fa;
+  --color-paper: #faf9fc;
+  --color-muted: #77738b;
+  --color-border: #e4e0ed;
+  --color-surface: #ffffff;
+  --color-success: #1f7a4d;
+  --color-warning: #b86a00;
+  --color-danger: #c0392b;
 
-  --color-text-primary: #111111;
-  --color-text-secondary: #4A4944;
-  --color-text-muted: #7E7C77;
-  --color-text-inverse: #FAF8F5;
+  /* Legacy aliases (components còn tham chiếu) */
+  --color-bg-paper: var(--color-paper);
+  --color-surface-white: var(--color-surface);
+  --color-surface-cream: var(--color-veil);
+  --color-surface-dark: var(--color-ink);
+  --color-surface-muted: var(--color-border);
+  --color-text-primary: var(--color-ink);
+  --color-text-secondary: var(--color-muted);
+  --color-text-muted: var(--color-muted);
+  --color-text-inverse: var(--color-paper);
+  --color-border-dark: var(--color-ink);
+  --color-border-subtle: var(--color-border);
+  --color-accent-lime: var(--color-halo);
+  --color-accent-orange: var(--color-indigo);
+  --color-accent-orange-hover: var(--color-royal);
+  --color-accent-lavender: var(--color-veil);
 
-  --color-border-dark: #111111;
-  --color-border-subtle: #D8D3C5;
-
-  --color-accent-lime: #D4FF00;
-  --color-accent-orange: #FA6705;
-  --color-accent-orange-hover: #E05600;
-  --color-accent-lavender: #C4B5FD;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgb(25 24 44 / 6%);
+  --shadow-md: 0 8px 24px rgb(25 24 44 / 8%);
+  --focus-ring: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-halo);
 }
 
 body {
-  background-color: var(--color-bg-paper);
-  color: var(--color-text-primary);
-  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-inter), "Segoe UI", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Sọc chéo kỹ thuật (Striped Hazard / Technical Print Pattern) */
-.bg-striped-lime {
+*:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Hatch editorial: indigo × halo */
+.bg-striped-lime,
+.bg-striped-indigo {
   background-image: repeating-linear-gradient(
     45deg,
-    #D4FF00,
-    #D4FF00 6px,
-    #111111 6px,
-    #111111 8px
+    #4826b8,
+    #4826b8 6px,
+    #8b70f0 6px,
+    #8b70f0 8px
   );
 }
 
-.bg-striped-orange {
+.bg-striped-orange,
+.bg-striped-royal {
   background-image: repeating-linear-gradient(
     45deg,
-    #FA6705,
-    #FA6705 6px,
-    #111111 6px,
-    #111111 8px
+    #2f167d,
+    #2f167d 6px,
+    #4826b8 6px,
+    #4826b8 8px
   );
 }
 
-/* Hiệu ứng lưới chấm Halftone in báo cổ điển */
 .bg-halftone-pattern {
-  background-image: radial-gradient(rgba(17, 17, 17, 0.15) 1.2px, transparent 1.2px);
+  background-image: radial-gradient(
+    rgb(25 24 44 / 0.12) 1.2px,
+    transparent 1.2px
+  );
   background-size: 8px 8px;
 }
 
 .bg-grid-technical {
   background-size: 24px 24px;
-  background-image: 
-    linear-gradient(to right, rgba(17, 17, 17, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(17, 17, 17, 0.05) 1px, transparent 1px);
+  background-image:
+    linear-gradient(to right, rgb(25 24 44 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(25 24 44 / 0.05) 1px, transparent 1px);
 }
 
-/* Double-bezel hardware styling (Machined architectural depth) */
+/* Soft editorial shell (thay double-bezel cam) */
 .doppel-shell {
-  background: rgba(17, 17, 17, 0.035);
-  border: 1px solid rgba(17, 17, 17, 0.18);
-  border-radius: 28px;
+  background: var(--color-veil);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   padding: 6px;
-  box-shadow: 0 1px 3px rgba(17, 17, 17, 0.04);
+  box-shadow: var(--shadow-sm);
 }
 
 .doppel-core {
-  border-radius: 22px;
-  border: 1px solid rgba(17, 17, 17, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border-radius: calc(var(--radius-lg) - 4px);
+  border: 1px solid rgb(25 24 44 / 0.08);
+  overflow: hidden;
 }
 
-/* Chip / pill: không xuống dòng chữ */
 .ui-chip {
   display: inline-flex;
   align-items: center;
@@ -88,18 +115,16 @@ body {
   flex-shrink: 0;
 }
 
-/* Nhãn mono ngắn trên UI */
 .ui-label {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Landing motion (honors reduced-motion) */
 @keyframes land-fade-up {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -118,7 +143,7 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .land-reveal {
-    animation: land-fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: land-fade-up 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   .land-reveal-delay-1 {
     animation-delay: 0.08s;
@@ -135,24 +160,35 @@ body {
 }
 
 .land-card {
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .land-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 4px 4px 0 #111111;
+    transform: translateY(-2px);
+    border-color: var(--color-indigo);
   }
 }
 
 .land-image-zoom {
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .group:hover .land-image-zoom {
-    transform: scale(1.04);
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

@@ -25,9 +25,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Lớp Toán Thầy Tài · Ôn Toán 10 · 11 · 12",
+  title: "Lớp Toán Thầy Tài · Xuất phát sớm – dẫn đầu",
   description:
-    "Ôn luyện Toán 10, 11, 12. Online và Offline. Luyện thi TN THPT và ĐGNL. Hotline 096 122 36 80.",
+    "Xuất phát sớm – nắm chắc lợi thế để dẫn đầu. Toán 10 · 11 · 12, chuyên sâu HSA (ĐGNL). Đồng Sậy - Đan Phượng. Hotline/Zalo 096 122 36 80.",
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },
@@ -52,7 +52,7 @@ export default function RootLayout({
     >
       {/* inter.className gắn trực tiếp để tránh localhost fallback system-ui khi CSS var lỗi cache */}
       <body
-        className={`${inter.className} min-h-screen bg-paper text-ink font-sans antialiased selection:bg-accent-lime selection:text-ink`}
+        className={`${inter.className} min-h-screen bg-paper text-ink font-sans antialiased selection:bg-veil selection:text-ink`}
       >
         {children}
       </body>

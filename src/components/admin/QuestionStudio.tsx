@@ -321,11 +321,11 @@ export default function QuestionStudio({
 
   return (
     <>
-      <div className="p-4 rounded-card-md bg-paper-cream border-2 border-ink space-y-3">
+      <div className="p-4 rounded-card-md bg-veil border border-border space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
           <div>
             <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink flex items-center gap-1.5">
-              <CheckSquare className="w-4 h-4 text-accent-orange" />
+              <CheckSquare className="w-4 h-4 text-indigo" />
               <span>Studio đề bài ({questions.length} câu)</span>
             </span>
             <span className="font-mono text-[10px] text-ink-muted block mt-0.5">
@@ -337,7 +337,7 @@ export default function QuestionStudio({
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {pdfPages.length > 0 && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-accent-orange/10 text-accent-orange border border-accent-orange/30 font-mono text-[10px] font-bold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo/10 text-indigo border border-indigo/30 font-mono text-[10px] font-bold">
                 <Scissors className="w-3 h-3" />
                 {pdfPages.length} trang PDF
               </span>
@@ -371,7 +371,7 @@ export default function QuestionStudio({
               key={type}
               type="button"
               onClick={() => handleAdd(type)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-card-sm bg-accent-orange text-paper-white border border-ink font-mono text-[10px] font-bold"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-card-sm bg-indigo text-paper-white border border-border font-mono text-[10px] font-bold"
             >
               <Plus className="w-3 h-3" />
               {label}
@@ -405,7 +405,7 @@ export default function QuestionStudio({
                 <button
                   type="button"
                   onClick={() => handleAdd("trac_nghiem")}
-                  className="px-3 py-1.5 rounded-card-sm bg-accent-orange text-paper-white border border-ink font-mono text-[11px] font-bold"
+                  className="px-3 py-1.5 rounded-card-sm bg-indigo text-paper-white border border-border font-mono text-[11px] font-bold"
                 >
                   + Thêm câu trắc nghiệm
                 </button>
@@ -416,7 +416,7 @@ export default function QuestionStudio({
               Không còn câu cần review.{" "}
               <button
                 type="button"
-                className="underline text-accent-orange font-bold"
+                className="underline text-indigo font-bold"
                 onClick={() => setFilterMode("all")}
               >
                 Hiện tất cả
@@ -450,10 +450,10 @@ export default function QuestionStudio({
                       }
                     }
                   }}
-                  className={`p-3 rounded-card-sm border space-y-2 text-xs font-sans relative group focus:outline-none focus:ring-1 focus:ring-accent-orange/50 ${
+                  className={`p-3 rounded-card-sm border space-y-2 text-xs font-sans relative group focus:outline-none focus:ring-1 focus:ring-halo/50 ${
                     flagged
                       ? "bg-amber-50/40 border-amber-300"
-                      : "bg-paper-cream/40 border-border-subtle"
+                      : "bg-veil/40 border-border-subtle"
                   }`}
                 >
                   <div className="flex items-center justify-between flex-wrap gap-2">
@@ -481,7 +481,7 @@ export default function QuestionStudio({
                         type="button"
                         disabled={realIdx <= 0}
                         onClick={() => handleMove(q.id, -1)}
-                        className="p-1 rounded border border-border-subtle disabled:opacity-30 hover:bg-paper-cream"
+                        className="p-1 rounded border border-border-subtle disabled:opacity-30 hover:bg-veil"
                         title="Đưa lên"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
@@ -490,7 +490,7 @@ export default function QuestionStudio({
                         type="button"
                         disabled={realIdx >= questions.length - 1}
                         onClick={() => handleMove(q.id, 1)}
-                        className="p-1 rounded border border-border-subtle disabled:opacity-30 hover:bg-paper-cream"
+                        className="p-1 rounded border border-border-subtle disabled:opacity-30 hover:bg-veil"
                         title="Đưa xuống"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
@@ -498,7 +498,7 @@ export default function QuestionStudio({
                       <button
                         type="button"
                         onClick={() => handleDuplicate(q.id)}
-                        className="p-1 rounded border border-border-subtle hover:bg-paper-cream"
+                        className="p-1 rounded border border-border-subtle hover:bg-veil"
                         title="Nhân bản câu"
                       >
                         <Copy className="w-3.5 h-3.5" />
@@ -510,7 +510,7 @@ export default function QuestionStudio({
                         }
                         className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold flex items-center gap-1 border ${
                           editingQuestionId === q.id
-                            ? "bg-accent-orange text-white border-accent-orange"
+                            ? "bg-indigo text-white border-indigo"
                             : "bg-paper-white text-ink border-border-subtle"
                         }`}
                       >
@@ -525,7 +525,7 @@ export default function QuestionStudio({
                           max="10"
                           value={q.points}
                           onChange={(e) => handlePoints(q.id, parseFloat(e.target.value) || 0)}
-                          className="w-14 px-1.5 py-0.5 font-mono text-xs text-right font-bold text-accent-orange rounded border border-border-subtle bg-paper-white"
+                          className="w-14 px-1.5 py-0.5 font-mono text-xs text-right font-bold text-indigo rounded border border-border-subtle bg-paper-white"
                         />
                         <span className="font-mono text-[10px] text-ink-muted">đ</span>
                       </div>
@@ -541,9 +541,9 @@ export default function QuestionStudio({
                   </div>
 
                   {editingQuestionId === q.id ? (
-                    <div className="p-3 rounded-card-sm bg-paper-cream/90 border-2 border-accent-orange space-y-2.5">
+                    <div className="p-3 rounded-card-sm bg-veil/90 border-2 border-indigo space-y-2.5">
                       <div className="flex items-center justify-between flex-wrap gap-1">
-                        <span className="font-mono text-xs font-bold text-accent-orange flex items-center gap-1.5">
+                        <span className="font-mono text-xs font-bold text-indigo flex items-center gap-1.5">
                           <Edit3 className="w-3.5 h-3.5" />
                           Soạn thảo câu {q.id}
                         </span>
@@ -564,7 +564,7 @@ export default function QuestionStudio({
                                 current ? `${current} ${tool.insert}` : tool.insert
                               );
                             }}
-                            className="px-1.5 py-0.5 rounded bg-paper-cream hover:bg-accent-orange/15 border border-border-subtle font-mono text-[10px]"
+                            className="px-1.5 py-0.5 rounded bg-veil hover:bg-indigo/15 border border-border-subtle font-mono text-[10px]"
                           >
                             {tool.label}
                           </button>
@@ -574,7 +574,7 @@ export default function QuestionStudio({
                         rows={3}
                         value={q.content}
                         onChange={(e) => handleUpdateContent(q.id, e.target.value)}
-                        className="w-full p-2 text-xs font-mono rounded border border-border-subtle bg-paper-white focus:outline-none focus:border-accent-orange"
+                        className="w-full p-2 text-xs font-mono rounded border border-border-subtle bg-paper-white focus:outline-none focus:border-indigo"
                       />
                       <div className="p-2.5 rounded bg-paper-white border border-border-subtle">
                         <div className="text-[10px] font-mono text-ink-muted uppercase mb-1">Live preview</div>
@@ -587,7 +587,7 @@ export default function QuestionStudio({
                               key={opt}
                               className="flex items-center gap-1.5 bg-paper-white p-1.5 rounded border border-border-subtle"
                             >
-                              <strong className="font-mono text-xs text-accent-orange w-4">{opt}:</strong>
+                              <strong className="font-mono text-xs text-indigo w-4">{opt}:</strong>
                               <input
                                 type="text"
                                 value={q.options?.[opt] || ""}
@@ -605,7 +605,7 @@ export default function QuestionStudio({
                               key={sub.sub_id}
                               className="flex items-center gap-1.5 bg-paper-white p-1.5 rounded border border-border-subtle"
                             >
-                              <strong className="font-mono text-xs text-accent-orange w-5">{sub.sub_id})</strong>
+                              <strong className="font-mono text-xs text-indigo w-5">{sub.sub_id})</strong>
                               <input
                                 type="text"
                                 value={sub.content}
@@ -622,7 +622,7 @@ export default function QuestionStudio({
                         <button
                           type="button"
                           onClick={() => setEditingQuestionId(null)}
-                          className="px-3 py-1 rounded bg-accent-orange text-paper-white font-mono text-xs font-bold"
+                          className="px-3 py-1 rounded bg-indigo text-paper-white font-mono text-xs font-bold"
                         >
                           Hoàn tất câu {q.id}
                         </button>
@@ -631,7 +631,7 @@ export default function QuestionStudio({
                   ) : (
                     <div
                       onClick={() => setEditingQuestionId(q.id)}
-                      className="cursor-pointer rounded p-1 -m-1 hover:bg-accent-orange/5"
+                      className="cursor-pointer rounded p-1 -m-1 hover:bg-royal/5"
                     >
                       <MathText content={q.content} className="text-ink font-medium text-xs block" as="p" />
                     </div>
@@ -662,18 +662,18 @@ export default function QuestionStudio({
                             setActiveCropQId(q.id);
                             setCropModalOpen(true);
                           }}
-                          className="px-2 py-1 rounded bg-accent-orange/10 text-accent-orange border border-accent-orange/30 font-mono text-[10px] font-bold inline-flex items-center gap-1"
+                          className="px-2 py-1 rounded bg-indigo/10 text-indigo border border-indigo/30 font-mono text-[10px] font-bold inline-flex items-center gap-1"
                         >
                           <Scissors className="w-3 h-3" /> Cắt lại
                         </button>
                         <button
                           type="button"
                           onClick={() => handlePasteClipboard(q.id)}
-                          className="px-2 py-1 rounded bg-paper-cream border font-mono text-[10px] font-bold inline-flex items-center gap-1"
+                          className="px-2 py-1 rounded bg-veil border font-mono text-[10px] font-bold inline-flex items-center gap-1"
                         >
                           <Clipboard className="w-3 h-3" /> Dán
                         </button>
-                        <label className="px-2 py-1 rounded bg-paper-cream border font-mono text-[10px] font-bold cursor-pointer">
+                        <label className="px-2 py-1 rounded bg-veil border font-mono text-[10px] font-bold cursor-pointer">
                           Đổi file
                           <input
                             type="file"
@@ -699,7 +699,7 @@ export default function QuestionStudio({
                           setActiveCropQId(q.id);
                           setCropModalOpen(true);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-card-sm bg-accent-orange text-paper-white font-mono text-[10px] font-bold"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-card-sm bg-indigo text-paper-white font-mono text-[10px] font-bold"
                       >
                         <Scissors className="w-3 h-3" /> Cắt từ trang đề
                       </button>
@@ -737,8 +737,8 @@ export default function QuestionStudio({
                                 onClick={() => handleSelectCorrect(q.id, opt)}
                                 className={`p-1.5 rounded border text-[11px] font-mono flex items-center justify-between text-left ${
                                   isCorrect
-                                    ? "bg-accent-lime/40 border-accent-lime font-bold"
-                                    : "bg-paper-white border-border-subtle hover:border-ink"
+                                    ? "bg-halo/25 border-halo/40 font-bold"
+                                    : "bg-paper-white border-border-subtle hover:border-indigo"
                                 } ${isMissing ? "border-amber-400 bg-amber-50/50" : ""}`}
                               >
                                 <span>
@@ -749,7 +749,7 @@ export default function QuestionStudio({
                                     <MathText content={optVal!} />
                                   )}
                                 </span>
-                                {isCorrect && <Check className="w-3.5 h-3.5 text-accent-orange shrink-0" />}
+                                {isCorrect && <Check className="w-3.5 h-3.5 text-indigo shrink-0" />}
                               </button>
                             );
                           })}
@@ -765,7 +765,7 @@ export default function QuestionStudio({
                                 onClick={() => handleSelectCorrect(q.id, opt)}
                                 className={`px-2 py-0.5 rounded text-xs font-bold border ${
                                   q.correct_answer === opt
-                                    ? "bg-accent-orange text-white border-accent-orange"
+                                    ? "bg-indigo text-white border-indigo"
                                     : "bg-white border-border-subtle"
                                 }`}
                               >
@@ -835,7 +835,7 @@ export default function QuestionStudio({
                       <button
                         type="button"
                         onClick={() => handleAdd(q.type)}
-                        className="text-[10px] font-mono font-bold text-accent-orange hover:underline inline-flex items-center gap-1"
+                        className="text-[10px] font-mono font-bold text-indigo hover:underline inline-flex items-center gap-1"
                       >
                         <Plus className="w-3 h-3" /> Thêm câu cùng loại sau câu này
                       </button>
@@ -854,13 +854,13 @@ export default function QuestionStudio({
           onClick={() => setZoomImageUrl(null)}
         >
           <div
-            className="relative max-w-4xl max-h-[90vh] bg-white p-3 rounded-card border-2 border-ink"
+            className="relative max-w-4xl max-h-[90vh] bg-white p-3 rounded-card border border-border"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setZoomImageUrl(null)}
-              className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-accent-orange text-white border border-ink font-bold"
+              className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-indigo text-white border border-border font-bold"
             >
               ✕
             </button>

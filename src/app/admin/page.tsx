@@ -1455,7 +1455,7 @@ export default function AdminDashboardPage() {
     return (
       <div className="min-h-screen bg-paper flex items-center justify-center p-4">
         <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-accent-orange border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="w-8 h-8 border-2 border-indigo border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="font-mono text-xs text-ink-muted whitespace-nowrap">
             Đang tải...
           </p>
@@ -1490,13 +1490,13 @@ export default function AdminDashboardPage() {
               <span className="font-mono text-xs font-bold text-ink block whitespace-nowrap">
                 {profile?.full_name}
               </span>
-              <span className="font-mono text-[10px] text-accent-orange font-bold block whitespace-nowrap">
+              <span className="font-mono text-[10px] text-indigo font-bold block whitespace-nowrap">
                 @{profile?.username}
               </span>
             </div>
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-card-sm border border-ink bg-paper-cream hover:bg-accent-orange hover:text-paper-white transition-colors font-mono text-xs font-bold text-ink whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-card-sm border border-border bg-veil hover:bg-royal hover:text-paper-white transition-colors font-mono text-xs font-bold text-ink whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" />
               <span>Đăng xuất</span>
@@ -1505,13 +1505,13 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="inline-flex flex-wrap p-1 rounded-pill bg-paper-cream border border-ink gap-0.5">
+          <div className="inline-flex flex-wrap p-1 rounded-pill bg-veil border border-border gap-0.5">
             <button
               onClick={() => setActiveTab("classes")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "classes"
-                  ? "bg-accent-orange text-paper-white border border-ink shadow-sm"
-                  : "text-ink hover:text-accent-orange"
+                  ? "bg-indigo text-paper-white border border-border shadow-sm"
+                  : "text-ink hover:text-indigo"
               }`}
             >
               <BookOpen className="w-4 h-4 shrink-0" />
@@ -1521,8 +1521,8 @@ export default function AdminDashboardPage() {
               onClick={() => setActiveTab("assignments")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "assignments"
-                  ? "bg-accent-orange text-paper-white border border-ink shadow-sm"
-                  : "text-ink hover:text-accent-orange"
+                  ? "bg-indigo text-paper-white border border-border shadow-sm"
+                  : "text-ink hover:text-indigo"
               }`}
             >
               <FileText className="w-4 h-4 shrink-0" />
@@ -1532,8 +1532,8 @@ export default function AdminDashboardPage() {
               onClick={() => setActiveTab("exams")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "exams"
-                  ? "bg-accent-orange text-paper-white border border-ink shadow-sm"
-                  : "text-ink hover:text-accent-orange"
+                  ? "bg-indigo text-paper-white border border-border shadow-sm"
+                  : "text-ink hover:text-indigo"
               }`}
             >
               <ClipboardList className="w-4 h-4 shrink-0" />
@@ -1543,15 +1543,15 @@ export default function AdminDashboardPage() {
               onClick={() => setActiveTab("attendance")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "attendance"
-                  ? "bg-accent-orange text-paper-white border border-ink shadow-sm"
-                  : "text-ink hover:text-accent-orange"
+                  ? "bg-indigo text-paper-white border border-border shadow-sm"
+                  : "text-ink hover:text-indigo"
               }`}
             >
               <Radio className="w-4 h-4 shrink-0" />
               <span>
                 Điểm danh GPS
                 {attendanceSessions.filter((s) => s.status === "active").length > 0 ? (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-accent-lime text-ink border border-ink animate-pulse">
+                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-halo/20 text-indigo border border-border animate-pulse">
                     {attendanceSessions.filter((s) => s.status === "active").length} đang mở
                   </span>
                 ) : (
@@ -1563,8 +1563,8 @@ export default function AdminDashboardPage() {
               onClick={() => setActiveTab("users")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "users"
-                  ? "bg-accent-orange text-paper-white border border-ink shadow-sm"
-                  : "text-ink hover:text-accent-orange"
+                  ? "bg-indigo text-paper-white border border-border shadow-sm"
+                  : "text-ink hover:text-indigo"
               }`}
             >
               <Users className="w-4 h-4 shrink-0" />
@@ -1574,15 +1574,15 @@ export default function AdminDashboardPage() {
               onClick={() => setActiveTab("leads")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "leads"
-                  ? "bg-accent-orange text-paper-white border border-ink shadow-sm"
-                  : "text-ink hover:text-accent-orange"
+                  ? "bg-indigo text-paper-white border border-border shadow-sm"
+                  : "text-ink hover:text-indigo"
               }`}
             >
               <PhoneCall className="w-4 h-4 shrink-0" />
               <span>
                 Đăng ký tư vấn
                 {leadsNewCount > 0 ? (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-accent-lime text-ink border border-ink">
+                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-halo/20 text-indigo border border-border">
                     {leadsNewCount} mới
                   </span>
                 ) : (
@@ -1594,7 +1594,7 @@ export default function AdminDashboardPage() {
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-card-sm border border-border-subtle bg-paper-white hover:bg-paper-cream text-ink-secondary text-xs font-mono whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-card-sm border border-border-subtle bg-paper-white hover:bg-veil text-ink-secondary text-xs font-mono whitespace-nowrap"
           >
             <Home className="w-3.5 h-3.5 shrink-0" />
             <span>Trang chủ</span>
@@ -1603,8 +1603,8 @@ export default function AdminDashboardPage() {
 
         {activeTab === "classes" && (
           <div className="mt-8 space-y-6">
-            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-ink relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-36 h-36 bg-accent-orange/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-36 h-36 bg-indigo/10 rounded-full blur-2xl pointer-events-none" />
 
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                 <div className="space-y-2">
@@ -1621,10 +1621,10 @@ export default function AdminDashboardPage() {
                   <div className="shrink-0 flex flex-wrap items-center gap-3">
                     <button
                       onClick={handleOpenCreateClassModal}
-                      className="group inline-flex items-center gap-3 bg-accent-orange hover:bg-accent-orange-hover text-paper-white border border-ink font-sans font-semibold text-sm pl-5 pr-2 py-2.5 rounded-pill transition-all duration-150 shadow-retro whitespace-nowrap"
+                      className="group inline-flex items-center gap-3 bg-indigo hover:bg-royal text-paper-white border border-border font-sans font-semibold text-sm pl-5 pr-2 py-2.5 rounded-pill transition-all duration-150 shadow-editorial whitespace-nowrap"
                     >
                       <span>Tạo lớp mới</span>
-                      <span className="w-8 h-8 rounded-full bg-paper-white text-accent-orange flex items-center justify-center transition-transform duration-150 group-hover:rotate-90">
+                      <span className="w-8 h-8 rounded-full bg-paper-white text-indigo flex items-center justify-center transition-transform duration-150 group-hover:rotate-90">
                         <Plus className="w-4 h-4 stroke-[3]" />
                       </span>
                     </button>
@@ -1648,8 +1648,8 @@ export default function AdminDashboardPage() {
                     onClick={() => setGradeFilter(item.value)}
                     className={`px-3 py-1 rounded-pill font-mono text-xs font-bold transition-colors ${
                       gradeFilter === item.value
-                        ? "bg-ink text-paper-white border border-ink"
-                        : "bg-paper-cream text-ink border border-border-subtle hover:border-ink"
+                        ? "bg-ink text-paper-white border border-border"
+                        : "bg-veil text-ink border border-border-subtle hover:border-indigo"
                     }`}
                   >
                     {item.label}
@@ -1660,12 +1660,12 @@ export default function AdminDashboardPage() {
 
             {/* Bento Grid danh sách các lớp */}
             {classesLoading ? (
-              <div className="p-12 text-center bg-paper-white rounded-card-lg border border-ink">
-                <div className="w-8 h-8 border-2 border-accent-orange border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              <div className="p-12 text-center bg-paper-white rounded-card-lg border border-border">
+                <div className="w-8 h-8 border-2 border-indigo border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                 <p className="font-mono text-xs text-ink-muted uppercase">Đang tải...</p>
               </div>
             ) : filteredClasses.length === 0 ? (
-              <div className="p-12 text-center bg-paper-white rounded-card-lg border border-ink">
+              <div className="p-12 text-center bg-paper-white rounded-card-lg border border-border">
                 <BookOpen className="w-10 h-10 text-ink-muted mx-auto mb-3" />
                 <h3 className="font-display font-bold text-lg text-ink">Chưa có lớp</h3>
                 <p className="font-sans text-xs text-ink-secondary mt-1 max-w-sm mx-auto">
@@ -1681,7 +1681,7 @@ export default function AdminDashboardPage() {
                   return (
                     <div
                       key={c.id}
-                      className="p-6 rounded-card bg-paper-white border border-ink flex flex-col justify-between hover:-translate-y-1 transition-transform duration-200"
+                      className="p-6 rounded-card bg-paper-white border border-border flex flex-col justify-between hover:-translate-y-1 transition-transform duration-200"
                     >
                       <div>
                         {/* Header card: MicroLabel & Level Tag */}
@@ -1690,12 +1690,12 @@ export default function AdminDashboardPage() {
                             Khối {c.grade}
                           </MicroLabel>
                           <span
-                            className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold uppercase border border-ink ${
+                            className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold uppercase border border-border ${
                               c.level === "khó"
-                                ? "bg-accent-orange text-paper-white"
+                                ? "bg-indigo text-paper-white"
                                 : c.level === "vừa"
-                                ? "bg-accent-lime text-ink"
-                                : "bg-paper-cream text-ink"
+                                ? "bg-halo/20 text-indigo"
+                                : "bg-veil text-ink"
                             }`}
                           >
                             {c.level === "khó" ? "NÂNG CAO" : c.level === "vừa" ? "TIÊU CHUẨN" : "CĂN BẢN"}
@@ -1710,7 +1710,7 @@ export default function AdminDashboardPage() {
                         {/* Chi tiết lịch & trợ giảng */}
                         <div className="space-y-2.5 mb-6 text-xs font-sans text-ink-secondary">
                           <div className="flex items-center gap-2">
-                            <Calendar className="w-4 h-4 text-accent-orange shrink-0" />
+                            <Calendar className="w-4 h-4 text-indigo shrink-0" />
                             <span className="font-medium text-ink">
                               {c.schedule_day || "Chưa có lịch"}
                             </span>
@@ -1751,7 +1751,7 @@ export default function AdminDashboardPage() {
                       <div className="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle">
                         <button
                           onClick={() => handleOpenEnrollModal(c)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-paper-cream hover:bg-accent-orange hover:text-paper-white border border-ink text-ink font-mono text-xs font-bold transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-veil hover:bg-royal hover:text-paper-white border border-border text-ink font-mono text-xs font-bold transition-colors"
                         >
                           <Users className="w-3.5 h-3.5" />
                           <span>Xếp học sinh ({c.enrollment_count})</span>
@@ -1763,14 +1763,14 @@ export default function AdminDashboardPage() {
                               <button
                                 onClick={() => handleOpenEditClassModal(c)}
                                 title="Chỉnh sửa thông tin lớp"
-                                className="p-1.5 rounded-card-sm border border-border-subtle hover:border-ink bg-paper-cream hover:bg-paper-white text-ink transition-colors"
+                                className="p-1.5 rounded-card-sm border border-border-subtle hover:border-indigo bg-veil hover:bg-paper-white text-ink transition-colors"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 onClick={() => handleDeleteClass(c)}
                                 title="Xóa lớp học"
-                                className="p-1.5 rounded-card-sm border border-border-subtle hover:border-red-600 bg-paper-cream hover:bg-red-50 text-red-600 transition-colors"
+                                className="p-1.5 rounded-card-sm border border-border-subtle hover:border-red-600 bg-veil hover:bg-red-50 text-red-600 transition-colors"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1792,8 +1792,8 @@ export default function AdminDashboardPage() {
         {activeTab === "assignments" && (
           <div className="mt-8 space-y-6">
             {/* Header Card của Phân hệ Giao Bài & Deadline */}
-            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-ink relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-36 h-36 bg-accent-orange/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-36 h-36 bg-indigo/10 rounded-full blur-2xl pointer-events-none" />
 
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                 <div className="space-y-2">
@@ -1809,10 +1809,10 @@ export default function AdminDashboardPage() {
                 <div className="shrink-0 flex flex-wrap items-center gap-3">
                   <button
                     onClick={handleOpenCreateAssignmentModal}
-                    className="group inline-flex items-center gap-3 bg-accent-orange hover:bg-accent-orange-hover text-paper-white border border-ink font-sans font-semibold text-sm pl-5 pr-2 py-2.5 rounded-pill transition-all duration-150 shadow-retro whitespace-nowrap"
+                    className="group inline-flex items-center gap-3 bg-indigo hover:bg-royal text-paper-white border border-border font-sans font-semibold text-sm pl-5 pr-2 py-2.5 rounded-pill transition-all duration-150 shadow-editorial whitespace-nowrap"
                   >
                     <span>Giao bài mới</span>
-                    <span className="w-8 h-8 rounded-full bg-paper-white text-accent-orange flex items-center justify-center transition-transform duration-150 group-hover:rotate-90">
+                    <span className="w-8 h-8 rounded-full bg-paper-white text-indigo flex items-center justify-center transition-transform duration-150 group-hover:rotate-90">
                       <Plus className="w-4 h-4 stroke-[3]" />
                     </span>
                   </button>
@@ -1834,8 +1834,8 @@ export default function AdminDashboardPage() {
                     onClick={() => setAssignmentGradeFilter(item.value)}
                     className={`px-3 py-1 rounded-pill font-mono text-xs font-bold transition-colors ${
                       assignmentGradeFilter === item.value
-                        ? "bg-ink text-paper-white border border-ink"
-                        : "bg-paper-cream text-ink border border-border-subtle hover:border-ink"
+                        ? "bg-ink text-paper-white border border-border"
+                        : "bg-veil text-ink border border-border-subtle hover:border-indigo"
                     }`}
                   >
                     {item.label}
@@ -1846,12 +1846,12 @@ export default function AdminDashboardPage() {
 
             {/* Bento Grid danh sách các bài tập */}
             {assignmentsLoading ? (
-              <div className="p-12 text-center bg-paper-white rounded-card-lg border border-ink">
-                <div className="w-8 h-8 border-2 border-accent-orange border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              <div className="p-12 text-center bg-paper-white rounded-card-lg border border-border">
+                <div className="w-8 h-8 border-2 border-indigo border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                 <p className="font-mono text-xs text-ink-muted uppercase">Đang tải...</p>
               </div>
             ) : filteredAssignments.length === 0 ? (
-              <div className="p-12 text-center bg-paper-white rounded-card-lg border border-ink">
+              <div className="p-12 text-center bg-paper-white rounded-card-lg border border-border">
                 <FileText className="w-10 h-10 text-ink-muted mx-auto mb-3" />
                 <h3 className="font-display font-bold text-lg text-ink">Chưa có bài tập</h3>
                 <p className="font-sans text-xs text-ink-secondary mt-1 max-w-sm mx-auto">
@@ -1859,7 +1859,7 @@ export default function AdminDashboardPage() {
                 </p>
                 <button
                   onClick={handleOpenCreateAssignmentModal}
-                  className="mt-4 px-4 py-2 rounded-pill bg-accent-orange text-paper-white font-mono text-xs font-bold uppercase tracking-wider border border-ink hover:bg-accent-orange-hover"
+                  className="mt-4 px-4 py-2 rounded-pill bg-indigo text-paper-white font-mono text-xs font-bold uppercase tracking-wider border border-border hover:bg-royal"
                 >
                   Tạo Bài Tập Ngay
                 </button>
@@ -1875,7 +1875,7 @@ export default function AdminDashboardPage() {
                   return (
                     <div
                       key={a.id}
-                      className="p-6 rounded-card bg-paper-white border border-ink flex flex-col justify-between hover:-translate-y-1 transition-transform duration-200"
+                      className="p-6 rounded-card bg-paper-white border border-border flex flex-col justify-between hover:-translate-y-1 transition-transform duration-200"
                     >
                       <div>
                         {/* Header card: MicroLabel & Deadline countdown badge */}
@@ -1884,12 +1884,12 @@ export default function AdminDashboardPage() {
                             Khối {a.grade}
                           </MicroLabel>
                           <span
-                            className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold border border-ink whitespace-nowrap ${
+                            className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold border border-border whitespace-nowrap ${
                               countdown.isExpired
                                 ? "bg-red-50 text-red-600 border-red-400"
                                 : countdown.isUrgent
-                                ? "bg-accent-orange text-paper-white"
-                                : "bg-accent-lime text-ink"
+                                ? "bg-indigo text-paper-white"
+                                : "bg-halo/20 text-indigo"
                             }`}
                           >
                             {countdown.displayText}
@@ -1904,7 +1904,7 @@ export default function AdminDashboardPage() {
                         {/* Lớp & Số lượng câu hỏi */}
                         <div className="space-y-2 mb-5 text-xs font-sans text-ink-secondary">
                           <div className="flex items-center gap-2">
-                            <BookOpen className="w-4 h-4 text-accent-orange shrink-0" />
+                            <BookOpen className="w-4 h-4 text-indigo shrink-0" />
                             <span className="font-bold text-ink">{a.class_name}</span>
                           </div>
                           <div className="flex items-center gap-2">
@@ -1928,12 +1928,12 @@ export default function AdminDashboardPage() {
                           </div>
                           {a.question_file_url && (
                             <div className="flex items-center gap-2 pt-1">
-                              <ExternalLink className="w-3.5 h-3.5 text-accent-orange shrink-0" />
+                              <ExternalLink className="w-3.5 h-3.5 text-indigo shrink-0" />
                               <a
                                 href={a.question_file_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="font-mono text-[11px] text-accent-orange underline font-semibold truncate max-w-[220px]"
+                                className="font-mono text-[11px] text-indigo underline font-semibold truncate max-w-[220px]"
                               >
                                 Xem file đề đính kèm ↗
                               </a>
@@ -1960,7 +1960,7 @@ export default function AdminDashboardPage() {
                       <div className="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle">
                         <button
                           onClick={() => handleOpenSubmissionsModal(a)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-paper-cream hover:bg-accent-orange hover:text-paper-white border border-ink text-ink font-mono text-xs font-bold transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-veil hover:bg-royal hover:text-paper-white border border-border text-ink font-mono text-xs font-bold transition-colors"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Bảng điểm nộp ({a.submission_count})</span>
@@ -1969,7 +1969,7 @@ export default function AdminDashboardPage() {
                         <button
                           onClick={() => handleDeleteAssignment(a)}
                           title="Xóa bài tập"
-                          className="p-1.5 rounded-card-sm border border-border-subtle hover:border-red-600 bg-paper-cream hover:bg-red-50 text-red-600 transition-colors"
+                          className="p-1.5 rounded-card-sm border border-border-subtle hover:border-red-600 bg-veil hover:bg-red-50 text-red-600 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -2012,8 +2012,8 @@ export default function AdminDashboardPage() {
         {activeTab === "attendance" && (
           <div className="mt-8 space-y-6">
             {/* Header Banner */}
-            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-ink relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-36 h-36 bg-accent-lime/20 rounded-full blur-2xl pointer-events-none" />
+            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-36 h-36 bg-halo/15 rounded-full blur-2xl pointer-events-none" />
 
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                 <div className="space-y-2">
@@ -2029,10 +2029,10 @@ export default function AdminDashboardPage() {
                 <div className="shrink-0 flex flex-wrap items-center gap-3">
                   <button
                     onClick={handleOpenAttendanceModal}
-                    className="group inline-flex items-center gap-3 bg-accent-orange hover:bg-accent-orange-hover text-paper-white border border-ink font-sans font-semibold text-sm pl-5 pr-2 py-2.5 rounded-pill transition-all duration-150 shadow-retro whitespace-nowrap"
+                    className="group inline-flex items-center gap-3 bg-indigo hover:bg-royal text-paper-white border border-border font-sans font-semibold text-sm pl-5 pr-2 py-2.5 rounded-pill transition-all duration-150 shadow-editorial whitespace-nowrap"
                   >
                     <span>Mở điểm danh mới</span>
-                    <span className="w-8 h-8 rounded-full bg-paper-white text-accent-orange flex items-center justify-center transition-transform duration-150 group-hover:rotate-90">
+                    <span className="w-8 h-8 rounded-full bg-paper-white text-indigo flex items-center justify-center transition-transform duration-150 group-hover:rotate-90">
                       <Plus className="w-4 h-4 stroke-[3]" />
                     </span>
                   </button>
@@ -2041,23 +2041,23 @@ export default function AdminDashboardPage() {
 
               {/* Quick Info Bar */}
               <div className="mt-6 pt-5 border-t border-border-subtle grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="p-3 bg-paper-cream rounded-card-sm border border-border-subtle">
+                <div className="p-3 bg-veil rounded-card-sm border border-border-subtle">
                   <span className="block font-mono text-[10px] text-ink-muted uppercase">Tổng phiên</span>
                   <strong className="font-mono text-xl text-ink font-black">{attendanceSessions.length}</strong>
                 </div>
-                <div className="p-3 bg-accent-lime/10 rounded-card-sm border border-accent-lime/40">
+                <div className="p-3 bg-veil rounded-card-sm border border-halo/40">
                   <span className="block font-mono text-[10px] text-ink-muted uppercase">Đang mở (Active)</span>
                   <strong className="font-mono text-xl text-ink font-black">
                     {attendanceSessions.filter((s) => s.status === "active").length}
                   </strong>
                 </div>
-                <div className="p-3 bg-paper-cream rounded-card-sm border border-border-subtle">
+                <div className="p-3 bg-veil rounded-card-sm border border-border-subtle">
                   <span className="block font-mono text-[10px] text-ink-muted uppercase">Lượt có mặt</span>
                   <strong className="font-mono text-xl text-ink font-black">
                     {attendanceSessions.reduce((acc, s) => acc + (s.records_count?.present || 0), 0)}
                   </strong>
                 </div>
-                <div className="p-3 bg-paper-cream rounded-card-sm border border-border-subtle">
+                <div className="p-3 bg-veil rounded-card-sm border border-border-subtle">
                   <span className="block font-mono text-[10px] text-ink-muted uppercase">Quy chuẩn GPS</span>
                   <strong className="font-mono text-xs text-ink font-bold">200m / 30 phút</strong>
                 </div>
@@ -2065,9 +2065,9 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Bộ lọc theo lớp */}
-            <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-card bg-paper-white border border-ink">
+            <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-card bg-paper-white border border-border">
               <div className="flex items-center gap-2">
-                <Radio className="w-4 h-4 text-accent-orange" />
+                <Radio className="w-4 h-4 text-indigo" />
                 <span className="font-mono text-xs font-bold text-ink uppercase tracking-wider">
                   Lọc theo lớp học:
                 </span>
@@ -2080,8 +2080,8 @@ export default function AdminDashboardPage() {
                   }}
                   className={`px-3 py-1 rounded-pill font-mono text-xs font-bold transition-colors ${
                     attendanceClassFilter === "all"
-                      ? "bg-ink text-paper-white border border-ink"
-                      : "bg-paper-cream text-ink border border-border-subtle hover:border-ink"
+                      ? "bg-ink text-paper-white border border-border"
+                      : "bg-veil text-ink border border-border-subtle hover:border-indigo"
                   }`}
                 >
                   Tất cả các lớp
@@ -2095,8 +2095,8 @@ export default function AdminDashboardPage() {
                     }}
                     className={`px-3 py-1 rounded-pill font-mono text-xs font-bold transition-colors ${
                       attendanceClassFilter === cls.id
-                        ? "bg-ink text-paper-white border border-ink"
-                        : "bg-paper-cream text-ink border border-border-subtle hover:border-ink"
+                        ? "bg-ink text-paper-white border border-border"
+                        : "bg-veil text-ink border border-border-subtle hover:border-indigo"
                     }`}
                   >
                     {cls.name}
@@ -2107,12 +2107,12 @@ export default function AdminDashboardPage() {
 
             {/* Danh sách phiên điểm danh */}
             {attendanceLoading ? (
-              <div className="p-12 text-center bg-paper-white rounded-card-lg border border-ink">
-                <div className="w-8 h-8 border-2 border-accent-orange border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              <div className="p-12 text-center bg-paper-white rounded-card-lg border border-border">
+                <div className="w-8 h-8 border-2 border-indigo border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                 <p className="font-mono text-xs text-ink-muted uppercase">Đang tải danh sách phiên...</p>
               </div>
             ) : attendanceSessions.length === 0 ? (
-              <div className="p-12 text-center bg-paper-white rounded-card-lg border border-ink">
+              <div className="p-12 text-center bg-paper-white rounded-card-lg border border-border">
                 <Compass className="w-10 h-10 text-ink-muted mx-auto mb-3" />
                 <h3 className="font-display font-bold text-lg text-ink">Chưa có phiên điểm danh nào</h3>
                 <p className="font-sans text-xs text-ink-secondary mt-1 max-w-sm mx-auto">
@@ -2132,7 +2132,7 @@ export default function AdminDashboardPage() {
                     <div
                       key={session.id}
                       className={`p-6 rounded-card bg-paper-white border flex flex-col justify-between transition-transform duration-200 hover:-translate-y-1 ${
-                        isActive ? "border-ink shadow-retro ring-2 ring-accent-lime/60" : "border-ink"
+                        isActive ? "border-border shadow-editorial ring-2 ring-halo/40" : "border-border"
                       }`}
                     >
                       <div>
@@ -2142,12 +2142,12 @@ export default function AdminDashboardPage() {
                             {session.class_name || "Lớp học"}
                           </MicroLabel>
                           {isActive ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill bg-accent-lime text-ink border border-ink font-mono text-[11px] font-bold">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill bg-halo/20 text-indigo border border-border font-mono text-[11px] font-bold">
                               <span className="w-2 h-2 rounded-full bg-green-600 animate-ping shrink-0" />
                               ĐANG MỞ ({remaining?.display})
                             </span>
                           ) : (
-                            <span className="px-2.5 py-0.5 rounded-pill bg-paper-cream text-ink-muted border border-border-subtle font-mono text-[10px] font-bold uppercase">
+                            <span className="px-2.5 py-0.5 rounded-pill bg-veil text-ink-muted border border-border-subtle font-mono text-[10px] font-bold uppercase">
                               Đã kết thúc
                             </span>
                           )}
@@ -2184,7 +2184,7 @@ export default function AdminDashboardPage() {
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <Navigation className="w-4 h-4 text-accent-orange shrink-0" />
+                            <Navigation className="w-4 h-4 text-indigo shrink-0" />
                             <span>
                               Bán kính: <strong className="text-ink">{session.radius_m}m</strong> · GPS động
                             </span>
@@ -2192,12 +2192,12 @@ export default function AdminDashboardPage() {
                         </div>
 
                         {/* Mã PIN khẩn cấp (Gợi ý 6) */}
-                        <div className="mb-4 p-2.5 rounded-card-sm bg-accent-orange/10 border border-accent-orange/40 flex items-center justify-between">
+                        <div className="mb-4 p-2.5 rounded-card-sm bg-indigo/10 border border-indigo/40 flex items-center justify-between">
                           <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-ink">
-                            <KeyRound className="w-3.5 h-3.5 text-accent-orange" />
+                            <KeyRound className="w-3.5 h-3.5 text-indigo" />
                             <span>MÃ PIN 4 SỐ:</span>
                           </div>
-                          <span className="font-mono text-sm font-black tracking-widest text-ink bg-paper-white px-2.5 py-0.5 rounded border border-ink shadow-xs">
+                          <span className="font-mono text-sm font-black tracking-widest text-ink bg-paper-white px-2.5 py-0.5 rounded border border-border shadow-xs">
                             {session.pin_code || generateSessionPin(session.id)}
                           </span>
                         </div>
@@ -2222,7 +2222,7 @@ export default function AdminDashboardPage() {
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => handleViewAttendanceReport(session.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-pill bg-paper-cream hover:bg-accent-orange hover:text-paper-white border border-ink text-ink font-mono text-xs font-bold transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-pill bg-veil hover:bg-royal hover:text-paper-white border border-border text-ink font-mono text-xs font-bold transition-colors"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>Báo cáo ({presentCount}/{totalEnrolled})</span>
@@ -2232,7 +2232,7 @@ export default function AdminDashboardPage() {
                             <button
                               onClick={() => handleOpenClassroomQr(session)}
                               title="Chiếu mã QR động cho học sinh quét tại lớp"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-pill bg-accent-lime hover:bg-green-400 text-ink border border-ink font-mono text-xs font-bold transition-colors shadow-xs"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-pill bg-indigo text-white hover:bg-royal border border-indigo font-mono text-xs font-bold transition-colors shadow-xs"
                             >
                               <QrCode className="w-3.5 h-3.5" />
                               <span>Chiếu QR</span>
@@ -2275,8 +2275,8 @@ export default function AdminDashboardPage() {
         {activeTab === "users" && (
           <div className="mt-8 space-y-6">
             {/* Dashboard Banner */}
-            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-ink relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-accent-orange/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-indigo/10 rounded-full blur-2xl pointer-events-none" />
 
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                 <div className="space-y-2">
@@ -2292,10 +2292,10 @@ export default function AdminDashboardPage() {
                 <div className="shrink-0 flex flex-wrap items-center gap-3">
                   <button
                     onClick={handleOpenUserModal}
-                    className="group inline-flex items-center gap-3 bg-accent-orange hover:bg-accent-orange-hover text-paper-white border border-ink font-sans font-semibold text-sm pl-5 pr-2 py-2.5 rounded-pill transition-all duration-150 shadow-retro whitespace-nowrap"
+                    className="group inline-flex items-center gap-3 bg-indigo hover:bg-royal text-paper-white border border-border font-sans font-semibold text-sm pl-5 pr-2 py-2.5 rounded-pill transition-all duration-150 shadow-editorial whitespace-nowrap"
                   >
                     <span>Cấp tài khoản</span>
-                    <span className="w-8 h-8 rounded-full bg-paper-white text-accent-orange flex items-center justify-center transition-transform duration-150 group-hover:rotate-90">
+                    <span className="w-8 h-8 rounded-full bg-paper-white text-indigo flex items-center justify-center transition-transform duration-150 group-hover:rotate-90">
                       <UserPlus className="w-4 h-4" />
                     </span>
                   </button>
@@ -2303,7 +2303,7 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="p-6 rounded-card bg-paper-white border border-ink">
+            <div className="p-6 rounded-card bg-paper-white border border-border">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
                   <h3 className="font-display font-extrabold text-xl text-ink">
@@ -2321,7 +2321,7 @@ export default function AdminDashboardPage() {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="Tìm tên, username, SĐT..."
-                    className="w-full pl-9 pr-3 py-2 text-xs font-mono rounded-card-sm border border-border-subtle bg-paper-cream focus:bg-paper-white focus:border-ink focus:outline-none transition-colors"
+                    className="w-full pl-9 pr-3 py-2 text-xs font-mono rounded-card-sm border border-border-subtle bg-veil focus:bg-paper-white focus:border-indigo focus:outline-none transition-colors"
                   />
                 </div>
               </div>
@@ -2329,7 +2329,7 @@ export default function AdminDashboardPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b-2 border-ink text-[11px] font-mono font-bold uppercase tracking-wider text-ink-muted bg-paper-cream/50">
+                    <tr className="border-b border-border text-[11px] font-mono font-bold uppercase tracking-wider text-ink-muted bg-veil/50">
                       <th className="py-3 px-4">Họ và Tên</th>
                       <th className="py-3 px-4">Tên Đăng Nhập</th>
                       <th className="py-3 px-4">Vai Trò</th>
@@ -2351,16 +2351,16 @@ export default function AdminDashboardPage() {
                         const taBlocked = profile?.role === "ta" && u.role !== "student";
                         const canDelete = !isSelf && !taBlocked;
                         return (
-                        <tr key={u.id} className="hover:bg-paper-cream/60 transition-colors">
+                        <tr key={u.id} className="hover:bg-veil/60 transition-colors">
                           <td className="py-3.5 px-4 font-bold text-ink">
                             <div className="flex items-center gap-2">
-                              <span className="w-7 h-7 rounded-full bg-paper-cream border border-ink flex items-center justify-center font-mono font-bold text-[11px] text-accent-orange shrink-0">
+                              <span className="w-7 h-7 rounded-full bg-veil border border-border flex items-center justify-center font-mono font-bold text-[11px] text-indigo shrink-0">
                                 {u.full_name?.charAt(0) || "U"}
                               </span>
                               <span>{u.full_name}</span>
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 font-mono font-bold text-accent-orange">
+                          <td className="py-3.5 px-4 font-mono font-bold text-indigo">
                             @{u.username}
                           </td>
                           <td className="py-3.5 px-4">
@@ -2413,12 +2413,12 @@ export default function AdminDashboardPage() {
 
         {activeTab === "leads" && (
           <div className="mt-8 space-y-6">
-            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-ink relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-accent-lime/30 rounded-full blur-2xl pointer-events-none" />
+            <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-halo/20 rounded-full blur-2xl pointer-events-none" />
               <div className="relative z-10 space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <MicroLabel dotColor="lime">Tuyển sinh & Tư vấn</MicroLabel>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-accent-lime text-ink border border-ink">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-halo/20 text-indigo border border-border">
                     Tự động dọn sạch sau 7 ngày
                   </span>
                 </div>
@@ -2457,8 +2457,8 @@ export default function AdminDashboardPage() {
                     onClick={() => setLeadStatusFilter(item.value)}
                     className={`px-3 py-1.5 rounded-pill border text-xs font-mono font-bold whitespace-nowrap transition-colors ${
                       leadStatusFilter === item.value
-                        ? "bg-accent-orange text-paper-white border-ink shadow-sm"
-                        : "bg-paper-cream text-ink border-ink hover:bg-paper-white"
+                        ? "bg-indigo text-paper-white border-border shadow-sm"
+                        : "bg-veil text-ink border-border hover:bg-paper-white"
                     }`}
                   >
                     {item.label}
@@ -2467,20 +2467,20 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={fetchLeads}
-                  className="ml-auto px-3.5 py-1.5 rounded-pill border border-ink bg-paper-cream text-xs font-mono font-bold text-ink whitespace-nowrap hover:bg-accent-lime transition-colors"
+                  className="ml-auto px-3.5 py-1.5 rounded-pill border border-border bg-veil text-xs font-mono font-bold text-ink whitespace-nowrap hover:bg-veil transition-colors"
                 >
                   ↻ Tải lại
                 </button>
               </div>
             </div>
 
-            <div className="p-4 sm:p-6 rounded-card bg-paper-white border border-ink overflow-x-auto shadow-sm">
+            <div className="p-4 sm:p-6 rounded-card bg-paper-white border border-border overflow-x-auto shadow-sm">
               {leadsLoading ? (
                 <p className="font-mono text-xs text-ink-muted py-8 text-center">Đang tải danh sách đăng ký...</p>
               ) : (
                 <table className="w-full min-w-[760px] text-left">
                   <thead>
-                    <tr className="border-b-2 border-ink text-[11px] font-mono font-bold text-ink-muted bg-paper-cream/60">
+                    <tr className="border-b border-border text-[11px] font-mono font-bold text-ink-muted bg-veil/60">
                       <th className="py-3 px-3 whitespace-nowrap">Thời gian gửi</th>
                       <th className="py-3 px-3 whitespace-nowrap">Học sinh</th>
                       <th className="py-3 px-3 whitespace-nowrap">Số điện thoại (Zalo)</th>
@@ -2500,7 +2500,7 @@ export default function AdminDashboardPage() {
                       .map((lead) => (
                         <tr
                           key={lead.id}
-                          className="border-b border-border-subtle align-middle hover:bg-paper-cream/40 transition-colors"
+                          className="border-b border-border-subtle align-middle hover:bg-veil/40 transition-colors"
                         >
                           <td className="py-3 px-3 font-mono text-[11px] text-ink-muted whitespace-nowrap">
                             {new Date(lead.created_at).toLocaleString("vi-VN", {
@@ -2519,15 +2519,15 @@ export default function AdminDashboardPage() {
                               href={`https://zalo.me/${lead.phone.replace(/\D/g, "")}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-mono text-sm font-bold text-accent-orange hover:underline whitespace-nowrap"
+                              className="inline-flex items-center gap-1 font-mono text-sm font-bold text-indigo hover:underline whitespace-nowrap"
                               title="Bấm để mở Zalo nhắn tin / gọi tư vấn ngay"
                             >
                               <span>{lead.phone}</span>
-                              <span className="text-[10px] px-1 py-0.5 rounded bg-accent-orange/10 font-sans font-semibold">Zalo ↗</span>
+                              <span className="text-[10px] px-1 py-0.5 rounded bg-indigo/10 font-sans font-semibold">Zalo ↗</span>
                             </a>
                           </td>
                           <td className="py-3 px-3 font-mono text-xs font-bold whitespace-nowrap text-center">
-                            <span className="px-2 py-0.5 rounded bg-paper-cream border border-border-subtle">
+                            <span className="px-2 py-0.5 rounded bg-veil border border-border-subtle">
                               Lớp {lead.grade}
                             </span>
                           </td>
@@ -2540,7 +2540,7 @@ export default function AdminDashboardPage() {
                                 type="button"
                                 disabled={leadUpdatingId === lead.id}
                                 onClick={() => handleUpdateLead(lead.id, { status: "new" })}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-accent-lime text-ink border border-ink font-mono text-[11px] font-bold shadow-sm hover:opacity-85 transition-all cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-indigo text-white border border-indigo font-mono text-[11px] font-bold shadow-sm hover:opacity-85 transition-all cursor-pointer"
                                 title="Bấm để hoàn tác về trạng thái Chưa liên hệ (Mới)"
                               >
                                 <CheckCircle className="w-3.5 h-3.5 text-green-800" />
@@ -2551,7 +2551,7 @@ export default function AdminDashboardPage() {
                                 type="button"
                                 disabled={leadUpdatingId === lead.id}
                                 onClick={() => handleUpdateLead(lead.id, { status: "contacted" })}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-paper-cream hover:bg-accent-lime hover:border-ink text-ink border border-border-subtle font-mono text-[11px] font-bold transition-all group cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-veil hover:bg-veil hover:border-indigo text-ink border border-border-subtle font-mono text-[11px] font-bold transition-all group cursor-pointer"
                                 title="Bấm 1-click để tick xanh đã liên hệ học sinh"
                               >
                                 <CheckCircle className="w-3.5 h-3.5 text-ink-muted group-hover:text-green-800 transition-colors" />
@@ -2570,12 +2570,12 @@ export default function AdminDashboardPage() {
                               }
                               className={`px-2 py-1.5 rounded-card-sm border text-xs font-mono font-bold transition-colors ${
                                 lead.status === "contacted"
-                                  ? "bg-accent-lime/30 border-green-700 text-ink"
+                                  ? "bg-halo/20 border-green-700 text-ink"
                                   : lead.status === "enrolled"
                                   ? "bg-blue-50 border-blue-600 text-blue-900"
                                   : lead.status === "closed"
                                   ? "bg-gray-100 border-gray-400 text-ink-muted"
-                                  : "bg-paper-cream border-ink text-ink"
+                                  : "bg-veil border-border text-ink"
                               }`}
                             >
                               {(Object.keys(LEAD_STATUS_LABEL) as LeadStatus[]).map(
@@ -2604,7 +2604,7 @@ export default function AdminDashboardPage() {
                                   handleUpdateLead(lead.id, { staff_note: next });
                                 }
                               }}
-                              className="w-full min-w-[150px] px-2.5 py-1.5 rounded-card-sm border border-border-subtle bg-paper-cream focus:bg-paper-white focus:border-ink text-xs font-sans text-ink transition-colors"
+                              className="w-full min-w-[150px] px-2.5 py-1.5 rounded-card-sm border border-border-subtle bg-veil focus:bg-paper-white focus:border-indigo text-xs font-sans text-ink transition-colors"
                             />
                           </td>
                         </tr>
@@ -2639,11 +2639,11 @@ export default function AdminDashboardPage() {
           onClick={() => setShowClassModal(false)}
         >
           <div
-            className="w-full max-w-lg bg-paper-white border-2 border-ink rounded-card-lg shadow-retro flex flex-col max-h-[90vh] overflow-hidden"
+            className="w-full max-w-lg bg-paper-white border border-border rounded-card-lg shadow-editorial flex flex-col max-h-[90vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="shrink-0 flex items-center justify-between p-5 sm:p-6 border-b border-border-subtle bg-paper-cream/80">
+            <div className="shrink-0 flex items-center justify-between p-5 sm:p-6 border-b border-border-subtle bg-veil/80">
               <div>
                 <MicroLabel dotColor="orange">
                   {editingClass ? "Sửa lớp" : "Tạo lớp"}
@@ -2655,7 +2655,7 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setShowClassModal(false)}
-                className="w-9 h-9 rounded-full border border-ink bg-paper-white hover:bg-accent-orange hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
+                className="w-9 h-9 rounded-full border border-border bg-paper-white hover:bg-royal hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
               >
                 ✕
               </button>
@@ -2667,12 +2667,12 @@ export default function AdminDashboardPage() {
                 <div
                   className={`p-3.5 rounded-card-sm border flex items-center gap-2 text-xs font-mono ${
                     classMsg.type === "success"
-                      ? "bg-accent-lime/20 border-accent-lime text-ink"
+                      ? "bg-halo/15 border-halo/40 text-ink"
                       : "bg-red-50 border-red-500 text-red-700"
                   }`}
                 >
                   {classMsg.type === "success" ? (
-                    <CheckCircle className="w-4 h-4 shrink-0 text-accent-orange" />
+                    <CheckCircle className="w-4 h-4 shrink-0 text-indigo" />
                   ) : (
                     <AlertCircle className="w-4 h-4 shrink-0" />
                   )}
@@ -2691,7 +2691,7 @@ export default function AdminDashboardPage() {
                     value={classForm.name}
                     onChange={(e) => setClassForm({ ...classForm, name: e.target.value })}
                     placeholder="vd: Toán 12 - Luyện Đề THPT Quốc Gia"
-                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-sans text-sm font-semibold text-ink focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-sans text-sm font-semibold text-ink focus:outline-none"
                   />
                 </div>
 
@@ -2703,7 +2703,7 @@ export default function AdminDashboardPage() {
                     <select
                       value={classForm.grade}
                       onChange={(e) => setClassForm({ ...classForm, grade: Number(e.target.value) })}
-                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-mono text-xs font-bold text-ink focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-mono text-xs font-bold text-ink focus:outline-none"
                     >
                       <option value={10}>Khối 10</option>
                       <option value={11}>Khối 11</option>
@@ -2718,7 +2718,7 @@ export default function AdminDashboardPage() {
                     <select
                       value={classForm.level}
                       onChange={(e) => setClassForm({ ...classForm, level: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-mono text-xs font-bold text-ink focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-mono text-xs font-bold text-ink focus:outline-none"
                     >
                       <option value="dễ">Dễ (Căn bản)</option>
                       <option value="vừa">Vừa (Tiêu chuẩn)</option>
@@ -2737,7 +2737,7 @@ export default function AdminDashboardPage() {
                       value={classForm.schedule_day}
                       onChange={(e) => setClassForm({ ...classForm, schedule_day: e.target.value })}
                       placeholder="vd: Thứ 3, Thứ 7"
-                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-sans text-xs text-ink focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-sans text-xs text-ink focus:outline-none"
                     />
                   </div>
 
@@ -2750,7 +2750,7 @@ export default function AdminDashboardPage() {
                       value={classForm.schedule_time}
                       onChange={(e) => setClassForm({ ...classForm, schedule_time: e.target.value })}
                       placeholder="vd: 19:00 - 21:00"
-                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-mono text-xs text-ink focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-mono text-xs text-ink focus:outline-none"
                     />
                   </div>
                 </div>
@@ -2762,7 +2762,7 @@ export default function AdminDashboardPage() {
                   <select
                     value={classForm.ta_id}
                     onChange={(e) => setClassForm({ ...classForm, ta_id: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-sans text-xs font-bold text-ink focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-sans text-xs font-bold text-ink focus:outline-none"
                   >
                     <option value="">-- Chưa phân công trợ giảng --</option>
                     {availableTas.map((ta) => (
@@ -2777,14 +2777,14 @@ export default function AdminDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setShowClassModal(false)}
-                    className="px-4 py-2.5 rounded-card-sm border border-border-subtle bg-paper-cream font-mono text-xs font-bold uppercase tracking-wider text-ink hover:bg-paper-white transition-colors"
+                    className="px-4 py-2.5 rounded-card-sm border border-border-subtle bg-veil font-mono text-xs font-bold uppercase tracking-wider text-ink hover:bg-paper-white transition-colors"
                   >
                     Hủy bỏ
                   </button>
                   <button
                     type="submit"
                     disabled={classSubmitting}
-                    className="px-6 py-2.5 rounded-card-sm border border-ink bg-accent-orange text-paper-white font-mono text-xs font-bold uppercase tracking-wider hover:bg-accent-orange-hover transition-colors disabled:opacity-50"
+                    className="px-6 py-2.5 rounded-card-sm border border-border bg-indigo text-paper-white font-mono text-xs font-bold uppercase tracking-wider hover:bg-royal transition-colors disabled:opacity-50"
                   >
                     {classSubmitting ? "Đang lưu..." : editingClass ? "Cập Nhật Lớp" : "Tạo Lớp Ngay"}
                   </button>
@@ -2804,11 +2804,11 @@ export default function AdminDashboardPage() {
           onClick={() => setShowEnrollModal(false)}
         >
           <div
-            className="w-full max-w-4xl bg-paper-white border-2 border-ink rounded-card-lg shadow-retro flex flex-col max-h-[92vh] overflow-hidden"
+            className="w-full max-w-4xl bg-paper-white border border-border rounded-card-lg shadow-editorial flex flex-col max-h-[92vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Modal */}
-            <div className="shrink-0 flex items-center justify-between p-5 border-b border-border-subtle bg-paper-cream/80">
+            <div className="shrink-0 flex items-center justify-between p-5 border-b border-border-subtle bg-veil/80">
               <div>
                 <div className="flex items-center gap-2">
                   <MicroLabel dotColor="orange">Xếp lớp</MicroLabel>
@@ -2816,7 +2816,7 @@ export default function AdminDashboardPage() {
                 <h3 className="font-display font-extrabold text-xl text-ink mt-0.5">
                   {currentClassForEnroll.name}
                 </h3>
-                <span className="font-mono text-xs text-accent-orange font-bold block mt-0.5 whitespace-nowrap">
+                <span className="font-mono text-xs text-indigo font-bold block mt-0.5 whitespace-nowrap">
                   Sĩ số: {enrolledStudents.length} học sinh
                 </span>
               </div>
@@ -2824,7 +2824,7 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setShowEnrollModal(false)}
-                className="w-9 h-9 rounded-full border border-ink bg-paper-white hover:bg-accent-orange hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
+                className="w-9 h-9 rounded-full border border-border bg-paper-white hover:bg-royal hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
               >
                 ✕
               </button>
@@ -2835,12 +2835,12 @@ export default function AdminDashboardPage() {
               <div
                 className={`p-3 mx-5 mt-4 rounded-card-sm border flex items-center gap-2 text-xs font-mono ${
                   enrollMsg.type === "success"
-                    ? "bg-accent-lime/20 border-accent-lime text-ink"
+                    ? "bg-halo/15 border-halo/40 text-ink"
                     : "bg-red-50 border-red-500 text-red-700"
                 }`}
               >
                 {enrollMsg.type === "success" ? (
-                  <CheckCircle className="w-4 h-4 shrink-0 text-accent-orange" />
+                  <CheckCircle className="w-4 h-4 shrink-0 text-indigo" />
                 ) : (
                   <AlertCircle className="w-4 h-4 shrink-0" />
                 )}
@@ -2851,11 +2851,11 @@ export default function AdminDashboardPage() {
             {/* Body 2 Cột: Đã ghi danh & Chưa ghi danh */}
             <div className="overflow-y-auto p-5 grid grid-cols-1 md:grid-cols-2 gap-5 pb-8">
               {/* CỘT 1: Học sinh ĐÃ GHI DANH */}
-              <div className="p-4 rounded-card bg-paper-cream border border-ink flex flex-col justify-between">
+              <div className="p-4 rounded-card bg-veil border border-border flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between pb-3 border-b border-border-subtle mb-3">
                     <span className="font-display font-extrabold text-base text-ink flex items-center gap-2">
-                      <UserCheck className="w-4 h-4 text-accent-orange" />
+                      <UserCheck className="w-4 h-4 text-indigo" />
                       <span>Đang Theo Học ({enrolledStudents.length} em)</span>
                     </span>
                   </div>
@@ -2873,13 +2873,13 @@ export default function AdminDashboardPage() {
                       {enrolledStudents.map((st) => (
                         <div
                           key={st.student_id}
-                          className="p-2.5 rounded-card-sm bg-paper-white border border-border-subtle flex items-center justify-between hover:border-ink transition-colors"
+                          className="p-2.5 rounded-card-sm bg-paper-white border border-border-subtle flex items-center justify-between hover:border-indigo transition-colors"
                         >
                           <div>
                             <span className="font-sans font-bold text-xs text-ink block">
                               {st.full_name}
                             </span>
-                            <span className="font-mono text-[10px] text-accent-orange font-semibold">
+                            <span className="font-mono text-[10px] text-indigo font-semibold">
                               @{st.username}
                             </span>
                             {st.phone && (
@@ -2906,11 +2906,11 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* CỘT 2: Thêm học sinh MỚI vào lớp */}
-              <div className="p-4 rounded-card bg-paper-white border border-ink flex flex-col justify-between">
+              <div className="p-4 rounded-card bg-paper-white border border-border flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between pb-3 border-b border-border-subtle mb-3">
                     <span className="font-display font-extrabold text-base text-ink flex items-center gap-2">
-                      <UserPlus className="w-4 h-4 text-accent-lime" />
+                      <UserPlus className="w-4 h-4 text-halo" />
                       <span>Học Sinh Khả Dụng ({filteredAvailableStudents.length} em)</span>
                     </span>
                   </div>
@@ -2923,7 +2923,7 @@ export default function AdminDashboardPage() {
                       value={studentSearchTerm}
                       onChange={(e) => setStudentSearchTerm(e.target.value)}
                       placeholder="Tìm theo tên hoặc @username..."
-                      className="w-full pl-8 pr-3 py-1.5 text-xs font-mono rounded-card-sm border border-border-subtle bg-paper-cream focus:bg-paper-white focus:outline-none"
+                      className="w-full pl-8 pr-3 py-1.5 text-xs font-mono rounded-card-sm border border-border-subtle bg-veil focus:bg-paper-white focus:outline-none"
                     />
                   </div>
 
@@ -2942,8 +2942,8 @@ export default function AdminDashboardPage() {
                             key={st.id}
                             className={`p-2 rounded-card-sm border flex items-center justify-between cursor-pointer transition-colors ${
                               isSelected
-                                ? "bg-accent-lime/20 border-ink"
-                                : "bg-paper-cream/60 border-border-subtle hover:border-ink"
+                                ? "bg-halo/15 border-border"
+                                : "bg-veil/60 border-border-subtle hover:border-indigo"
                             }`}
                           >
                             <div className="flex items-center gap-2">
@@ -2957,7 +2957,7 @@ export default function AdminDashboardPage() {
                                     setSelectedStudentIds(selectedStudentIds.filter((id) => id !== st.id));
                                   }
                                 }}
-                                className="w-3.5 h-3.5 rounded border-ink text-accent-orange focus:ring-0"
+                                className="w-3.5 h-3.5 rounded border-border text-indigo focus:ring-0"
                               />
                               <div>
                                 <span className="font-sans font-bold text-xs text-ink block">
@@ -2983,7 +2983,7 @@ export default function AdminDashboardPage() {
                     type="button"
                     disabled={selectedStudentIds.length === 0 || enrollActionLoading}
                     onClick={handleEnrollSelectedStudents}
-                    className="px-4 py-2 rounded-pill bg-accent-orange hover:bg-accent-orange-hover text-paper-white font-mono text-xs font-bold uppercase tracking-wider border border-ink transition-colors disabled:opacity-50"
+                    className="px-4 py-2 rounded-pill bg-indigo hover:bg-royal text-paper-white font-mono text-xs font-bold uppercase tracking-wider border border-border transition-colors disabled:opacity-50"
                   >
                     {enrollActionLoading ? "Đang gán..." : `Gán Vào Lớp (${selectedStudentIds.length}) →`}
                   </button>
@@ -3003,10 +3003,10 @@ export default function AdminDashboardPage() {
           onClick={() => setShowCreateModal(false)}
         >
           <div
-            className="w-full max-w-lg bg-paper-white border-2 border-ink rounded-card-lg shadow-retro flex flex-col max-h-[90vh] overflow-hidden"
+            className="w-full max-w-lg bg-paper-white border border-border rounded-card-lg shadow-editorial flex flex-col max-h-[90vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="shrink-0 flex items-center justify-between p-5 sm:p-6 border-b border-border-subtle bg-paper-cream/80">
+            <div className="shrink-0 flex items-center justify-between p-5 sm:p-6 border-b border-border-subtle bg-veil/80">
               <div>
                 <MicroLabel dotColor="orange">Tài khoản</MicroLabel>
                 <h3 className="font-display font-extrabold text-xl text-ink mt-1">
@@ -3016,7 +3016,7 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="w-9 h-9 rounded-full border border-ink bg-paper-white hover:bg-accent-orange hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
+                className="w-9 h-9 rounded-full border border-border bg-paper-white hover:bg-royal hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
               >
                 ✕
               </button>
@@ -3027,12 +3027,12 @@ export default function AdminDashboardPage() {
                 <div
                   className={`p-3.5 rounded-card-sm border flex items-center gap-2 text-xs font-mono ${
                     createMsg.type === "success"
-                      ? "bg-accent-lime/20 border-accent-lime text-ink"
+                      ? "bg-halo/15 border-halo/40 text-ink"
                       : "bg-red-50 border-red-500 text-red-700"
                   }`}
                 >
                   {createMsg.type === "success" ? (
-                    <CheckCircle className="w-4 h-4 shrink-0 text-accent-orange" />
+                    <CheckCircle className="w-4 h-4 shrink-0 text-indigo" />
                   ) : (
                     <AlertCircle className="w-4 h-4 shrink-0" />
                   )}
@@ -3041,7 +3041,7 @@ export default function AdminDashboardPage() {
               )}
 
               {createdResult && (
-                <div className="p-4 rounded-card bg-paper-cream border-2 border-ink space-y-3">
+                <div className="p-4 rounded-card bg-veil border border-border space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                       THÔNG TIN ĐÃ CẤP THÀNH CÔNG
@@ -3055,7 +3055,7 @@ export default function AdminDashboardPage() {
                     </div>
                     <div className="flex justify-between py-1 border-b border-border-subtle">
                       <span className="text-ink-muted">Tên đăng nhập:</span>
-                      <strong className="text-accent-orange font-bold text-sm">
+                      <strong className="text-indigo font-bold text-sm">
                         {createdResult.username}
                       </strong>
                     </div>
@@ -3068,7 +3068,7 @@ export default function AdminDashboardPage() {
                     {createdResult.className && (
                       <div className="flex justify-between py-1 border-b border-border-subtle">
                         <span className="text-ink-muted">Lớp học ghi danh:</span>
-                        <strong className="text-accent-orange font-bold">
+                        <strong className="text-indigo font-bold">
                           {createdResult.className}
                         </strong>
                       </div>
@@ -3078,7 +3078,7 @@ export default function AdminDashboardPage() {
                   <button
                     type="button"
                     onClick={handleCopyAccountInfo}
-                    className="w-full mt-2 py-2 px-3 rounded-pill bg-accent-orange hover:bg-accent-orange-hover text-paper-white font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors border border-ink"
+                    className="w-full mt-2 py-2 px-3 rounded-pill bg-indigo hover:bg-royal text-paper-white font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors border border-border"
                   >
                     {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                     <span>{copied ? "Đã sao chép vào bộ nhớ đệm!" : "Sao chép gửi Zalo cho học sinh"}</span>
@@ -3097,7 +3097,7 @@ export default function AdminDashboardPage() {
                     value={formFullName}
                     onChange={handleFullNameChange}
                     placeholder="vd: Nguyễn Đình Huy"
-                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-sans text-sm font-semibold text-ink focus:outline-none transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-sans text-sm font-semibold text-ink focus:outline-none transition-colors"
                   />
                 </div>
 
@@ -3111,7 +3111,7 @@ export default function AdminDashboardPage() {
                     value={formUsername}
                     onChange={(e) => setFormUsername(e.target.value)}
                     placeholder="huy.nguyendinh"
-                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream font-mono text-xs font-bold text-accent-orange focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-xs font-bold text-indigo focus:outline-none"
                   />
                 </div>
 
@@ -3123,7 +3123,7 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={handleRerollPassword}
-                      className="inline-flex items-center gap-1 font-mono text-[11px] text-accent-orange font-bold hover:underline"
+                      className="inline-flex items-center gap-1 font-mono text-[11px] text-indigo font-bold hover:underline"
                     >
                       <Dice5 className="w-3.5 h-3.5" />
                       <span>Sinh mật khẩu khác</span>
@@ -3134,7 +3134,7 @@ export default function AdminDashboardPage() {
                     required
                     value={formPassword}
                     onChange={(e) => setFormPassword(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream font-mono text-xs font-bold text-ink focus:outline-none tracking-widest"
+                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-xs font-bold text-ink focus:outline-none tracking-widest"
                   />
                 </div>
 
@@ -3147,7 +3147,7 @@ export default function AdminDashboardPage() {
                     value={formPhone}
                     onChange={(e) => setFormPhone(e.target.value)}
                     placeholder="0912 345 678"
-                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-mono text-xs text-ink focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-mono text-xs text-ink focus:outline-none"
                   />
                 </div>
 
@@ -3162,8 +3162,8 @@ export default function AdminDashboardPage() {
                         onClick={() => setFormRole("student")}
                         className={`py-2 px-3 rounded-card-sm border text-xs font-mono font-bold uppercase tracking-wider transition-colors ${
                           formRole === "student"
-                            ? "bg-ink text-paper-white border-ink"
-                            : "bg-paper-cream text-ink border-border-subtle"
+                            ? "bg-ink text-paper-white border-border"
+                            : "bg-veil text-ink border-border-subtle"
                         }`}
                       >
                         Học Sinh (Student)
@@ -3173,8 +3173,8 @@ export default function AdminDashboardPage() {
                         onClick={() => setFormRole("ta")}
                         className={`py-2 px-3 rounded-card-sm border text-xs font-mono font-bold uppercase tracking-wider transition-colors ${
                           formRole === "ta"
-                            ? "bg-accent-orange text-paper-white border-ink"
-                            : "bg-paper-cream text-ink border-border-subtle"
+                            ? "bg-indigo text-paper-white border-border"
+                            : "bg-veil text-ink border-border-subtle"
                         }`}
                       >
                         Trợ Giảng (TA)
@@ -3191,7 +3191,7 @@ export default function AdminDashboardPage() {
                     <select
                       value={formClassId}
                       onChange={(e) => setFormClassId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-mono text-xs font-bold text-ink focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-mono text-xs font-bold text-ink focus:outline-none"
                     >
                       <option value="">-- Chưa xếp lớp (Có thể xếp sau) --</option>
                       {classesList.map((cls) => (
@@ -3210,14 +3210,14 @@ export default function AdminDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setShowCreateModal(false)}
-                    className="px-4 py-2.5 rounded-card-sm border border-border-subtle bg-paper-cream font-mono text-xs font-bold uppercase tracking-wider text-ink hover:bg-paper-white transition-colors"
+                    className="px-4 py-2.5 rounded-card-sm border border-border-subtle bg-veil font-mono text-xs font-bold uppercase tracking-wider text-ink hover:bg-paper-white transition-colors"
                   >
                     Hủy bỏ
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-6 py-2.5 rounded-card-sm border border-ink bg-accent-orange text-paper-white font-mono text-xs font-bold uppercase tracking-wider hover:bg-accent-orange-hover transition-colors disabled:opacity-50"
+                    className="px-6 py-2.5 rounded-card-sm border border-border bg-indigo text-paper-white font-mono text-xs font-bold uppercase tracking-wider hover:bg-royal transition-colors disabled:opacity-50"
                   >
                     {submitting ? "Đang cấp tài khoản..." : "Cấp Tài Khoản Ngay"}
                   </button>
@@ -3237,11 +3237,11 @@ export default function AdminDashboardPage() {
           onClick={() => setShowAssignmentModal(false)}
         >
           <div
-            className="w-full max-w-2xl bg-paper-white border-2 border-ink rounded-card-lg shadow-retro flex flex-col max-h-[92vh] overflow-hidden"
+            className="w-full max-w-2xl bg-paper-white border border-border rounded-card-lg shadow-editorial flex flex-col max-h-[92vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Modal */}
-            <div className="shrink-0 flex items-center justify-between p-5 border-b border-border-subtle bg-paper-cream/80">
+            <div className="shrink-0 flex items-center justify-between p-5 border-b border-border-subtle bg-veil/80">
               <div>
                 <MicroLabel dotColor="orange">Giao bài</MicroLabel>
                 <h3 className="font-display font-extrabold text-xl text-ink mt-0.5">
@@ -3251,7 +3251,7 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setShowAssignmentModal(false)}
-                className="w-9 h-9 rounded-full border border-ink bg-paper-white hover:bg-accent-orange hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
+                className="w-9 h-9 rounded-full border border-border bg-paper-white hover:bg-royal hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
               >
                 ✕
               </button>
@@ -3263,12 +3263,12 @@ export default function AdminDashboardPage() {
                 <div
                   className={`p-3.5 rounded-card-sm border flex items-center gap-2 text-xs font-mono ${
                     assignmentMsg.type === "success"
-                      ? "bg-accent-lime/20 border-accent-lime text-ink"
+                      ? "bg-halo/15 border-halo/40 text-ink"
                       : "bg-red-50 border-red-500 text-red-700"
                   }`}
                 >
                   {assignmentMsg.type === "success" ? (
-                    <CheckCircle className="w-4 h-4 shrink-0 text-accent-orange" />
+                    <CheckCircle className="w-4 h-4 shrink-0 text-indigo" />
                   ) : (
                     <AlertCircle className="w-4 h-4 shrink-0" />
                   )}
@@ -3286,7 +3286,7 @@ export default function AdminDashboardPage() {
                     required
                     value={assignmentForm.class_id}
                     onChange={(e) => setAssignmentForm({ ...assignmentForm, class_id: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-mono text-xs font-bold text-ink focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-mono text-xs font-bold text-ink focus:outline-none"
                   >
                     <option value="">-- Chọn lớp học --</option>
                     {classesList.map((cls) => (
@@ -3308,7 +3308,7 @@ export default function AdminDashboardPage() {
                     value={assignmentForm.title}
                     onChange={(e) => setAssignmentForm({ ...assignmentForm, title: e.target.value })}
                     placeholder="vd: Kiểm tra chương 1 · Hàm số bậc ba"
-                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-sans text-sm font-semibold text-ink focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-sans text-sm font-semibold text-ink focus:outline-none"
                   />
                 </div>
 
@@ -3323,7 +3323,7 @@ export default function AdminDashboardPage() {
                       required
                       value={assignmentForm.deadline}
                       onChange={(e) => setAssignmentForm({ ...assignmentForm, deadline: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-mono text-xs font-bold text-ink focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-mono text-xs font-bold text-ink focus:outline-none"
                     />
                   </div>
 
@@ -3336,7 +3336,7 @@ export default function AdminDashboardPage() {
                       value={assignmentForm.question_file_url}
                       onChange={(e) => setAssignmentForm({ ...assignmentForm, question_file_url: e.target.value })}
                       placeholder="https://drive.google.com/..."
-                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-mono text-xs text-ink focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-mono text-xs text-ink focus:outline-none"
                     />
                   </div>
                 </div>
@@ -3353,8 +3353,8 @@ export default function AdminDashboardPage() {
                         onClick={() => setImportSourceTab("word_pdf")}
                         className={`flex-1 px-3 py-2.5 rounded-card-sm font-mono text-xs font-bold transition-all flex items-center justify-center gap-2 border ${
                           importSourceTab === "word_pdf"
-                            ? "bg-accent-orange text-paper-white border-ink shadow-retro"
-                            : "bg-paper-cream text-ink border-border-subtle hover:border-ink"
+                            ? "bg-indigo text-paper-white border-border shadow-editorial"
+                            : "bg-veil text-ink border-border-subtle hover:border-indigo"
                         }`}
                       >
                         <Sparkles className="w-3.5 h-3.5" />
@@ -3362,8 +3362,8 @@ export default function AdminDashboardPage() {
                         <span
                           className={`px-1.5 py-0.5 text-[9px] rounded-full font-extrabold uppercase ${
                             importSourceTab === "word_pdf"
-                              ? "bg-paper-white text-accent-orange"
-                              : "bg-accent-lime/40 text-ink"
+                              ? "bg-paper-white text-indigo"
+                              : "bg-halo/25 text-ink"
                           }`}
                         >
                           Ưu tiên
@@ -3375,8 +3375,8 @@ export default function AdminDashboardPage() {
                         onClick={() => setImportSourceTab("excel")}
                         className={`flex-1 px-3 py-2.5 rounded-card-sm font-mono text-xs font-bold transition-all flex items-center justify-center gap-2 border ${
                           importSourceTab === "excel"
-                            ? "bg-ink text-paper-white border-ink"
-                            : "bg-paper-white text-ink-muted border-border-subtle hover:border-ink hover:text-ink"
+                            ? "bg-ink text-paper-white border-border"
+                            : "bg-paper-white text-ink-muted border-border-subtle hover:border-indigo hover:text-ink"
                         }`}
                       >
                         <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -3387,9 +3387,9 @@ export default function AdminDashboardPage() {
 
                   {/* Ưu tiên 1: AI Word/PDF */}
                   {importSourceTab === "word_pdf" && (
-                    <div className="p-4 rounded-card-md bg-paper-white border-2 border-dashed border-accent-orange/70 hover:border-accent-orange space-y-3 transition-colors">
+                    <div className="p-4 rounded-card-md bg-paper-white border-2 border-dashed border-indigo/70 hover:border-indigo space-y-3 transition-colors">
                       <div className="flex items-start gap-2">
-                        <FileText className="w-5 h-5 text-accent-orange shrink-0 mt-0.5" />
+                        <FileText className="w-5 h-5 text-indigo shrink-0 mt-0.5" />
                         <div>
                           <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink block">
                             Import bằng AI từ Word / PDF
@@ -3410,10 +3410,10 @@ export default function AdminDashboardPage() {
 
                       <div
                         onClick={() => docFileInputRef.current?.click()}
-                        className="p-5 rounded-card-sm border border-border-subtle bg-paper-cream/50 hover:bg-paper-cream cursor-pointer text-center space-y-2 transition-all"
+                        className="p-5 rounded-card-sm border border-border-subtle bg-veil/50 hover:bg-veil cursor-pointer text-center space-y-2 transition-all"
                       >
                         <div className="flex items-center justify-center gap-2 text-ink font-mono text-xs font-bold">
-                          <UploadCloud className="w-5 h-5 text-accent-orange" />
+                          <UploadCloud className="w-5 h-5 text-indigo" />
                           <span>Chọn file .docx / .pdf</span>
                         </div>
                         <p className="font-sans text-[11px] text-ink-muted">
@@ -3422,15 +3422,15 @@ export default function AdminDashboardPage() {
                       </div>
 
                       {docParsing && (
-                        <div className="flex items-center gap-2 text-xs font-mono text-ink-muted animate-pulse p-2 rounded bg-paper-cream">
-                          <div className="w-4 h-4 border-2 border-accent-orange border-t-transparent rounded-full animate-spin" />
+                        <div className="flex items-center gap-2 text-xs font-mono text-ink-muted animate-pulse p-2 rounded bg-veil">
+                          <div className="w-4 h-4 border-2 border-indigo border-t-transparent rounded-full animate-spin" />
                           <span>AI đang phân tích đề và bóc tách câu hỏi...</span>
                         </div>
                       )}
 
                       {docSuccessMsg && (
-                        <div className="p-3 rounded-card-sm bg-accent-lime/20 border border-accent-lime text-ink text-xs font-mono flex items-start gap-2">
-                          <CheckCircle className="w-4 h-4 text-accent-orange shrink-0 mt-0.5" />
+                        <div className="p-3 rounded-card-sm bg-halo/15 border border-halo/40 text-ink text-xs font-mono flex items-start gap-2">
+                          <CheckCircle className="w-4 h-4 text-indigo shrink-0 mt-0.5" />
                           <span>{docSuccessMsg}</span>
                         </div>
                       )}
@@ -3458,7 +3458,7 @@ export default function AdminDashboardPage() {
 
                   {/* Ưu tiên 2: Excel thủ công */}
                   {importSourceTab === "excel" && (
-                    <div className="p-4 rounded-card-md bg-paper-cream/40 border border-border-subtle space-y-3">
+                    <div className="p-4 rounded-card-md bg-veil/40 border border-border-subtle space-y-3">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-start gap-2">
                           <FileSpreadsheet className="w-5 h-5 text-ink-muted shrink-0 mt-0.5" />
@@ -3475,9 +3475,9 @@ export default function AdminDashboardPage() {
                         <a
                           href="/api/assignments/template"
                           download="mau-bai-tap-ve-nha-thay-tai.xlsx"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-paper-white hover:bg-paper-cream text-ink border border-ink font-mono text-[11px] font-bold transition-colors shrink-0"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-paper-white hover:bg-veil text-ink border border-border font-mono text-[11px] font-bold transition-colors shrink-0"
                         >
-                          <FileSpreadsheet className="w-3.5 h-3.5 text-accent-orange" />
+                          <FileSpreadsheet className="w-3.5 h-3.5 text-indigo" />
                           <span>Tải file mẫu</span>
                         </a>
                       </div>
@@ -3492,7 +3492,7 @@ export default function AdminDashboardPage() {
 
                       <div
                         onClick={() => fileInputRef.current?.click()}
-                        className="p-4 rounded-card-sm border border-dashed border-ink/30 bg-paper-white hover:border-ink cursor-pointer text-center space-y-1.5 transition-all"
+                        className="p-4 rounded-card-sm border border-dashed border-border/30 bg-paper-white hover:border-indigo cursor-pointer text-center space-y-1.5 transition-all"
                       >
                         <div className="flex items-center justify-center gap-2 text-ink font-mono text-xs font-bold">
                           <UploadCloud className="w-4 h-4 text-ink-muted" />
@@ -3505,14 +3505,14 @@ export default function AdminDashboardPage() {
 
                       {excelParsing && (
                         <div className="flex items-center gap-2 text-xs font-mono text-ink-muted animate-pulse">
-                          <div className="w-3.5 h-3.5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
+                          <div className="w-3.5 h-3.5 border border-border border-t-transparent rounded-full animate-spin" />
                           <span>Đang đọc file Excel...</span>
                         </div>
                       )}
 
                       {excelSuccessMsg && (
-                        <div className="p-3 rounded-card-sm bg-accent-lime/20 border border-accent-lime text-ink text-xs font-mono flex items-start gap-2">
-                          <CheckCircle className="w-4 h-4 text-accent-orange shrink-0 mt-0.5" />
+                        <div className="p-3 rounded-card-sm bg-halo/15 border border-halo/40 text-ink text-xs font-mono flex items-start gap-2">
+                          <CheckCircle className="w-4 h-4 text-indigo shrink-0 mt-0.5" />
                           <span>{excelSuccessMsg}</span>
                         </div>
                       )}
@@ -3564,14 +3564,14 @@ export default function AdminDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setShowAssignmentModal(false)}
-                    className="px-4 py-2.5 rounded-card-sm border border-border-subtle bg-paper-cream font-mono text-xs font-bold uppercase tracking-wider text-ink hover:bg-paper-white transition-colors"
+                    className="px-4 py-2.5 rounded-card-sm border border-border-subtle bg-veil font-mono text-xs font-bold uppercase tracking-wider text-ink hover:bg-paper-white transition-colors"
                   >
                     Hủy bỏ
                   </button>
                   <button
                     type="submit"
                     disabled={assignmentSubmitting}
-                    className="px-6 py-2.5 rounded-card-sm border border-ink bg-accent-orange text-paper-white font-mono text-xs font-bold uppercase tracking-wider hover:bg-accent-orange-hover transition-colors disabled:opacity-50 shadow-retro"
+                    className="px-6 py-2.5 rounded-card-sm border border-border bg-indigo text-paper-white font-mono text-xs font-bold uppercase tracking-wider hover:bg-royal transition-colors disabled:opacity-50 shadow-editorial"
                   >
                     {assignmentSubmitting ? "Đang phát hành..." : "Phát Hành Bài Tập Ngay"}
                   </button>
@@ -3591,11 +3591,11 @@ export default function AdminDashboardPage() {
           onClick={() => setShowSubmissionsModal(false)}
         >
           <div
-            className="w-full max-w-4xl bg-paper-white border-2 border-ink rounded-card-lg shadow-retro flex flex-col max-h-[92vh] overflow-hidden"
+            className="w-full max-w-4xl bg-paper-white border border-border rounded-card-lg shadow-editorial flex flex-col max-h-[92vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Modal */}
-            <div className="shrink-0 flex items-center justify-between p-5 border-b border-border-subtle bg-paper-cream/80">
+            <div className="shrink-0 flex items-center justify-between p-5 border-b border-border-subtle bg-veil/80">
               <div>
                 <MicroLabel dotColor="orange">Bảng điểm</MicroLabel>
                 <h3 className="font-display font-extrabold text-xl text-ink mt-0.5">
@@ -3610,7 +3610,7 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => setShowSubmissionsModal(false)}
-                className="w-9 h-9 rounded-full border border-ink bg-paper-white hover:bg-accent-orange hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
+                className="w-9 h-9 rounded-full border border-border bg-paper-white hover:bg-royal hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
               >
                 ✕
               </button>
@@ -3620,14 +3620,14 @@ export default function AdminDashboardPage() {
             <div className="overflow-y-auto p-5 sm:p-6 space-y-6 pb-8">
               {submissionsLoading ? (
                 <div className="py-12 text-center">
-                  <div className="w-8 h-8 border-2 border-accent-orange border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                  <div className="w-8 h-8 border-2 border-indigo border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                   <p className="font-mono text-xs text-ink-muted uppercase">Đang tải bảng điểm nộp bài...</p>
                 </div>
               ) : submissionsReport ? (
                 <>
                   {/* Stats Cards Row */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="p-4 rounded-card-sm bg-paper-cream border border-ink">
+                    <div className="p-4 rounded-card-sm bg-veil border border-border">
                       <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted block">
                         TIẾN ĐỘ NỘP BÀI
                       </span>
@@ -3635,25 +3635,25 @@ export default function AdminDashboardPage() {
                         <span className="font-display font-extrabold text-2xl text-ink">
                           {submissionsReport.stats.submitted_count} / {submissionsReport.stats.total_students}
                         </span>
-                        <span className="font-mono text-xs font-bold text-accent-orange">
+                        <span className="font-mono text-xs font-bold text-indigo">
                           ({submissionsReport.stats.completion_rate}%)
                         </span>
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-card-sm bg-paper-cream border border-ink">
+                    <div className="p-4 rounded-card-sm bg-veil border border-border">
                       <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted block">
                         ĐIỂM TRUNG BÌNH
                       </span>
                       <div className="flex items-baseline gap-2 mt-1">
-                        <span className="font-display font-extrabold text-2xl text-accent-orange">
+                        <span className="font-display font-extrabold text-2xl text-indigo">
                           {submissionsReport.stats.average_score}
                         </span>
                         <span className="font-mono text-xs text-ink-muted">/ 10 điểm</span>
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-card-sm bg-paper-cream border border-ink">
+                    <div className="p-4 rounded-card-sm bg-veil border border-border">
                       <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted block">
                         ĐIỂM CAO NHẤT
                       </span>
@@ -3667,8 +3667,8 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* Bảng Danh sách Học sinh & Kết quả */}
-                  <div className="border border-ink rounded-card-md overflow-hidden bg-paper-white">
-                    <div className="p-3 bg-paper-cream border-b border-border-subtle flex items-center justify-between">
+                  <div className="border border-border rounded-card-md overflow-hidden bg-paper-white">
+                    <div className="p-3 bg-veil border-b border-border-subtle flex items-center justify-between">
                       <span className="font-mono text-xs font-bold uppercase text-ink">
                         DANH SÁCH HỌC SINH ({submissionsReport.students.length} EM)
                       </span>
@@ -3677,7 +3677,7 @@ export default function AdminDashboardPage() {
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="border-b border-border-subtle font-mono text-[11px] text-ink-muted uppercase bg-paper-cream/40">
+                          <tr className="border-b border-border-subtle font-mono text-[11px] text-ink-muted uppercase bg-veil/40">
                             <th className="py-2.5 px-3">Học Sinh</th>
                             <th className="py-2.5 px-3">Trạng Thái</th>
                             <th className="py-2.5 px-3">Số Lần Làm</th>
@@ -3688,10 +3688,10 @@ export default function AdminDashboardPage() {
                         </thead>
                         <tbody className="divide-y divide-border-subtle font-sans">
                           {submissionsReport.students.map((st) => (
-                            <tr key={st.student_id} className="hover:bg-paper-cream/50 transition-colors">
+                            <tr key={st.student_id} className="hover:bg-veil/50 transition-colors">
                               <td className="py-3 px-3">
                                 <span className="font-bold text-ink block">{st.full_name}</span>
-                                <span className="font-mono text-[10px] text-accent-orange">@{st.username}</span>
+                                <span className="font-mono text-[10px] text-indigo">@{st.username}</span>
                               </td>
                               <td className="py-3 px-3">
                                 {st.has_submitted ? (
@@ -3699,7 +3699,7 @@ export default function AdminDashboardPage() {
                                     className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold border ${
                                       st.is_late
                                         ? "bg-red-600 text-white border-red-700 shadow-sm"
-                                        : "bg-accent-lime text-ink border-ink"
+                                        : "bg-halo/20 text-indigo border-border"
                                     }`}
                                   >
                                     {st.is_late ? "NỘP MUỘN" : "ĐÚNG HẠN"}
@@ -3712,7 +3712,7 @@ export default function AdminDashboardPage() {
                               </td>
                               <td className="py-3 px-3 font-mono text-xs">
                                 {st.has_submitted ? (
-                                  <span className="font-bold text-ink bg-paper-cream px-2 py-0.5 rounded border border-border-subtle">
+                                  <span className="font-bold text-ink bg-veil px-2 py-0.5 rounded border border-border-subtle">
                                     {st.total_attempts} lần
                                   </span>
                                 ) : (
@@ -3722,7 +3722,7 @@ export default function AdminDashboardPage() {
                               <td className="py-3 px-3">
                                 {st.has_submitted && st.score !== null ? (
                                   <div className="flex items-baseline gap-1">
-                                    <span className="font-mono font-black text-sm text-accent-orange">
+                                    <span className="font-mono font-black text-sm text-indigo">
                                       {st.score}
                                     </span>
                                     <span className="font-mono text-[10px] text-ink-muted">
@@ -3750,7 +3750,7 @@ export default function AdminDashboardPage() {
                                       setInspectingStudentSubmission(st);
                                       setSelectedAttemptIdx(0);
                                     }}
-                                    className="px-2.5 py-1 rounded-pill bg-paper-cream hover:bg-ink hover:text-paper-white border border-ink font-mono text-[10px] font-bold uppercase transition-colors"
+                                    className="px-2.5 py-1 rounded-pill bg-veil hover:bg-ink hover:text-paper-white border border-border font-mono text-[10px] font-bold uppercase transition-colors"
                                   >
                                     Soi bài làm →
                                   </button>
@@ -3767,7 +3767,7 @@ export default function AdminDashboardPage() {
 
                   {/* Panel Soi Chi Tiết Bài Làm Của 1 Học Sinh (Hỗ trợ nhiều lần nộp & 3 loại câu) */}
                   {inspectingStudentSubmission && (
-                    <div className="p-4 rounded-card-md bg-paper-cream border-2 border-ink space-y-4">
+                    <div className="p-4 rounded-card-md bg-veil border border-border space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border-subtle">
                         <div>
                           <span className="font-mono text-[10px] font-bold uppercase text-ink-muted block">
@@ -3778,7 +3778,7 @@ export default function AdminDashboardPage() {
                             <span className="text-xs font-mono font-normal text-ink-muted">
                               (@{inspectingStudentSubmission.username})
                             </span>
-                            <span className="text-accent-orange font-bold text-sm">
+                            <span className="text-indigo font-bold text-sm">
                               · Điểm chính thức: {inspectingStudentSubmission.score} / 10 (Lần 1)
                             </span>
                           </h4>
@@ -3786,7 +3786,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => setInspectingStudentSubmission(null)}
-                          className="px-2.5 py-1 rounded border border-ink bg-paper-white font-mono text-[10px] font-bold hover:bg-accent-orange hover:text-paper-white transition-colors self-start sm:self-auto"
+                          className="px-2.5 py-1 rounded border border-border bg-paper-white font-mono text-[10px] font-bold hover:bg-royal hover:text-paper-white transition-colors self-start sm:self-auto"
                         >
                           Đóng soi bài ✕
                         </button>
@@ -3803,8 +3803,8 @@ export default function AdminDashboardPage() {
                               onClick={() => setSelectedAttemptIdx(idx)}
                               className={`px-3 py-1 rounded-pill font-mono text-xs font-bold border transition-colors ${
                                 selectedAttemptIdx === idx
-                                  ? "bg-accent-orange text-paper-white border-ink shadow-sm"
-                                  : "bg-paper-white text-ink border-border-subtle hover:border-ink"
+                                  ? "bg-indigo text-paper-white border-border shadow-sm"
+                                  : "bg-paper-white text-ink border-border-subtle hover:border-indigo"
                               }`}
                             >
                               Lần {att.attempt_number || idx + 1}{" "}
@@ -3837,7 +3837,7 @@ export default function AdminDashboardPage() {
                             <div className="flex items-center justify-between font-mono text-xs border-b border-border-subtle pb-2">
                               <span>
                                 <strong>Lần làm #{activeAttempt.attempt_number || selectedAttemptIdx + 1}</strong> · Điểm:{" "}
-                                <strong className="text-accent-orange">{activeAttempt.score}/10</strong>
+                                <strong className="text-indigo">{activeAttempt.score}/10</strong>
                               </span>
                               <span className={activeAttempt.is_late ? "text-red-600 font-bold" : "text-emerald-700 font-bold"}>
                                 {activeAttempt.is_late ? "Nộp muộn" : "Đúng hạn"} ·{" "}
@@ -3850,7 +3850,7 @@ export default function AdminDashboardPage() {
                                 key={d.question_id}
                                 className={`p-2.5 rounded border text-xs font-sans ${
                                   d.is_correct
-                                    ? "bg-accent-lime/10 border-accent-lime/60"
+                                    ? "bg-veil border-halo/40/60"
                                     : d.points_earned > 0
                                     ? "bg-amber-50 border-amber-300"
                                     : "bg-red-50/60 border-red-300"
@@ -3863,7 +3863,7 @@ export default function AdminDashboardPage() {
                                       ({d.type === "trac_nghiem" ? "Trắc nghiệm" : d.type === "dung_sai" ? "Đúng/Sai" : "Trả lời ngắn"})
                                     </span>
                                   </span>
-                                  <span className="font-bold text-accent-orange">
+                                  <span className="font-bold text-indigo">
                                     +{d.points_earned}đ / {d.points_max}đ
                                   </span>
                                 </div>
@@ -3875,7 +3875,7 @@ export default function AdminDashboardPage() {
                                       src={d.image_url}
                                       alt={`Hình câu ${d.question_id}`}
                                       onClick={() => setZoomAdminImageUrl(d.image_url)}
-                                      className="h-12 w-auto max-w-[140px] object-contain rounded border border-border-subtle bg-white p-0.5 cursor-zoom-in hover:border-accent-orange transition-all"
+                                      className="h-12 w-auto max-w-[140px] object-contain rounded border border-border-subtle bg-white p-0.5 cursor-zoom-in hover:border-indigo transition-all"
                                       title="Bấm để phóng to xem"
                                     />
                                     <span className="font-mono text-[10px] text-ink-muted">Hình vẽ kèm theo (bấm để phóng to)</span>
@@ -3969,15 +3969,15 @@ export default function AdminDashboardPage() {
           onClick={() => !openAttendanceLoading && setShowOpenAttendanceModal(false)}
         >
           <div
-            className="w-full max-w-lg bg-paper-white border-2 border-ink rounded-card-lg shadow-retro flex flex-col max-h-[90vh] overflow-hidden"
+            className="w-full max-w-lg bg-paper-white border border-border rounded-card-lg shadow-editorial flex flex-col max-h-[90vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="shrink-0 flex items-center justify-between p-5 sm:p-6 border-b border-border-subtle bg-paper-cream/80">
+            <div className="shrink-0 flex items-center justify-between p-5 sm:p-6 border-b border-border-subtle bg-veil/80">
               <div>
                 <MicroLabel dotColor="lime">Điểm danh GPS động</MicroLabel>
                 <h3 className="font-display font-extrabold text-xl text-ink mt-1 flex items-center gap-2">
-                  <Radio className="w-5 h-5 text-accent-orange animate-pulse" />
+                  <Radio className="w-5 h-5 text-indigo animate-pulse" />
                   Mở phiên điểm danh lớp
                 </h3>
               </div>
@@ -3985,7 +3985,7 @@ export default function AdminDashboardPage() {
                 type="button"
                 disabled={openAttendanceLoading}
                 onClick={() => setShowOpenAttendanceModal(false)}
-                className="w-9 h-9 rounded-full border border-ink bg-paper-white hover:bg-accent-orange hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg disabled:opacity-50"
+                className="w-9 h-9 rounded-full border border-border bg-paper-white hover:bg-royal hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg disabled:opacity-50"
               >
                 ✕
               </button>
@@ -3997,7 +3997,7 @@ export default function AdminDashboardPage() {
                 <div
                   className={`p-3.5 rounded-card-sm border flex items-center gap-2 text-xs font-mono ${
                     openAttendanceMsg.type === "success"
-                      ? "bg-accent-lime/20 border-accent-lime text-ink"
+                      ? "bg-halo/15 border-halo/40 text-ink"
                       : "bg-red-50 border-red-500 text-red-700"
                   }`}
                 >
@@ -4018,7 +4018,7 @@ export default function AdminDashboardPage() {
                   disabled={openAttendanceLoading}
                   value={openAttendanceClassId}
                   onChange={(e) => setOpenAttendanceClassId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-card-sm border border-ink bg-paper-cream focus:bg-paper-white font-mono text-xs font-bold text-ink focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-mono text-xs font-bold text-ink focus:outline-none"
                 >
                   {classesList.map((cls) => (
                     <option key={cls.id} value={cls.id}>
@@ -4029,9 +4029,9 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Thông tin quy chế điểm danh */}
-              <div className="p-4 rounded-card bg-paper-cream border border-border-subtle space-y-2 font-sans text-xs text-ink-secondary">
+              <div className="p-4 rounded-card bg-veil border border-border-subtle space-y-2 font-sans text-xs text-ink-secondary">
                 <div className="flex items-center gap-2 font-mono font-bold text-ink">
-                  <Navigation className="w-4 h-4 text-accent-orange" />
+                  <Navigation className="w-4 h-4 text-indigo" />
                   <span>Quy chế điểm danh (ADR-02 & ADR-14):</span>
                 </div>
                 <ul className="list-disc list-inside space-y-1 pl-1">
@@ -4052,12 +4052,12 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="shrink-0 p-5 sm:p-6 border-t border-border-subtle bg-paper-cream/80 flex items-center justify-end gap-3">
+            <div className="shrink-0 p-5 sm:p-6 border-t border-border-subtle bg-veil/80 flex items-center justify-end gap-3">
               <button
                 type="button"
                 disabled={openAttendanceLoading}
                 onClick={() => setShowOpenAttendanceModal(false)}
-                className="px-4 py-2 rounded-pill font-mono text-xs font-bold text-ink hover:bg-paper-cream border border-transparent transition-colors disabled:opacity-50"
+                className="px-4 py-2 rounded-pill font-mono text-xs font-bold text-ink hover:bg-veil border border-transparent transition-colors disabled:opacity-50"
               >
                 Hủy bỏ
               </button>
@@ -4065,7 +4065,7 @@ export default function AdminDashboardPage() {
                 type="button"
                 disabled={openAttendanceLoading || classesList.length === 0}
                 onClick={handleStartAttendanceSession}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-pill bg-accent-orange hover:bg-accent-orange-hover text-paper-white border border-ink font-mono text-xs font-bold transition-all shadow-retro disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-pill bg-indigo hover:bg-royal text-paper-white border border-border font-mono text-xs font-bold transition-all shadow-editorial disabled:opacity-50"
               >
                 {gettingGps ? (
                   <>
@@ -4098,11 +4098,11 @@ export default function AdminDashboardPage() {
           onClick={() => setShowAttendanceReportModal(false)}
         >
           <div
-            className="w-full max-w-4xl bg-paper-white border-2 border-ink rounded-card-lg shadow-retro flex flex-col max-h-[90vh] overflow-hidden"
+            className="w-full max-w-4xl bg-paper-white border border-border rounded-card-lg shadow-editorial flex flex-col max-h-[90vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="shrink-0 flex items-center justify-between p-5 sm:p-6 border-b border-border-subtle bg-paper-cream/80">
+            <div className="shrink-0 flex items-center justify-between p-5 sm:p-6 border-b border-border-subtle bg-veil/80">
               <div>
                 <MicroLabel dotColor="lime">Báo cáo buổi học</MicroLabel>
                 <h3 className="font-display font-extrabold text-xl text-ink mt-1">
@@ -4119,7 +4119,7 @@ export default function AdminDashboardPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenClassroomQr(attendanceReportData.session)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-accent-lime hover:bg-green-400 text-ink border border-ink font-mono text-xs font-bold transition-colors shadow-xs"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-indigo text-white hover:bg-royal border border-indigo font-mono text-xs font-bold transition-colors shadow-xs"
                     title="Chiếu mã QR lớp học cho học sinh quét"
                   >
                     <QrCode className="w-3.5 h-3.5" />
@@ -4127,15 +4127,15 @@ export default function AdminDashboardPage() {
                   </button>
                 )}
                 {attendanceReportData?.session && (
-                  <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-accent-orange/15 border border-accent-orange font-mono text-xs font-bold text-ink">
-                    <KeyRound className="w-3.5 h-3.5 text-accent-orange" />
+                  <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-indigo/15 border border-indigo font-mono text-xs font-bold text-ink">
+                    <KeyRound className="w-3.5 h-3.5 text-indigo" />
                     <span>PIN: {attendanceReportData.session.pin_code || generateSessionPin(attendanceReportData.session.id)}</span>
                   </div>
                 )}
                 <button
                   type="button"
                   onClick={() => setShowAttendanceReportModal(false)}
-                  className="w-9 h-9 rounded-full border border-ink bg-paper-white hover:bg-accent-orange hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
+                  className="w-9 h-9 rounded-full border border-border bg-paper-white hover:bg-royal hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
                 >
                   ✕
                 </button>
@@ -4146,7 +4146,7 @@ export default function AdminDashboardPage() {
             <div className="overflow-y-auto p-5 sm:p-6 space-y-6">
               {attendanceReportLoading ? (
                 <div className="p-12 text-center">
-                  <div className="w-8 h-8 border-2 border-accent-orange border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                  <div className="w-8 h-8 border-2 border-indigo border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                   <p className="font-mono text-xs text-ink-muted uppercase">Đang tải dữ liệu điểm danh...</p>
                 </div>
               ) : attendanceReportData ? (
@@ -4156,7 +4156,7 @@ export default function AdminDashboardPage() {
                     <div
                       className={`p-3 rounded-card-sm border text-xs font-mono flex items-center justify-between ${
                         manualActionMsg.type === "success"
-                          ? "bg-accent-lime/20 border-accent-lime text-ink"
+                          ? "bg-halo/15 border-halo/40 text-ink"
                           : "bg-red-50 border-red-500 text-red-700"
                       }`}
                     >
@@ -4179,7 +4179,7 @@ export default function AdminDashboardPage() {
 
                   {/* Summary Metric Cards */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-4 rounded-card-sm bg-accent-lime/15 border border-accent-lime">
+                    <div className="p-4 rounded-card-sm bg-veil border border-halo/40">
                       <div className="flex items-center justify-between text-xs font-mono font-bold text-ink mb-1">
                         <span>CÓ MẶT</span>
                         <CheckCircle className="w-4 h-4 text-green-700" />
@@ -4192,17 +4192,17 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-card-sm bg-orange-50 border border-accent-orange/40">
+                    <div className="p-4 rounded-card-sm bg-veil border border-indigo/40">
                       <div className="flex items-center justify-between text-xs font-mono font-bold text-ink mb-1">
                         <span>NGOÀI BÁN KÍNH</span>
-                        <Navigation className="w-4 h-4 text-accent-orange" />
+                        <Navigation className="w-4 h-4 text-indigo" />
                       </div>
                       <div className="font-mono text-2xl font-black text-ink">
                         {attendanceReportData.summary?.out_of_range ?? attendanceReportData.summary?.out_of_range_count ?? 0}
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-card-sm bg-paper-cream border border-border-subtle">
+                    <div className="p-4 rounded-card-sm bg-veil border border-border-subtle">
                       <div className="flex items-center justify-between text-xs font-mono font-bold text-ink mb-1">
                         <span>VẮNG MẶT</span>
                         <UserX className="w-4 h-4 text-ink-muted" />
@@ -4212,7 +4212,7 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-card-sm bg-paper-cream border border-border-subtle">
+                    <div className="p-4 rounded-card-sm bg-veil border border-border-subtle">
                       <div className="flex items-center justify-between text-xs font-mono font-bold text-ink mb-1">
                         <span>TỔNG SĨ SỐ</span>
                         <Users className="w-4 h-4 text-ink-muted" />
@@ -4224,8 +4224,8 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* Privacy Notice Banner (ADR-03) */}
-                  <div className="p-3 bg-paper-cream rounded-card-sm border border-border-subtle flex items-center gap-2 text-xs font-mono text-ink-muted">
-                    <Compass className="w-4 h-4 text-accent-orange shrink-0" />
+                  <div className="p-3 bg-veil rounded-card-sm border border-border-subtle flex items-center gap-2 text-xs font-mono text-ink-muted">
+                    <Compass className="w-4 h-4 text-indigo shrink-0" />
                     <span>
                       Cam kết bảo mật ADR-03: Điểm danh tính toán Haversine máy chủ. Hệ thống lưu khoảng cách, không lưu toạ độ học sinh.
                     </span>
@@ -4233,7 +4233,7 @@ export default function AdminDashboardPage() {
 
                   {/* Filter and Search Bar */}
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-1.5 p-1 rounded-pill bg-paper-cream border border-ink overflow-x-auto">
+                    <div className="flex items-center gap-1.5 p-1 rounded-pill bg-veil border border-border overflow-x-auto">
                       {(
                         [
                           { key: "all", label: `Tất cả (${attendanceReportData.students?.length ?? 0})` },
@@ -4247,8 +4247,8 @@ export default function AdminDashboardPage() {
                           onClick={() => setReportStatusFilter(tab.key)}
                           className={`px-3 py-1 rounded-pill font-mono text-xs font-bold transition-colors whitespace-nowrap ${
                             reportStatusFilter === tab.key
-                              ? "bg-accent-orange text-paper-white border border-ink shadow-sm"
-                              : "text-ink hover:text-accent-orange"
+                              ? "bg-indigo text-paper-white border border-border shadow-sm"
+                              : "text-ink hover:text-indigo"
                           }`}
                         >
                           {tab.label}
@@ -4263,16 +4263,16 @@ export default function AdminDashboardPage() {
                         placeholder="Tìm tên hoặc SĐT..."
                         value={reportSearchTerm}
                         onChange={(e) => setReportSearchTerm(e.target.value)}
-                        className="pl-9 pr-3 py-1.5 rounded-pill border border-ink bg-paper-cream focus:bg-paper-white text-xs font-mono text-ink focus:outline-none w-full sm:w-48"
+                        className="pl-9 pr-3 py-1.5 rounded-pill border border-border bg-veil focus:bg-paper-white text-xs font-mono text-ink focus:outline-none w-full sm:w-48"
                       />
                     </div>
                   </div>
 
                   {/* Table danh sách học sinh */}
-                  <div className="border border-ink rounded-card overflow-hidden">
+                  <div className="border border-border rounded-card overflow-hidden">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-paper-cream border-b border-ink font-mono text-[11px] font-bold uppercase text-ink">
+                        <tr className="bg-veil border-b border-border font-mono text-[11px] font-bold uppercase text-ink">
                           <th className="py-2.5 px-3 w-10 text-center">STT</th>
                           <th className="py-2.5 px-3">Học sinh</th>
                           <th className="py-2.5 px-3">SĐT</th>
@@ -4300,7 +4300,7 @@ export default function AdminDashboardPage() {
                           })
                           .map((st: any, idx: number) => {
                             return (
-                              <tr key={st.student_id} className="hover:bg-paper-cream/50 transition-colors">
+                              <tr key={st.student_id} className="hover:bg-veil/50 transition-colors">
                                 <td className="py-3 px-3 text-center font-mono text-ink-muted">{idx + 1}</td>
                                 <td className="py-3 px-3">
                                   <div className="font-bold text-ink">{st.full_name}</div>
@@ -4309,7 +4309,7 @@ export default function AdminDashboardPage() {
                                 <td className="py-3 px-3 font-mono text-ink">{st.phone || "--"}</td>
                                 <td className="py-3 px-3">
                                   {st.status === "present" ? (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-accent-lime text-ink border border-ink">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-halo/20 text-indigo border border-border">
                                       <CheckCircle className="w-3 h-3 text-green-700" />
                                       Có mặt
                                     </span>
@@ -4323,7 +4323,7 @@ export default function AdminDashboardPage() {
                                       Hết hạn
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-paper-cream text-ink-muted border border-border-subtle">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-veil text-ink-muted border border-border-subtle">
                                       Vắng mặt
                                     </span>
                                   )}
@@ -4361,7 +4361,7 @@ export default function AdminDashboardPage() {
                                             openManualMenuStudentId === st.student_id ? null : st.student_id
                                           )
                                         }
-                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-pill bg-accent-orange hover:bg-accent-orange-hover text-paper-white font-mono text-[11px] font-bold border border-ink shadow-xs transition-colors disabled:opacity-50"
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-pill bg-indigo hover:bg-royal text-paper-white font-mono text-[11px] font-bold border border-border shadow-xs transition-colors disabled:opacity-50"
                                       >
                                         {manualLoadingStudentId === st.student_id ? (
                                           <div className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" />
@@ -4373,7 +4373,7 @@ export default function AdminDashboardPage() {
                                       </button>
 
                                       {openManualMenuStudentId === st.student_id && (
-                                        <div className="absolute right-0 mt-1 w-52 bg-paper-white border-2 border-ink rounded-card shadow-retro z-40 py-1.5 animate-fadeIn">
+                                        <div className="absolute right-0 mt-1 w-52 bg-paper-white border border-border rounded-card shadow-editorial z-40 py-1.5 animate-fadeIn">
                                           <div className="px-3 py-1 font-mono text-[10px] uppercase text-ink-muted border-b border-border-subtle font-bold">
                                             Chọn lý do duyệt có mặt
                                           </div>
@@ -4396,7 +4396,7 @@ export default function AdminDashboardPage() {
                                                   "present"
                                                 )
                                               }
-                                              className="w-full text-left px-3 py-1.5 text-xs font-sans text-ink hover:bg-accent-lime/30 transition-colors flex items-center justify-between"
+                                              className="w-full text-left px-3 py-1.5 text-xs font-sans text-ink hover:bg-halo/20 transition-colors flex items-center justify-between"
                                             >
                                               <span>{item.label}</span>
                                             </button>
@@ -4407,7 +4407,7 @@ export default function AdminDashboardPage() {
                                   ) : (
                                     <div className="flex items-center justify-center gap-1.5">
                                       {st.distance_m === 0 && (
-                                        <span className="font-mono text-[10px] text-ink bg-accent-lime/20 border border-ink/40 px-1.5 py-0.5 rounded">
+                                        <span className="font-mono text-[10px] text-ink bg-halo/15 border border-border/40 px-1.5 py-0.5 rounded">
                                           {st.manual_reason ? st.manual_reason.slice(0, 10) : "Duyệt tay"}
                                         </span>
                                       )}
@@ -4461,13 +4461,13 @@ export default function AdminDashboardPage() {
           onClick={() => setShowQrModal(false)}
         >
           <div
-            className={`w-full max-w-2xl bg-paper-white border-2 border-ink rounded-card-lg shadow-retro flex flex-col overflow-hidden text-center transition-all ${
+            className={`w-full max-w-2xl bg-paper-white border border-border rounded-card-lg shadow-editorial flex flex-col overflow-hidden text-center transition-all ${
               qrIsFullscreen ? "max-w-none h-full rounded-none justify-center" : ""
             }`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-ink bg-paper-cream">
+            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border bg-veil">
               <div className="text-left">
                 <MicroLabel dotColor="lime">Trình chiếu lớp học · ADR-14</MicroLabel>
                 <h3 className="font-display font-black text-xl text-ink mt-0.5">
@@ -4479,14 +4479,14 @@ export default function AdminDashboardPage() {
                   type="button"
                   onClick={() => setQrIsFullscreen(!qrIsFullscreen)}
                   title={qrIsFullscreen ? "Thu nhỏ" : "Toàn màn hình máy chiếu"}
-                  className="p-2 rounded-full border border-ink bg-paper-white hover:bg-paper-cream text-ink transition-colors font-bold"
+                  className="p-2 rounded-full border border-border bg-paper-white hover:bg-veil text-ink transition-colors font-bold"
                 >
                   {qrIsFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowQrModal(false)}
-                  className="w-9 h-9 rounded-full border border-ink bg-paper-white hover:bg-accent-orange hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
+                  className="w-9 h-9 rounded-full border border-border bg-paper-white hover:bg-royal hover:text-paper-white flex items-center justify-center transition-colors font-bold text-lg"
                 >
                   ✕
                 </button>
@@ -4496,14 +4496,14 @@ export default function AdminDashboardPage() {
             {/* Body */}
             <div className="p-6 sm:p-8 flex flex-col items-center justify-center space-y-6">
               {/* Rotating Badge */}
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-accent-lime/20 border border-ink font-mono text-xs font-bold text-ink">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-halo/15 border border-border font-mono text-xs font-bold text-ink">
                 <span className="w-2.5 h-2.5 rounded-full bg-green-600 animate-ping" />
                 <span>MÃ QR ĐỘNG · TỰ ĐỔI SAU:</span>
-                <span className="text-accent-orange font-black text-sm">{qrCountdown}s</span>
+                <span className="text-indigo font-black text-sm">{qrCountdown}s</span>
               </div>
 
               {/* QR Image Box */}
-              <div className="p-4 bg-paper-white border-4 border-ink rounded-card shadow-retro inline-block">
+              <div className="p-4 bg-paper-white border border-border rounded-card shadow-editorial inline-block">
                 {qrCodeDataUrl ? (
                   <img
                     src={qrCodeDataUrl}
@@ -4523,9 +4523,9 @@ export default function AdminDashboardPage() {
               </p>
 
               {/* KHU VỰC MÃ PIN KHẨN CẤP */}
-              <div className="w-full max-w-md p-4 rounded-card bg-paper-cream border-2 border-ink">
+              <div className="w-full max-w-md p-4 rounded-card bg-veil border border-border">
                 <div className="font-mono text-xs text-ink-muted uppercase font-bold mb-2 flex items-center justify-center gap-1.5">
-                  <KeyRound className="w-4 h-4 text-accent-orange" />
+                  <KeyRound className="w-4 h-4 text-indigo" />
                   <span>Hoặc học sinh nhập Mã PIN 4 số trên Portal:</span>
                 </div>
                 <div className="flex items-center justify-center gap-3">
@@ -4534,7 +4534,7 @@ export default function AdminDashboardPage() {
                     .map((digit: string, i: number) => (
                       <div
                         key={i}
-                        className="w-12 h-14 sm:w-14 sm:h-16 rounded-card bg-paper-white border-2 border-ink flex items-center justify-center font-mono font-black text-2xl sm:text-3xl text-ink shadow-retro"
+                        className="w-12 h-14 sm:w-14 sm:h-16 rounded-card bg-paper-white border border-border flex items-center justify-center font-mono font-black text-2xl sm:text-3xl text-ink shadow-editorial"
                       >
                         {digit}
                       </div>
@@ -4552,7 +4552,7 @@ export default function AdminDashboardPage() {
           <span className="whitespace-nowrap">© 2026 Lớp Toán Thầy Tài</span>
         </div>
         <div className="flex items-center gap-4">
-          <span className="text-accent-orange font-bold whitespace-nowrap">Quản trị nội bộ</span>
+          <span className="text-indigo font-bold whitespace-nowrap">Quản trị nội bộ</span>
         </div>
       </div>
 
@@ -4563,12 +4563,12 @@ export default function AdminDashboardPage() {
           onClick={() => setZoomAdminImageUrl(null)}
         >
           <div
-            className="relative max-w-4xl max-h-[90vh] bg-white p-3 rounded-card border-2 border-ink shadow-retro"
+            className="relative max-w-4xl max-h-[90vh] bg-white p-3 rounded-card border border-border shadow-editorial"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setZoomAdminImageUrl(null)}
-              className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-accent-orange text-white border border-ink flex items-center justify-center font-bold hover:scale-110 transition-transform shadow-sm"
+              className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-indigo text-white border border-border flex items-center justify-center font-bold hover:scale-110 transition-transform shadow-sm"
               title="Đóng"
             >
               ✕

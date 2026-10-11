@@ -63,21 +63,21 @@ export const ContactSection: React.FC = () => {
   };
 
   return (
-    <section id="contact" className="py-16 sm:py-24 border-t border-ink/15 bg-paper-cream">
+    <section id="contact" className="py-16 sm:py-24 border-t border-border bg-veil">
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         {/* Banner Thông Báo Đợt Tuyển Sinh */}
         <div className="doppel-shell mb-10">
-          <div className="doppel-core bg-paper-white p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-l-[8px] border-l-accent-orange">
+          <div className="doppel-core bg-paper-white p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-l-[8px] border-l-indigo">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-12 h-12 rounded-[14px] bg-accent-lime text-ink flex items-center justify-center border-2 border-ink shrink-0 shadow-sm">
+              <div className="w-12 h-12 rounded-[14px] bg-halo/20 text-indigo flex items-center justify-center border border-border shrink-0 shadow-sm">
                 <Bell className="w-6 h-6 stroke-[2.5]" />
               </div>
               <div className="min-w-0">
                 <p className="font-display font-black text-lg text-ink">
-                  Đợt tuyển sinh Khối 10, 11, 12 sắp chốt danh sách
+                  Đừng đợi khi bạn bè đã đi xa mới bắt đầu
                 </p>
                 <p className="font-sans text-xs sm:text-sm text-ink-secondary">
-                  Mỗi lớp giới hạn 50 em. Để lại thông tin để Thầy và Trợ giảng liên hệ xếp lịch test đầu vào miễn phí.
+                  Đăng ký hôm nay để giữ chỗ và nhận lộ trình học tốt nhất cùng Thầy Tài — gồm lớp chuyên sâu HSA cho khối 12.
                 </p>
               </div>
             </div>
@@ -99,15 +99,15 @@ export const ContactSection: React.FC = () => {
                 </div>
 
                 <h3 className="font-display font-black text-2xl sm:text-3xl text-ink tracking-tight mb-2">
-                  Liên hệ Thầy Tài
+                  Liên hệ tư vấn
                 </h3>
                 <p className="font-sans text-xs sm:text-sm text-ink-secondary leading-relaxed mb-6">
-                  Thầy và đội ngũ trợ giảng sẵn sàng tư vấn lộ trình học phù hợp nhất với năng lực của học sinh.
+                  Hotline / Zalo Thầy Tài sẵn sàng tư vấn lộ trình. Địa chỉ lớp: Đồng Sậy - Đan Phượng.
                 </p>
 
                 <div className="space-y-4">
-                  <div className="flex items-start gap-3.5 p-3.5 rounded-card-sm border border-border-subtle bg-paper-cream/60">
-                    <MapPin className="w-4 h-4 text-accent-orange shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-3.5 p-3.5 rounded-card-sm border border-border-subtle bg-veil/60">
+                    <MapPin className="w-4 h-4 text-indigo shrink-0 mt-0.5" />
                     <div>
                       <span className="font-mono text-xs font-bold text-ink block mb-0.5">
                         Địa điểm lớp học:
@@ -118,8 +118,8 @@ export const ContactSection: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3.5 p-3.5 rounded-card-sm border border-border-subtle bg-paper-cream/60">
-                    <Phone className="w-4 h-4 text-accent-orange shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-3.5 p-3.5 rounded-card-sm border border-border-subtle bg-veil/60">
+                    <Phone className="w-4 h-4 text-indigo shrink-0 mt-0.5" />
                     <div>
                       <span className="font-mono text-xs font-bold text-ink block mb-0.5">
                         Hotline tư vấn & Zalo:
@@ -128,7 +128,7 @@ export const ContactSection: React.FC = () => {
                         href={`https://zalo.me/${mockCenterInfo.hotline.replace(/\s/g, "")}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-mono text-sm font-bold text-accent-orange hover:underline block"
+                        className="font-mono text-sm font-bold text-indigo hover:underline block"
                       >
                         {mockCenterInfo.hotline}
                       </a>
@@ -146,7 +146,7 @@ export const ContactSection: React.FC = () => {
                       href={`https://zalo.me/${mockCenterInfo.hotline.replace(/\s/g, "")}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-pill border border-ink/20 bg-paper-cream hover:bg-accent-orange hover:text-paper-white text-xs font-mono font-bold text-ink transition-colors"
+                      className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-pill border border-border bg-veil hover:bg-royal hover:text-paper-white text-xs font-mono font-bold text-ink transition-colors"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       Zalo
@@ -155,7 +155,7 @@ export const ContactSection: React.FC = () => {
                       href={mockCenterInfo.messengerUrl || "#"}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-pill border border-ink/20 bg-paper-cream hover:bg-accent-orange hover:text-paper-white text-xs font-mono font-bold text-ink transition-colors"
+                      className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-pill border border-border bg-veil hover:bg-royal hover:text-paper-white text-xs font-mono font-bold text-ink transition-colors"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       Chat
@@ -164,7 +164,7 @@ export const ContactSection: React.FC = () => {
                       href={mockCenterInfo.fanpageUrl || "#"}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-pill border border-ink/20 bg-paper-cream hover:bg-accent-orange hover:text-paper-white text-xs font-mono font-bold text-ink transition-colors"
+                      className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-pill border border-border bg-veil hover:bg-royal hover:text-paper-white text-xs font-mono font-bold text-ink transition-colors"
                     >
                       <Facebook className="w-3.5 h-3.5" />
                       Fanpage
@@ -189,21 +189,21 @@ export const ContactSection: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-4 gap-2">
                   <MicroLabel dotColor="lime">ĐĂNG KÝ TRỰC TUYẾN</MicroLabel>
-                  <span className="font-mono text-[11px] text-accent-orange font-bold uppercase tracking-wider">
+                  <span className="font-mono text-[11px] text-indigo font-bold uppercase tracking-wider">
                     ● Kiểm tra đầu vào 0đ
                   </span>
                 </div>
 
                 <h3 className="font-display font-black text-2xl sm:text-3xl text-ink tracking-tight mb-2">
-                  Đăng ký tư vấn & Xếp lớp
+                  Đăng ký giữ chỗ & xếp lớp
                 </h3>
                 <p className="font-sans text-xs sm:text-sm text-ink-secondary mb-6">
-                  Điền họ tên và số điện thoại, Trợ giảng sẽ gọi điện tư vấn lộ trình và gửi link làm bài kiểm tra phân lớp.
+                  Để lại họ tên và số điện thoại — Thầy hoặc trợ giảng sẽ liên hệ tư vấn lộ trình và xếp lịch phù hợp sớm nhất.
                 </p>
 
                 {formSubmitted ? (
-                  <div className="p-6 sm:p-8 border-2 border-ink rounded-[20px] bg-accent-lime/20 text-center space-y-4">
-                    <div className="w-16 h-16 rounded-full bg-accent-lime text-ink mx-auto flex items-center justify-center border-2 border-ink font-bold text-xl shadow-sm">
+                  <div className="p-6 sm:p-8 border border-border rounded-[20px] bg-halo/15 text-center space-y-4">
+                    <div className="w-16 h-16 rounded-full bg-halo/20 text-indigo mx-auto flex items-center justify-center border border-border font-bold text-xl shadow-sm">
                       <Check className="w-8 h-8 stroke-[3] text-emerald-800" />
                     </div>
                     <div>
@@ -215,14 +215,14 @@ export const ContactSection: React.FC = () => {
                       </h4>
                     </div>
 
-                    <div className="p-4 rounded-card-sm bg-paper-white border border-ink text-left space-y-1.5 font-mono text-xs max-w-sm mx-auto shadow-sm">
+                    <div className="p-4 rounded-card-sm bg-paper-white border border-border text-left space-y-1.5 font-mono text-xs max-w-sm mx-auto shadow-sm">
                       <div className="flex justify-between">
                         <span className="text-ink-muted">Học sinh:</span>
                         <strong className="text-ink">{submittedInfo?.studentName}</strong>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-ink-muted">Số điện thoại:</span>
-                        <strong className="text-accent-orange font-bold">{submittedInfo?.phone}</strong>
+                        <strong className="text-indigo font-bold">{submittedInfo?.phone}</strong>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-ink-muted">Khối lớp:</span>
@@ -238,7 +238,7 @@ export const ContactSection: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setFormSubmitted(false)}
-                        className="px-5 py-2.5 rounded-pill border border-ink bg-paper-white hover:bg-paper-cream text-ink font-mono text-xs font-bold transition-colors shadow-sm"
+                        className="px-5 py-2.5 rounded-pill border border-border bg-paper-white hover:bg-veil text-ink font-mono text-xs font-bold transition-colors shadow-sm"
                       >
                         + Gửi thêm đăng ký cho bạn khác
                       </button>
@@ -266,7 +266,7 @@ export const ContactSection: React.FC = () => {
                             setFormData({ ...formData, studentName: e.target.value })
                           }
                           placeholder="vd: Nguyễn Minh Quân"
-                          className="w-full px-4 py-2.5 rounded-card-sm border border-ink/20 bg-paper-cream text-sm font-sans focus:outline-none focus:ring-2 focus:ring-accent-orange/30 focus:border-accent-orange text-ink transition-all"
+                          className="w-full px-4 py-2.5 rounded-card-sm border border-border bg-veil text-sm font-sans focus:outline-none focus:ring-2 focus:ring-halo/30 focus:border-indigo text-ink transition-all"
                         />
                       </div>
 
@@ -282,7 +282,7 @@ export const ContactSection: React.FC = () => {
                             setFormData({ ...formData, phone: e.target.value })
                           }
                           placeholder="vd: 0987 654 321"
-                          className="w-full px-4 py-2.5 rounded-card-sm border border-ink/20 bg-paper-cream text-sm font-sans focus:outline-none focus:ring-2 focus:ring-accent-orange/30 focus:border-accent-orange text-ink transition-all"
+                          className="w-full px-4 py-2.5 rounded-card-sm border border-border bg-veil text-sm font-sans focus:outline-none focus:ring-2 focus:ring-halo/30 focus:border-indigo text-ink transition-all"
                         />
                       </div>
                     </div>
@@ -303,8 +303,8 @@ export const ContactSection: React.FC = () => {
                             onClick={() => setFormData({ ...formData, grade: item.val })}
                             className={`py-2.5 px-3 rounded-pill border text-xs font-mono font-bold transition-all whitespace-nowrap ${
                               formData.grade === item.val
-                                ? "bg-accent-orange text-paper-white border-accent-orange shadow-sm"
-                                : "bg-paper-cream text-ink border-ink/20 hover:bg-paper-muted"
+                                ? "bg-indigo text-paper-white border-indigo shadow-sm"
+                                : "bg-veil text-ink border-border hover:bg-paper-muted"
                             }`}
                           >
                             {item.label}
@@ -324,7 +324,7 @@ export const ContactSection: React.FC = () => {
                           setFormData({ ...formData, note: e.target.value })
                         }
                         placeholder="vd: Thi khối A00, cần củng cố hình không gian..."
-                        className="w-full px-4 py-2.5 rounded-card-sm border border-ink/20 bg-paper-cream text-sm font-sans focus:outline-none focus:ring-2 focus:ring-accent-orange/30 focus:border-accent-orange text-ink transition-all"
+                        className="w-full px-4 py-2.5 rounded-card-sm border border-border bg-veil text-sm font-sans focus:outline-none focus:ring-2 focus:ring-halo/30 focus:border-indigo text-ink transition-all"
                       />
                     </div>
 
@@ -357,15 +357,15 @@ export const ContactSection: React.FC = () => {
           onClick={() => setShowSuccessModal(false)}
         >
           <div
-            className="w-full max-w-md bg-paper-white border-2 border-ink rounded-[24px] p-6 sm:p-8 shadow-retro text-center space-y-4 relative"
+            className="w-full max-w-md bg-paper-white border border-border rounded-[24px] p-6 sm:p-8 shadow-editorial text-center space-y-4 relative"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-16 h-16 rounded-full bg-accent-lime text-ink mx-auto flex items-center justify-center border-2 border-ink font-bold shadow-sm">
+            <div className="w-16 h-16 rounded-full bg-halo/20 text-indigo mx-auto flex items-center justify-center border border-border font-bold shadow-sm">
               <Check className="w-8 h-8 stroke-[3] text-emerald-800" />
             </div>
 
             <div>
-              <span className="font-mono text-xs font-bold text-accent-orange uppercase tracking-wider block mb-1">
+              <span className="font-mono text-xs font-bold text-indigo uppercase tracking-wider block mb-1">
                 ✓ THÔNG BÁO TỪ HỆ THỐNG
               </span>
               <h3 className="font-display font-black text-2xl text-ink">
@@ -373,14 +373,14 @@ export const ContactSection: React.FC = () => {
               </h3>
             </div>
 
-            <div className="p-4 rounded-card-sm bg-paper-cream border border-border-subtle text-left space-y-1.5 font-mono text-xs">
+            <div className="p-4 rounded-card-sm bg-veil border border-border-subtle text-left space-y-1.5 font-mono text-xs">
               <div className="flex justify-between">
                 <span className="text-ink-muted">Học sinh:</span>
                 <strong className="text-ink">{submittedInfo?.studentName}</strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-ink-muted">Số điện thoại:</span>
-                <strong className="text-accent-orange font-bold">{submittedInfo?.phone}</strong>
+                <strong className="text-indigo font-bold">{submittedInfo?.phone}</strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-ink-muted">Khối lớp:</span>
@@ -395,7 +395,7 @@ export const ContactSection: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowSuccessModal(false)}
-              className="w-full py-3 px-6 rounded-pill bg-accent-lime text-ink border border-ink font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#cbf400] transition-all shadow-sm cursor-pointer"
+              className="w-full py-3 px-6 rounded-pill bg-indigo text-white border border-indigo font-mono text-xs font-bold uppercase tracking-wider hover:bg-royal transition-all shadow-sm cursor-pointer"
             >
               ✓ Tôi đã hiểu & Đóng thông báo
             </button>

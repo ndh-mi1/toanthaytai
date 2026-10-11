@@ -255,7 +255,7 @@ export default function ExamPanel() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold text-ink flex items-center gap-2">
-            <ClipboardCheck className="w-6 h-6 text-accent-orange" />
+            <ClipboardCheck className="w-6 h-6 text-indigo" />
             Kiểm tra trên lớp
           </h2>
           <p className="font-sans text-sm text-ink-secondary mt-0.5">
@@ -272,7 +272,7 @@ export default function ExamPanel() {
       )}
 
       {result && !activeExamId && (
-        <div className="flex gap-2 p-4 rounded-card border border-ink bg-accent-lime/40 text-ink">
+        <div className="flex gap-2 p-4 rounded-card border border-border bg-halo/25 text-ink">
           <CheckCircle2 className="w-5 h-5 shrink-0" />
           <div>
             <p className="font-display font-bold text-lg">{result.score}/10</p>
@@ -282,11 +282,11 @@ export default function ExamPanel() {
       )}
 
       {loading ? (
-        <div className="p-6 text-center font-mono text-xs text-ink-muted border border-ink rounded-card bg-paper-white">
+        <div className="p-6 text-center font-mono text-xs text-ink-muted border border-border rounded-card bg-paper-white">
           Đang tải đề thi...
         </div>
       ) : exams.length === 0 ? (
-        <div className="p-8 text-center border border-ink rounded-card bg-paper-white">
+        <div className="p-8 text-center border border-border rounded-card bg-paper-white">
           <Timer className="w-9 h-9 mx-auto text-ink-muted mb-2" />
           <p className="font-display font-bold text-ink">Chưa có đề thi đang mở</p>
           <p className="font-sans text-xs text-ink-secondary mt-1">
@@ -301,8 +301,8 @@ export default function ExamPanel() {
             return (
               <div
                 key={exam.id}
-                className={`p-5 rounded-card border border-ink flex flex-col gap-3 ${
-                  mid ? "bg-accent-orange/5 border-2 border-accent-orange" : "bg-paper-white"
+                className={`p-5 rounded-card border border-border flex flex-col gap-3 ${
+                  mid ? "bg-indigo/5 border-2 border-indigo" : "bg-paper-white"
                 }`}
               >
                 <div className="flex justify-between gap-2">
@@ -327,7 +327,7 @@ export default function ExamPanel() {
                     type="button"
                     disabled={starting}
                     onClick={() => startExam(exam)}
-                    className="mt-auto self-start inline-flex items-center gap-2 px-4 py-2 rounded-card-sm bg-accent-orange text-paper-white border border-ink font-mono text-xs font-bold disabled:opacity-50"
+                    className="mt-auto self-start inline-flex items-center gap-2 px-4 py-2 rounded-card-sm bg-indigo text-paper-white border border-border font-mono text-xs font-bold disabled:opacity-50"
                   >
                     {mid ? "Tiếp tục làm bài" : "Bắt đầu làm bài"}
                   </button>
@@ -340,18 +340,18 @@ export default function ExamPanel() {
 
       {/* Phòng thi fullscreen modal */}
       {activeExamId && (
-        <div className="fixed inset-0 z-[60] bg-paper-cream flex flex-col">
-          <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-ink bg-paper-white">
+        <div className="fixed inset-0 z-[60] bg-veil flex flex-col">
+          <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-border bg-paper-white">
             <div className="min-w-0">
               <p className="font-mono text-[10px] text-ink-muted">PHÒNG THI · GIỜ SERVER</p>
               <h3 className="font-display font-bold text-ink truncate">{examTitle}</h3>
             </div>
             <div className="flex items-center gap-3">
               <span
-                className={`font-mono text-lg font-black px-3 py-1 rounded-card-sm border border-ink ${
+                className={`font-mono text-lg font-black px-3 py-1 rounded-card-sm border border-border ${
                   countdown.startsWith("00:") && parseInt(countdown.slice(3), 10) < 5
                     ? "bg-red-600 text-white animate-pulse"
-                    : "bg-accent-lime text-ink"
+                    : "bg-halo/20 text-indigo"
                 }`}
               >
                 {countdown}
@@ -378,9 +378,9 @@ export default function ExamPanel() {
             {questions.map((q) => {
               const ans = answers[q.id];
               return (
-                <div key={q.id} className="p-5 rounded-card border border-ink bg-paper-white space-y-3">
+                <div key={q.id} className="p-5 rounded-card border border-border bg-paper-white space-y-3">
                   <div className="flex items-start gap-2">
-                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-paper-cream border border-ink shrink-0">
+                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-veil border border-border shrink-0">
                       Câu {q.id}
                     </span>
                     <div className="font-sans text-sm text-ink leading-relaxed">
@@ -414,8 +414,8 @@ export default function ExamPanel() {
                             }
                             className={`text-left px-3 py-2 rounded-card-sm border font-sans text-sm ${
                               selected
-                                ? "border-ink bg-accent-lime text-ink font-medium"
-                                : "border-border-subtle hover:border-ink"
+                                ? "border-border bg-halo/20 text-indigo font-medium"
+                                : "border-border-subtle hover:border-indigo"
                             }`}
                           >
                             <span className="font-mono font-bold mr-2">{opt}.</span>
@@ -433,7 +433,7 @@ export default function ExamPanel() {
                         return (
                           <div
                             key={sub.sub_id}
-                            className="flex flex-wrap items-center gap-2 p-2 rounded-card-sm bg-paper-cream border border-border-subtle"
+                            className="flex flex-wrap items-center gap-2 p-2 rounded-card-sm bg-veil border border-border-subtle"
                           >
                             <span className="font-mono text-xs font-bold w-5">{sub.sub_id})</span>
                             <span className="flex-1 font-sans text-xs min-w-[140px]">
@@ -455,8 +455,8 @@ export default function ExamPanel() {
                                   }
                                   className={`px-2.5 py-1 rounded-card-sm border font-mono text-[10px] font-bold ${
                                     val === choice
-                                      ? "bg-accent-orange text-paper-white border-ink"
-                                      : "border-ink bg-paper-white"
+                                      ? "bg-indigo text-paper-white border-border"
+                                      : "border-border bg-paper-white"
                                   }`}
                                 >
                                   {choice ? "Đúng" : "Sai"}
@@ -477,7 +477,7 @@ export default function ExamPanel() {
                         setAnswer({ question_id: q.id, selected_answer: e.target.value })
                       }
                       placeholder="Nhập đáp số..."
-                      className="w-full px-3 py-2 rounded-card-sm border border-ink font-mono text-sm"
+                      className="w-full px-3 py-2 rounded-card-sm border border-border font-mono text-sm"
                     />
                   )}
                 </div>
@@ -487,7 +487,7 @@ export default function ExamPanel() {
 
           {confirmSubmit && (
             <div className="fixed inset-0 z-[70] bg-ink/60 flex items-center justify-center p-4">
-              <div className="bg-paper-white border border-ink rounded-card p-6 max-w-sm w-full space-y-4">
+              <div className="bg-paper-white border border-border rounded-card p-6 max-w-sm w-full space-y-4">
                 <h4 className="font-display font-bold text-lg text-ink">Nộp bài thi?</h4>
                 <p className="font-sans text-sm text-ink-secondary">
                   Đã trả lời {answeredCount}/{questions.length} câu. Sau khi nộp không thể sửa hoặc làm lại.
@@ -496,7 +496,7 @@ export default function ExamPanel() {
                   <button
                     type="button"
                     onClick={() => setConfirmSubmit(false)}
-                    className="px-3 py-2 rounded-card-sm border border-ink font-mono text-xs font-bold inline-flex items-center gap-1"
+                    className="px-3 py-2 rounded-card-sm border border-border font-mono text-xs font-bold inline-flex items-center gap-1"
                   >
                     <X className="w-3.5 h-3.5" />
                     Hủy
@@ -505,7 +505,7 @@ export default function ExamPanel() {
                     type="button"
                     disabled={submitting}
                     onClick={() => doSubmit(false)}
-                    className="px-3 py-2 rounded-card-sm bg-accent-orange text-paper-white border border-ink font-mono text-xs font-bold"
+                    className="px-3 py-2 rounded-card-sm bg-indigo text-paper-white border border-border font-mono text-xs font-bold"
                   >
                     {submitting ? "Đang nộp..." : "Xác nhận nộp"}
                   </button>

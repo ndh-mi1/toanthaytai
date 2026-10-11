@@ -314,7 +314,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-card-sm bg-accent-orange text-paper-white border border-ink font-mono text-xs font-bold hover:brightness-105"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-card-sm bg-indigo text-paper-white border border-border font-mono text-xs font-bold hover:brightness-105"
         >
           <Plus className="w-4 h-4" />
           Tạo đề thi
@@ -325,7 +325,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
         <div
           className={`flex items-start gap-2 p-3 rounded-card-sm border text-sm font-sans ${
             msg.type === "success"
-              ? "bg-accent-lime/30 border-ink text-ink"
+              ? "bg-halo/20 border-border text-ink"
               : "bg-red-50 border-red-400 text-red-800"
           }`}
         >
@@ -339,11 +339,11 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
       )}
 
       {loading ? (
-        <div className="p-8 text-center font-mono text-xs text-ink-muted border border-ink rounded-card bg-paper-white">
+        <div className="p-8 text-center font-mono text-xs text-ink-muted border border-border rounded-card bg-paper-white">
           Đang tải đề thi...
         </div>
       ) : exams.length === 0 ? (
-        <div className="p-10 text-center border border-ink rounded-card bg-paper-white">
+        <div className="p-10 text-center border border-border rounded-card bg-paper-white">
           <ClipboardList className="w-10 h-10 mx-auto text-ink-muted mb-2" />
           <p className="font-display font-bold text-ink">Chưa có đề thi nào</p>
           <p className="font-sans text-sm text-ink-secondary mt-1">
@@ -355,7 +355,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
           {exams.map((exam) => (
             <div
               key={exam.id}
-              className="p-5 rounded-card border border-ink bg-paper-white flex flex-col gap-3"
+              className="p-5 rounded-card border border-border bg-paper-white flex flex-col gap-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <MicroLabel dotColor={exam.is_open ? "lime" : "orange"}>
@@ -377,7 +377,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
                 <button
                   type="button"
                   onClick={() => openReport(exam)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-card-sm border border-ink bg-paper-cream font-mono text-[11px] font-bold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-card-sm border border-border bg-veil font-mono text-[11px] font-bold"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   Kết quả
@@ -399,8 +399,8 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
       {/* Modal tạo đề — studio đầy đủ */}
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 bg-ink/50">
-          <div className="w-full sm:max-w-4xl max-h-[96vh] overflow-y-auto bg-paper-white border border-ink rounded-t-card sm:rounded-card shadow-xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 py-4 border-b border-ink bg-paper-cream">
+          <div className="w-full sm:max-w-4xl max-h-[96vh] overflow-y-auto bg-paper-white border border-border rounded-t-card sm:rounded-card shadow-xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 py-4 border-b border-border bg-veil">
               <div>
                 <MicroLabel dotColor="orange">Tạo đề thi</MicroLabel>
                 <h3 className="font-display font-bold text-xl text-ink">Studio phòng kiểm tra</h3>
@@ -411,7 +411,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="p-2 rounded-card-sm border border-ink hover:bg-paper-white shrink-0"
+                className="p-2 rounded-card-sm border border-border hover:bg-paper-white shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -422,7 +422,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
                 <div
                   className={`flex items-start gap-2 p-3 rounded-card-sm border text-sm ${
                     msg.type === "success"
-                      ? "bg-accent-lime/30 border-ink"
+                      ? "bg-halo/20 border-border"
                       : "bg-red-50 border-red-400 text-red-800"
                   }`}
                 >
@@ -438,7 +438,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
                     required
                     value={form.class_id}
                     onChange={(e) => setForm((f) => ({ ...f, class_id: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-card-sm border border-ink bg-paper-white font-sans text-sm"
+                    className="w-full px-3 py-2 rounded-card-sm border border-border bg-paper-white font-sans text-sm"
                   >
                     <option value="">— Chọn lớp —</option>
                     {classesList.map((c) => (
@@ -459,7 +459,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
                     onChange={(e) =>
                       setForm((f) => ({ ...f, duration_minutes: Number(e.target.value) || 45 }))
                     }
-                    className="w-full px-3 py-2 rounded-card-sm border border-ink font-mono text-sm"
+                    className="w-full px-3 py-2 rounded-card-sm border border-border font-mono text-sm"
                   />
                 </label>
               </div>
@@ -471,7 +471,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
                   value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                   placeholder="VD: Kiểm tra 45 phút — Đạo hàm"
-                  className="w-full px-3 py-2 rounded-card-sm border border-ink font-sans text-sm"
+                  className="w-full px-3 py-2 rounded-card-sm border border-border font-sans text-sm"
                 />
               </label>
 
@@ -482,11 +482,11 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
                   required
                   value={form.opens_at}
                   onChange={(e) => setForm((f) => ({ ...f, opens_at: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-card-sm border border-ink font-mono text-sm"
+                  className="w-full px-3 py-2 rounded-card-sm border border-border font-mono text-sm"
                 />
               </label>
 
-              <div className="space-y-2 p-4 rounded-card-sm border border-ink bg-paper-cream">
+              <div className="space-y-2 p-4 rounded-card-sm border border-border bg-veil">
                 <p className="font-mono text-[11px] font-bold text-ink flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
                   Nguồn câu hỏi
@@ -496,7 +496,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
                   <select
                     value={form.source_assignment_id}
                     onChange={(e) => cloneFromAssignment(e.target.value)}
-                    className="w-full px-3 py-2 rounded-card-sm border border-ink bg-paper-white font-sans text-sm"
+                    className="w-full px-3 py-2 rounded-card-sm border border-border bg-paper-white font-sans text-sm"
                   >
                     <option value="">— Không chọn —</option>
                     {assignmentsList.map((a) => (
@@ -506,7 +506,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
                     ))}
                   </select>
                 </label>
-                <label className="flex items-center gap-2 px-3 py-2 rounded-card-sm border border-dashed border-ink bg-paper-white cursor-pointer hover:bg-accent-lime/20">
+                <label className="flex items-center gap-2 px-3 py-2 rounded-card-sm border border-dashed border-border bg-paper-white cursor-pointer hover:bg-halo/15">
                   <UploadCloud className="w-4 h-4 shrink-0" />
                   <span className="font-sans text-xs">
                     {importing ? "Đang xử lý AI / Excel..." : "Tải PDF / Word / Excel (giống giao BTVN)"}
@@ -544,14 +544,14 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
                 <button
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="px-4 py-2 rounded-card-sm border border-ink font-mono text-xs font-bold"
+                  className="px-4 py-2 rounded-card-sm border border-border font-mono text-xs font-bold"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || questions.length === 0 || importing}
-                  className="px-4 py-2 rounded-card-sm bg-accent-orange text-paper-white border border-ink font-mono text-xs font-bold disabled:opacity-50"
+                  className="px-4 py-2 rounded-card-sm bg-indigo text-paper-white border border-border font-mono text-xs font-bold disabled:opacity-50"
                 >
                   {submitting ? "Đang tạo..." : `Tạo đề (${questions.length} câu)`}
                 </button>
@@ -563,8 +563,8 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
 
       {reportExam && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-ink/50">
-          <div className="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto bg-paper-white border border-ink rounded-t-card sm:rounded-card">
-            <div className="sticky top-0 flex items-center justify-between px-5 py-4 border-b border-ink bg-paper-cream">
+          <div className="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto bg-paper-white border border-border rounded-t-card sm:rounded-card">
+            <div className="sticky top-0 flex items-center justify-between px-5 py-4 border-b border-border bg-veil">
               <div>
                 <MicroLabel dotColor="lime">Kết quả</MicroLabel>
                 <h3 className="font-display font-bold text-lg text-ink">{reportExam.title}</h3>
@@ -572,7 +572,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
               <button
                 type="button"
                 onClick={() => setReportExam(null)}
-                className="p-2 rounded-card-sm border border-ink"
+                className="p-2 rounded-card-sm border border-border"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -585,7 +585,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
               ) : (
                 <table className="w-full text-left text-sm border-collapse">
                   <thead>
-                    <tr className="font-mono text-[11px] border-b border-ink">
+                    <tr className="font-mono text-[11px] border-b border-border">
                       <th className="py-2 pr-2">Học sinh</th>
                       <th className="py-2 pr-2">Bắt đầu</th>
                       <th className="py-2 pr-2">Nộp</th>

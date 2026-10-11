@@ -69,23 +69,23 @@ export const ClassList: React.FC = () => {
       case "khó":
         return {
           label: "Mục Tiêu 9+",
-          style: "bg-orange-50 text-orange-800 border-orange-300",
+          style: "bg-veil text-orange-800 border-orange-300",
         };
       default:
         return {
           label: level,
-          style: "bg-paper-cream text-ink border-ink/20",
+          style: "bg-veil text-ink border-border",
         };
     }
   };
 
   return (
-    <section id="classes" className="py-16 sm:py-24 border-t border-ink/15 bg-paper">
+    <section id="classes" className="py-16 sm:py-24 border-t border-border bg-paper">
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         {/* Header section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div className="max-w-xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-paper-white border border-ink/20 text-xs font-mono font-bold text-accent-orange mb-3 shadow-sm">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-paper-white border border-border text-xs font-mono font-bold text-indigo mb-3 shadow-sm">
               <BookOpen className="w-3.5 h-3.5" />
               <span>CHƯƠNG TRÌNH ĐÀO TẠO</span>
             </div>
@@ -93,12 +93,12 @@ export const ClassList: React.FC = () => {
               Danh sách lớp học
             </h2>
             <p className="font-sans text-sm sm:text-base text-ink-secondary mt-3 leading-relaxed">
-              Chọn khối và trình độ phù hợp. Mỗi lớp duy trì khoảng 50 học sinh để đảm bảo chất lượng theo sát từng em.
+              Toán 10 · 11 · 12 theo năng lực từng em. Khối 12 mở thêm lớp chuyên sâu HSA đồng hành kỳ thi ĐGNL — đăng ký sớm để giữ chỗ và có lộ trình phù hợp.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="ui-chip px-3.5 py-1.5 rounded-pill bg-paper-white border border-ink text-xs font-mono font-bold text-ink shadow-sm">
+            <span className="ui-chip px-3.5 py-1.5 rounded-pill bg-paper-white border border-border text-xs font-mono font-bold text-ink shadow-sm">
               Tổng số {classes.length} lớp đang mở
             </span>
           </div>
@@ -112,7 +112,7 @@ export const ClassList: React.FC = () => {
               <span className="font-mono text-xs font-bold text-ink-muted shrink-0 uppercase tracking-wider">
                 Khối:
               </span>
-              <div className="inline-flex p-1 rounded-pill bg-paper-cream border border-ink/15 gap-1">
+              <div className="inline-flex p-1 rounded-pill bg-veil border border-border gap-1">
                 {[
                   { label: "Tất cả", value: "all" },
                   { label: "Khối 10", value: 10 },
@@ -126,8 +126,8 @@ export const ClassList: React.FC = () => {
                       onClick={() => setSelectedGrade(item.value as any)}
                       className={`px-3.5 py-1 rounded-pill text-xs font-mono font-bold transition-all whitespace-nowrap ${
                         isActive
-                          ? "bg-accent-orange text-paper-white shadow-sm"
-                          : "text-ink hover:text-accent-orange"
+                          ? "bg-indigo text-paper-white shadow-sm"
+                          : "text-ink hover:text-indigo"
                       }`}
                     >
                       {item.label}
@@ -142,7 +142,7 @@ export const ClassList: React.FC = () => {
               <span className="font-mono text-xs font-bold text-ink-muted shrink-0 uppercase tracking-wider">
                 Trình độ:
               </span>
-              <div className="inline-flex p-1 rounded-pill bg-paper-cream border border-ink/15 gap-1">
+              <div className="inline-flex p-1 rounded-pill bg-veil border border-border gap-1">
                 {[
                   { label: "Tất cả mức", value: "all" },
                   { label: "Dễ (Cơ bản)", value: "dễ" },
@@ -157,7 +157,7 @@ export const ClassList: React.FC = () => {
                       className={`px-3.5 py-1 rounded-pill text-xs font-mono font-bold transition-all whitespace-nowrap ${
                         isActive
                           ? "bg-ink text-paper-white shadow-sm"
-                          : "text-ink hover:text-accent-orange"
+                          : "text-ink hover:text-indigo"
                       }`}
                     >
                       {item.label}
@@ -188,8 +188,8 @@ export const ClassList: React.FC = () => {
           </div>
         ) : classes.length === 0 ? (
           <div className="doppel-shell">
-            <div className="doppel-core bg-paper-cream p-12 text-center space-y-4">
-              <div className="w-14 h-14 rounded-full bg-accent-orange/20 border-2 border-accent-orange flex items-center justify-center mx-auto text-accent-orange font-black text-2xl">
+            <div className="doppel-core bg-veil p-12 text-center space-y-4">
+              <div className="w-14 h-14 rounded-full bg-indigo/20 border-2 border-indigo flex items-center justify-center mx-auto text-indigo font-black text-2xl">
                 ∑
               </div>
               <h3 className="font-display font-black text-2xl text-ink">
@@ -201,7 +201,7 @@ export const ClassList: React.FC = () => {
               <div className="pt-2">
                 <a
                   href="#contact"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-pill bg-accent-orange text-paper-white font-mono text-xs font-bold hover:bg-[#e05600] transition-colors shadow-sm"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-pill bg-indigo text-paper-white font-mono text-xs font-bold hover:bg-royal transition-colors shadow-sm"
                 >
                   <span>Đăng ký nhận lịch mở lớp</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -211,7 +211,7 @@ export const ClassList: React.FC = () => {
           </div>
         ) : filteredClasses.length === 0 ? (
           <div className="doppel-shell">
-            <div className="doppel-core bg-paper-cream p-10 text-center">
+            <div className="doppel-core bg-veil p-10 text-center">
               <p className="font-display font-bold text-xl text-ink">
                 Không tìm thấy lớp học phù hợp với bộ lọc
               </p>
@@ -251,11 +251,11 @@ export const ClassList: React.FC = () => {
                             {levelBadge.label}
                           </span>
                           {isFull ? (
-                            <span className="px-2.5 py-0.5 rounded-pill bg-accent-orange text-paper-white text-[10px] font-mono font-bold">
+                            <span className="px-2.5 py-0.5 rounded-pill bg-indigo text-paper-white text-[10px] font-mono font-bold">
                               Đã đủ
                             </span>
                           ) : (
-                            <span className="px-2.5 py-0.5 rounded-pill bg-accent-lime text-ink text-[10px] font-mono font-bold border border-ink/20">
+                            <span className="px-2.5 py-0.5 rounded-pill bg-halo/20 text-indigo text-[10px] font-mono font-bold border border-border">
                               Còn ~{seatsLeft}
                             </span>
                           )}
@@ -263,20 +263,20 @@ export const ClassList: React.FC = () => {
                       </div>
 
                       {/* Class Title */}
-                      <h3 className="font-display font-black text-2xl text-ink tracking-tight mb-4 group-hover:text-accent-orange transition-colors">
+                      <h3 className="font-display font-black text-2xl text-ink tracking-tight mb-4 group-hover:text-indigo transition-colors">
                         Lớp {cls.name}
                       </h3>
 
                       {/* Schedule and Info Box */}
-                      <div className="space-y-2 p-3.5 rounded-card-sm border border-border-subtle bg-paper-cream mb-5 text-xs font-mono text-ink">
+                      <div className="space-y-2 p-3.5 rounded-card-sm border border-border-subtle bg-veil mb-5 text-xs font-mono text-ink">
                         <div className="flex items-center gap-2">
-                          <Calendar className="w-3.5 h-3.5 text-accent-orange shrink-0" />
+                          <Calendar className="w-3.5 h-3.5 text-indigo shrink-0" />
                           <span className="font-semibold truncate">
                             {cls.schedule_day || "Đang xếp lịch học"}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Clock className="w-3.5 h-3.5 text-accent-orange shrink-0" />
+                          <Clock className="w-3.5 h-3.5 text-indigo shrink-0" />
                           <span className="truncate">
                             {cls.schedule_time || "19:00 - 21:00"}
                           </span>
@@ -300,10 +300,10 @@ export const ClassList: React.FC = () => {
                           </span>
                           <span className="font-bold text-ink">{fillPercentage}%</span>
                         </div>
-                        <div className="w-full bg-paper-cream border border-ink/20 rounded-full h-2.5 p-[1px] overflow-hidden">
+                        <div className="w-full bg-veil border border-border rounded-full h-2.5 p-[1px] overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-500 ${
-                              isFull ? "bg-accent-orange" : "bg-striped-lime"
+                              isFull ? "bg-indigo" : "bg-indigo"
                             }`}
                             style={{ width: `${fillPercentage}%` }}
                           />
@@ -318,7 +318,7 @@ export const ClassList: React.FC = () => {
                       </span>
                       <a
                         href="#contact"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-pill bg-paper-cream hover:bg-accent-orange hover:text-paper-white text-ink font-mono text-xs font-bold border border-ink/20 transition-all duration-150 group/btn"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-pill bg-veil hover:bg-royal hover:text-paper-white text-ink font-mono text-xs font-bold border border-border transition-all duration-150 group/btn"
                       >
                         <span>Đăng ký lớp</span>
                         <ArrowRight className="w-3 h-3 group-hover/btn:translate-x-0.5 transition-transform" />
