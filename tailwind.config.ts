@@ -71,20 +71,15 @@ const config: Config = {
       },
       fontFamily: {
         display: [
-          "var(--font-bricolage)",
+          "Bricolage Grotesque",
           "Segoe UI",
           "Helvetica Neue",
           "Arial",
           "sans-serif",
         ],
-        sans: [
-          "var(--font-inter)",
-          "Segoe UI",
-          "system-ui",
-          "sans-serif",
-        ],
+        sans: ["Inter", "Segoe UI", "system-ui", "sans-serif"],
         mono: [
-          "var(--font-jetbrains)",
+          "JetBrains Mono",
           "ui-monospace",
           "Cascadia Code",
           "Consolas",

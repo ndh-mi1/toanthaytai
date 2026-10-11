@@ -156,23 +156,23 @@ colors: {
 
 ## 3. Typography system
 
-Typography là trụ cột nhận diện. Stack hiện có trong `src/app/layout.tsx` qua `next/font/google` **được giữ** (không bắt buộc thêm font mới):
+Typography là trụ cột nhận diện. Font **self-host qua `@fontsource`** (`src/styles/fonts.css`) — không dùng `next/font/google` trên production (tránh lỗi class hash lệch CSS trên Vercel).
 
-| Vai trò | Font | CSS variable / class |
+| Vai trò | Font | Tailwind class |
 |---|---|---|
-| Display / heading | **Bricolage Grotesque** | `--font-display` / `font-display` |
-| Body / UI | **Inter** | `--font-sans` / `font-sans` (trên `body`) |
-| Meta / code / tabular | **JetBrains Mono** | `--font-mono` / `font-mono` |
+| Display / heading | **Bricolage Grotesque** | `font-display` |
+| Body / UI | **Inter** | `font-sans` (trên `body`) |
+| Meta / code / tabular | **JetBrains Mono** | `font-mono` |
 
-**Fallback (bắt buộc khai báo trong font stack):**
+**Fallback (bắt buộc trong Tailwind `fontFamily`):**
 
 ```txt
-Display: var(--font-display), "Segoe UI", "Helvetica Neue", Arial, sans-serif
-Sans:    var(--font-sans), "Segoe UI", system-ui, sans-serif
-Mono:    var(--font-mono), ui-monospace, "Cascadia Code", Consolas, monospace
+Display: "Bricolage Grotesque", "Segoe UI", "Helvetica Neue", Arial, sans-serif
+Sans:    Inter, "Segoe UI", system-ui, sans-serif
+Mono:    "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace
 ```
 
-Hỗ trợ tiếng Việt / Unicode: Inter + Bricolage Grotesque đủ dấu; không thay bằng font chỉ Latin.
+Hỗ trợ tiếng Việt / Unicode: các gói `@fontsource/*` đã kèm subset vietnamese.
 
 ### 3.1 Type scale
 
@@ -195,7 +195,7 @@ Hỗ trợ tiếng Việt / Unicode: Inter + Bricolage Grotesque đủ dấu; kh
 - Body không dùng weight ≥700 trừ nhấn inline.
 - `label` / eyebrow: `uppercase` + `font-mono` hoặc `font-sans` semibold — chọn **một** convention trong cùng màn hình.
 - Số liệu điểm / %: `font-variant-numeric: tabular-nums` (Tailwind `tabular-nums`).
-- Không tải thêm Google Font ngoài stack hiện có trừ khi product owner yêu cầu.
+- Không chuyển lại sang `next/font/google` trừ khi đã xác minh class hash HTML khớp CSS trên production.
 
 ---
 
@@ -447,7 +447,7 @@ Pill nhỏ (`rounded-full`), text 11–12px semibold — có thể kèm chấm m
 - **Next.js 14** App Router · **React** · **Tailwind CSS** · **Supabase**
 - UI primitives: `src/components/ui/*` (CVA / Radix-style)
 - Icons: `lucide-react`
-- Fonts: `next/font` trong `src/app/layout.tsx`
+- Fonts: `@fontsource/*` qua `src/styles/fonts.css` (Inter, Bricolage Grotesque, JetBrains Mono)
 - Brand mark: component logo Σ-T hiện có
 
 ### 10.2 File cần đụng khi migrate UI (theo task riêng — không nằm trong task viết tài liệu này)

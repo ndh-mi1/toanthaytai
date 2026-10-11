@@ -401,6 +401,7 @@
   3. **Monogram Σ-T (ADR-30):** giữ hình dạng; màu logo/favicon = indigo–royal + halo (không lime trên cam).
   4. **Hero Landing:** composition editorial (không card đôi); khung kép quanh ảnh thầy; typography một dòng tiêu đề.
   5. **Copy Landing:** thông điệp *Xuất phát sớm – nắm chắc lợi thế để dẫn đầu*; khối 12 chuyên sâu HSA; địa chỉ Đồng Sậy - Đan Phượng; hotline `096 122 36 80`; 4 lý do tin chọn (HUST, thực chiến+Casio, trợ giảng, cơ sở) trong `mockData` + sections.
+  6. **Font production (2026-10-11):** Bỏ `next/font/google` — HTML class hash lệch CSS trên Vercel khiến `--font-*` không gắn → fallback system. Dùng `@fontsource/inter` + `bricolage-grotesque` + `jetbrains-mono` (`src/styles/fonts.css`); Tailwind `fontFamily` tên cố định (`Inter`, `Bricolage Grotesque`, `JetBrains Mono`).
 - **Lý do:** Chuẩn hóa nhận diện cao cấp, nhất quán Admin/Portal/Landing; nội dung tuyển sinh bám chiến dịch thực tế của trung tâm. Thay thế ADR-08 (cam brand).
 
 ---

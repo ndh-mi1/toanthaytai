@@ -12,6 +12,9 @@
     "test:audit": "tsx scripts/verify_security_and_routes.ts && tsx scripts/verify_homework.ts && tsx scripts/verify_attendance_system.ts && tsx scripts/test-latex-hygiene.ts && tsx scripts/verify_exams.ts"
   },
   "dependencies": {
+    "@fontsource/bricolage-grotesque": "^5.3.0",
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.2",
     "@types/katex": "^0.16.8",
