@@ -111,15 +111,15 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-paper flex flex-col justify-between p-4 sm:p-8 selection:bg-veil selection:text-ink">
+    <div className="min-h-screen bg-paper flex flex-col justify-between p-4 sm:p-8 selection:bg-veil selection:text-ink pb-[max(1rem,env(safe-area-inset-bottom))]">
       {/* Top Navigation Bar */}
-      <header className="max-w-7xl mx-auto w-full flex items-center justify-between pb-6 border-b border-border">
+      <header className="max-w-7xl mx-auto w-full flex items-center justify-between pb-4 sm:pb-6 border-b border-border pt-[env(safe-area-inset-top)]">
         <Link
           href="/"
-          className="group inline-flex items-center gap-2.5 font-mono text-xs font-bold text-ink hover:text-indigo transition-colors"
+          className="group inline-flex items-center gap-2.5 min-h-[44px] font-mono text-xs font-bold text-ink hover:text-indigo transition-colors"
         >
-          <span className="w-7 h-7 rounded-full bg-white border border-border flex items-center justify-center group-hover:-translate-x-0.5 transition-transform">
-            <ArrowLeft className="w-3.5 h-3.5" />
+          <span className="w-9 h-9 rounded-full bg-white border border-border flex items-center justify-center group-hover:-translate-x-0.5 transition-transform">
+            <ArrowLeft className="w-4 h-4" />
           </span>
           <span>Về trang chủ</span>
         </Link>
@@ -133,9 +133,9 @@ export default function LoginPage() {
       </header>
 
       {/* Main Login Card Area */}
-      <main className="my-auto py-8 sm:py-12 flex justify-center items-center">
+      <main className="my-auto py-6 sm:py-12 flex justify-center items-center">
         <div className="doppel-shell w-full max-w-md">
-          <div className="doppel-core bg-paper-white p-7 sm:p-10 relative overflow-hidden">
+          <div className="doppel-core bg-paper-white p-5 sm:p-10 relative overflow-hidden">
             {/* Halftone corner watermark */}
             <div className="absolute -top-12 -right-12 w-40 h-40 bg-halftone-pattern opacity-10 pointer-events-none rounded-full" />
 
@@ -146,11 +146,11 @@ export default function LoginPage() {
                 <StatusPill variant="lime">Nội bộ</StatusPill>
               </div>
 
-              <h1 className="font-display font-black text-3xl sm:text-4xl text-ink tracking-tight mb-2">
+              <h1 className="font-display font-black text-2xl sm:text-4xl text-ink tracking-tight mb-2">
                 Đăng nhập
               </h1>
-              <p className="font-sans text-xs sm:text-sm text-ink-secondary leading-relaxed mb-6">
-                Cổng đăng nhập chung dành cho Học sinh, Trợ giảng và Admin. Vui lòng sử dụng tài khoản do trung tâm cấp.
+              <p className="font-sans text-sm text-ink-secondary leading-relaxed mb-6">
+                Dùng tài khoản do trung tâm cấp (học sinh, trợ giảng, admin).
               </p>
 
               {/* Error Alert Box */}
@@ -192,11 +192,11 @@ export default function LoginPage() {
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="vd: huy.nguyendinh"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-card-sm border border-border bg-veil text-sm font-sans focus:outline-none focus:ring-2 focus:ring-halo/40 focus:border-indigo text-ink transition-all"
+                      className="w-full min-h-[48px] pl-10 pr-4 py-3 rounded-card-sm border border-border bg-veil text-base font-sans focus:outline-none focus:ring-2 focus:ring-halo/40 focus:border-indigo text-ink transition-all"
                     />
                   </div>
                   <span className="block font-mono text-[10px] text-muted">
-                    Nhập tên đăng nhập (không cần đuôi email)
+                    Không cần đuôi email
                   </span>
                 </div>
 
@@ -209,7 +209,7 @@ export default function LoginPage() {
                       href="https://zalo.me/0961223680"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[11px] font-mono font-semibold text-indigo hover:underline whitespace-nowrap"
+                      className="min-h-[44px] inline-flex items-center text-xs font-mono font-semibold text-indigo hover:underline whitespace-nowrap"
                     >
                       Quên mật khẩu?
                     </a>
@@ -225,18 +225,19 @@ export default function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-10 pr-11 py-2.5 rounded-card-sm border border-border bg-veil text-sm font-sans focus:outline-none focus:ring-2 focus:ring-halo/40 focus:border-indigo text-ink transition-all font-mono"
+                      className="w-full min-h-[48px] pl-10 pr-12 py-3 rounded-card-sm border border-border bg-veil text-base font-sans focus:outline-none focus:ring-2 focus:ring-halo/40 focus:border-indigo text-ink transition-all font-mono"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted hover:text-ink transition-colors"
+                      className="absolute inset-y-0 right-0 w-12 flex items-center justify-center text-muted hover:text-ink transition-colors"
                       title={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                      aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                     >
                       {showPassword ? (
-                        <EyeOff className="w-4 h-4" />
+                        <EyeOff className="w-5 h-5" />
                       ) : (
-                        <Eye className="w-4 h-4" />
+                        <Eye className="w-5 h-5" />
                       )}
                     </button>
                   </div>
@@ -246,9 +247,9 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="group w-full py-3 px-6 rounded-pill bg-indigo hover:bg-royal text-white border border-indigo font-sans font-bold text-sm transition-colors duration-150 flex items-center justify-between shadow-editorial active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="group w-full min-h-[52px] py-3.5 px-6 rounded-pill bg-indigo hover:bg-royal text-white border border-indigo font-sans font-bold text-base transition-colors duration-150 flex items-center justify-between shadow-editorial active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    <span>{loading ? "Đang xác thực..." : "Đăng nhập hệ thống"}</span>
+                    <span>{loading ? "Đang xác thực..." : "Đăng nhập"}</span>
                     <span className="w-7 h-7 rounded-full bg-ink text-white flex items-center justify-center group-hover:translate-x-0.5 transition-transform shrink-0">
                       <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
                     </span>

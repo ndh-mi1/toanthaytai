@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@/styles/fonts.css";
 import "./globals.css";
 import "katex/dist/katex.min.css";
@@ -15,6 +15,19 @@ export const metadata: Metadata = {
     apple: [{ url: "/logo.svg", type: "image/svg+xml" }],
     shortcut: "/icon.svg",
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Lớp Toán Thầy Tài",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: "#f7f6f2",
 };
 
 export default function RootLayout({

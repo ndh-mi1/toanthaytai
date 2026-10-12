@@ -50,6 +50,29 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Mobile portal: safe-area + vùng chạm tối thiểu */
+.portal-safe-bottom {
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.portal-bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+@media (max-width: 639px) {
+  .portal-modal-sheet {
+    max-height: 100dvh !important;
+    height: 100dvh;
+    border-radius: 0 !important;
+    margin: 0 !important;
+  }
+}
+
 *:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
