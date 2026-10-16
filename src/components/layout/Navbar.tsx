@@ -28,7 +28,7 @@ export const Navbar: React.FC = () => {
         setName(
           session.user.user_metadata?.full_name || session.user.email?.split("@")[0]
         );
-        setRole(session.user.user_metadata?.role || "student");
+        setRole(null);
         try {
           const { data } = await supabase
             .from("users")
@@ -57,7 +57,18 @@ export const Navbar: React.FC = () => {
         setName(
           session.user.user_metadata?.full_name || session.user.email?.split("@")[0]
         );
-        setRole(session.user.user_metadata?.role || "student");
+        setRole(null);
+        void supabase
+          .from("users")
+          .select("role, full_name")
+          .eq("id", session.user.id)
+          .single()
+          .then(({ data }) => {
+            if (data) {
+              setRole(data.role);
+              setName(data.full_name);
+            }
+          });
       } else {
         setUser(null);
         setRole(null);

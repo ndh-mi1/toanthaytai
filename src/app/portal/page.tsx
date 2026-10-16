@@ -48,10 +48,12 @@ import {
   getSessionRemainingTime,
 } from "@/lib/attendance-helpers";
 import { useNowTick } from "@/hooks/useNowTick";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { MathText } from "@/components/ui/MathText";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import ExamPanel from "@/components/portal/ExamPanel";
 import VideoLibrary from "@/components/portal/VideoLibrary";
+import { PortalSectionHeader } from "@/components/portal/PortalSectionHeader";
 
 interface UserProfile {
   id: string;
@@ -144,6 +146,8 @@ export default function StudentPortalPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [deepLinkVideoId, setDeepLinkVideoId] = useState<string | null>(null);
+  const [examStats, setExamStats] = useState({ total: 0, open: 0 });
+  const [videoPlayerOpen, setVideoPlayerOpen] = useState(false);
 
   // Lớp học & Smart Suggestion
   const [enrolledClasses, setEnrolledClasses] = useState<EnrolledClassItem[]>([]);
@@ -170,7 +174,7 @@ export default function StudentPortalPage() {
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // Điểm danh GPS (Tuần 3 - ADR-02, ADR-03, ADR-14)
+  // Điểm danh GPS
   const [activeAttendanceSessions, setActiveAttendanceSessions] = useState<ActiveSessionResponse[]>([]);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [checkingInId, setCheckingInId] = useState<string | null>(null);
@@ -189,17 +193,7 @@ export default function StudentPortalPage() {
     30_000
   );
 
-  // Khóa cuộn trang khi modal mở
-  useEffect(() => {
-    if (selectedAssignment) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-    }
-    return () => {
-      document.body.style.overflow = "unset";
-    };
-  }, [selectedAssignment]);
+  useBodyScrollLock(!!selectedAssignment || !!zoomImageUrl || videoPlayerOpen);
 
   useEffect(() => {
     async function loadUser() {
@@ -216,30 +210,32 @@ export default function StudentPortalPage() {
           .eq("id", user.id)
           .single();
 
+        // Chỉ tin public.users — staff đã bị layout chặn
+        if (!dbUser || dbUser.role !== "student") {
+          router.replace(
+            dbUser?.role === "admin" || dbUser?.role === "ta"
+              ? "/admin"
+              : "/login"
+          );
+          return;
+        }
+
         const resolvedUsername =
           user.user_metadata?.username ||
-          dbUser?.username ||
+          dbUser.username ||
           user.email?.replace("@lophoc.internal", "") ||
           "hocsinh";
 
-        if (dbUser) {
-          setProfile({
-            id: dbUser.id,
-            username: resolvedUsername,
-            full_name: dbUser.full_name,
-            role: dbUser.role,
-            phone: dbUser.phone,
-          });
-        } else {
-          setProfile({
-            id: user.id,
-            username: resolvedUsername,
-            full_name: user.user_metadata?.full_name || "Học sinh",
-            role: user.user_metadata?.role || "student",
-          });
-        }
+        setProfile({
+          id: dbUser.id,
+          username: resolvedUsername,
+          full_name: dbUser.full_name,
+          role: dbUser.role,
+          phone: dbUser.phone,
+        });
       } catch (err) {
         console.error("Lỗi tải thông tin học sinh:", err);
+        router.replace("/login");
       } finally {
         setLoading(false);
       }
@@ -412,7 +408,7 @@ export default function StudentPortalPage() {
     );
   };
 
-  // Học sinh check-in bằng Mã PIN lớp học (Gợi ý 6)
+  // PIN + GPS (PIN xác thực phụ — vẫn bắt buộc vị trí trong bán kính)
   const handleStudentPinCheckIn = async (sessionId: string, pinInputVal?: string) => {
     const pin = (pinInputVal || pinInputs[sessionId] || "").trim();
     if (!pin) {
@@ -426,6 +422,17 @@ export default function StudentPortalPage() {
       return;
     }
 
+    if (!navigator.geolocation) {
+      setCheckInMsg((prev) => ({
+        ...prev,
+        [sessionId]: {
+          type: "error",
+          text: "Trình duyệt không hỗ trợ GPS. Không thể điểm danh.",
+        },
+      }));
+      return;
+    }
+
     setCheckingInId(sessionId);
     setCheckInMsg((prev) => {
       const copy = { ...prev };
@@ -433,56 +440,95 @@ export default function StudentPortalPage() {
       return copy;
     });
 
-    try {
-      const res = await fetch("/api/attendance/check-in", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          session_id: sessionId,
-          pin_code: pin,
-        }),
-      });
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const res = await fetch("/api/attendance/check-in", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              session_id: sessionId,
+              pin_code: pin,
+              latitude: pos.coords.latitude,
+              longitude: pos.coords.longitude,
+            }),
+          });
 
-      const data = await res.json();
-      if (!res.ok) {
+          const data = await res.json();
+          if (!res.ok) {
+            setCheckInMsg((prev) => ({
+              ...prev,
+              [sessionId]: {
+                type: "error",
+                text: data.error || "Mã PIN không chính xác hoặc phiên đã kết thúc.",
+              },
+            }));
+            return;
+          }
+
+          setCheckInMsg((prev) => ({
+            ...prev,
+            [sessionId]: {
+              type: data.success ? "success" : "error",
+              text: data.message || "Đã xử lý điểm danh bằng PIN.",
+              distance_m: data.distance_m,
+            },
+          }));
+
+          await loadActiveAttendance();
+        } catch (err: any) {
+          setCheckInMsg((prev) => ({
+            ...prev,
+            [sessionId]: {
+              type: "error",
+              text: err.message || "Lỗi kết nối máy chủ.",
+            },
+          }));
+        } finally {
+          setCheckingInId(null);
+        }
+      },
+      (err) => {
+        setCheckingInId(null);
+        let errorMsg = "Không thể lấy toạ độ GPS. Vui lòng cấp quyền vị trí cho trình duyệt.";
+        if (err.code === err.PERMISSION_DENIED) {
+          errorMsg =
+            "Bạn đã từ chối quyền truy cập vị trí. Vui lòng bật Location rồi nhập PIN lại.";
+        }
         setCheckInMsg((prev) => ({
           ...prev,
-          [sessionId]: {
-            type: "error",
-            text: data.error || "Mã PIN không chính xác hoặc phiên đã kết thúc.",
-          },
+          [sessionId]: { type: "error", text: errorMsg },
         }));
-        return;
-      }
-
-      setCheckInMsg((prev) => ({
-        ...prev,
-        [sessionId]: {
-          type: "success",
-          text: data.message || "Điểm danh thành công bằng Mã PIN lớp học!",
-          distance_m: 0,
-        },
-      }));
-
-      await loadActiveAttendance();
-    } catch (err: any) {
-      setCheckInMsg((prev) => ({
-        ...prev,
-        [sessionId]: {
-          type: "error",
-          text: err.message || "Lỗi kết nối máy chủ.",
-        },
-      }));
-    } finally {
-      setCheckingInId(null);
-    }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
   };
 
-  // Deep-link video: /portal?video={id}
+  // Deep-link: ?video= · ?section=
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const videoId = new URLSearchParams(window.location.search).get("video");
+    const params = new URLSearchParams(window.location.search);
+    const videoId = params.get("video");
     if (videoId) setDeepLinkVideoId(videoId);
+
+    const section = params.get("section");
+    const allowed = [
+      "portal-attendance",
+      "portal-exams",
+      "portal-videos",
+      "portal-homework",
+      "portal-classes",
+      "portal-home",
+    ];
+    if (section && allowed.includes(section)) {
+      // Đợi layout render
+      setTimeout(() => {
+        document.getElementById(section)?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 400);
+    }
   }, []);
 
   // Tự động kiểm tra nếu học sinh quét mã QR (mở link chứa checkin_session và pin/token)
@@ -494,46 +540,81 @@ export default function StudentPortalPage() {
     const token = urlParams.get("token");
 
     if (checkinSession && (pin || token)) {
+      if (!navigator.geolocation) {
+        setCheckInMsg((prev) => ({
+          ...prev,
+          [checkinSession]: {
+            type: "error",
+            text: "Trình duyệt không hỗ trợ GPS. Không thể điểm danh qua QR.",
+          },
+        }));
+        return;
+      }
+
       setCheckingInId(checkinSession);
-      fetch("/api/attendance/check-in", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          session_id: checkinSession,
-          pin_code: pin,
-          qr_token: token,
-        }),
-      })
-        .then((r) => r.json())
-        .then((data) => {
-          if (data.success) {
-            setCheckInMsg((prev) => ({
-              ...prev,
-              [checkinSession]: {
-                type: "success",
-                text: "🎉 Quét mã QR lớp học thành công! Bạn đã được điểm danh.",
-                distance_m: 0,
-              },
-            }));
-            loadActiveAttendance();
-            // Xóa query param khỏi thanh địa chỉ để tránh check-in lặp lại khi F5
-            window.history.replaceState({}, document.title, window.location.pathname);
-          } else {
-            setCheckInMsg((prev) => ({
-              ...prev,
-              [checkinSession]: {
-                type: "error",
-                text: data.error || "Mã QR đã hết hạn. Vui lòng quét lại mã mới trên màn hình lớp.",
-              },
-            }));
-          }
-        })
-        .catch((err) => {
-          console.error("Lỗi tự động check-in qua QR:", err);
-        })
-        .finally(() => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          fetch("/api/attendance/check-in", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              session_id: checkinSession,
+              pin_code: pin,
+              qr_token: token,
+              latitude: pos.coords.latitude,
+              longitude: pos.coords.longitude,
+            }),
+          })
+            .then((r) => r.json())
+            .then((data) => {
+              if (data.success) {
+                setCheckInMsg((prev) => ({
+                  ...prev,
+                  [checkinSession]: {
+                    type: "success",
+                    text:
+                      data.message ||
+                      "Quét mã QR thành công! Bạn đã được điểm danh.",
+                    distance_m: data.distance_m,
+                  },
+                }));
+                loadActiveAttendance();
+                window.history.replaceState(
+                  {},
+                  document.title,
+                  window.location.pathname
+                );
+              } else {
+                setCheckInMsg((prev) => ({
+                  ...prev,
+                  [checkinSession]: {
+                    type: "error",
+                    text:
+                      data.error ||
+                      "Mã QR đã hết hạn hoặc bạn ngoài bán kính lớp.",
+                  },
+                }));
+              }
+            })
+            .catch((err) => {
+              console.error("Lỗi tự động check-in qua QR:", err);
+            })
+            .finally(() => {
+              setCheckingInId(null);
+            });
+        },
+        () => {
           setCheckingInId(null);
-        });
+          setCheckInMsg((prev) => ({
+            ...prev,
+            [checkinSession]: {
+              type: "error",
+              text: "Cần bật quyền vị trí để điểm danh qua QR tại lớp.",
+            },
+          }));
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
     }
   }, [profile]);
 
@@ -792,6 +873,11 @@ export default function StudentPortalPage() {
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("section", id);
+      window.history.replaceState({}, "", url.pathname + "?" + url.searchParams.toString());
+    }
   };
 
   return (
@@ -806,9 +892,7 @@ export default function StudentPortalPage() {
                   <span className="font-display font-extrabold text-base sm:text-xl text-ink truncate">
                     {profile?.full_name || "Cổng học tập"}
                   </span>
-                  <span className="hidden sm:inline-flex">
-                    <StatusPill variant="lavender">Học sinh</StatusPill>
-                  </span>
+                  <StatusPill variant="lavender">Học sinh</StatusPill>
                 </div>
                 <span className="font-mono text-[10px] text-ink-muted block mt-0.5 truncate">
                   @{profile?.username || "portal"}
@@ -979,10 +1063,18 @@ export default function StudentPortalPage() {
             },
             {
               label: "Bài thi",
-              value: "Sắp có",
-              sub: "Phòng thi online",
-              icon: Clock,
-              color: "text-ink",
+              value:
+                examStats.total > 0
+                  ? `${examStats.open}/${examStats.total} đề`
+                  : "0 đề",
+              sub:
+                examStats.open > 0
+                  ? "Có đề đang mở"
+                  : examStats.total > 0
+                    ? "Chưa có đề mở"
+                    : "Phòng thi online",
+              icon: ClipboardCheck,
+              color: examStats.open > 0 ? "text-indigo font-bold" : "text-ink",
             },
           ].map((stat, idx) => {
             const Icon = stat.icon;
@@ -1093,7 +1185,7 @@ export default function StudentPortalPage() {
                           <div>
                             <p className="font-bold">{feedback.text}</p>
                             <p className="text-[11px] text-ink-muted mt-1">
-                              (ADR-03: Tọa độ GPS của bạn được tính toán và xóa ngay, không lưu trên máy chủ)
+                              Tọa độ GPS chỉ dùng để tính khoảng cách rồi bị hủy — không lưu trên máy chủ.
                             </p>
                           </div>
                         </div>
@@ -1165,7 +1257,7 @@ export default function StudentPortalPage() {
                                 className="w-full touch-target text-center py-2.5 font-mono text-xs text-ink-muted hover:text-ink underline flex items-center justify-center gap-1.5 transition-colors"
                               >
                                 <KeyRound className="w-4 h-4 text-indigo" />
-                                <span>Lỗi GPS? Nhập mã PIN 4 số</span>
+                                <span>Có mã PIN bảng? Nhập + GPS</span>
                               </button>
                             ) : (
                               <div className="p-3 bg-veil rounded-card border border-border/40 space-y-3 animate-fadeIn">
@@ -1230,19 +1322,21 @@ export default function StudentPortalPage() {
         )}
         </div>
 
-        {/* ======================================================== */}
-        {/* SECTION: KIỂM TRA TRÊN LỚP (TUẦN 6 — ADR-04)             */}
-        {/* ======================================================== */}
         <div id="portal-exams" className="mb-10 sm:mb-12 scroll-mt-20 sm:scroll-mt-8">
-          <ExamPanel />
+          <ExamPanel
+            onExamsLoaded={(exams) => {
+              const open = exams.filter(
+                (e) => !e.attempt?.is_submitted && new Date(e.opens_at) <= new Date()
+              ).length;
+              setExamStats({ total: exams.length, open });
+            }}
+          />
         </div>
 
-        {/* ======================================================== */}
-        {/* SECTION: VIDEO BÀI GIẢNG DÙNG CHUNG (TUẦN 7 — ADR-34)    */}
-        {/* ======================================================== */}
-        <div className="mb-10 sm:mb-12">
+        <div id="portal-videos" className="mb-10 sm:mb-12 scroll-mt-20 sm:scroll-mt-8">
           <VideoLibrary
             initialVideoId={deepLinkVideoId}
+            onPlayerOpenChange={setVideoPlayerOpen}
             onClearDeepLink={() => {
               setDeepLinkVideoId(null);
               if (typeof window !== "undefined") {
@@ -1254,22 +1348,12 @@ export default function StudentPortalPage() {
           />
         </div>
 
-        {/* ======================================================== */}
-        {/* SECTION: BÀI TẬP VỀ NHÀ & DEADLINE (ƯU TIÊN PHIÊN 4)     */}
-        {/* ======================================================== */}
         <div id="portal-homework" className="space-y-4 mb-10 sm:mb-12 scroll-mt-20 sm:scroll-mt-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display font-extrabold text-lg sm:text-xl text-ink flex items-center gap-2">
-                <FileCheck2 className="w-5 h-5 text-indigo shrink-0" />
-                <span className="whitespace-nowrap">Bài tập ({assignments.length})</span>
-              </h2>
-              <p className="font-sans text-sm text-ink-secondary mt-0.5">
-                Làm online, nộp trước hạn, xem điểm ngay.
-              </p>
-            </div>
-
-            {/* Filter Tabs — scroll ngang trên mobile */}
+          <PortalSectionHeader
+            label="Bài tập"
+            title={`Bài tập (${assignments.length})`}
+            description="Làm online, nộp trước hạn, xem điểm ngay."
+            actions={
             <div className="inline-flex p-1 bg-veil rounded-card-sm border border-border self-stretch sm:self-auto font-mono text-xs overflow-x-auto max-w-full">
               <button
                 onClick={() => setAssignmentFilter("all")}
@@ -1302,7 +1386,8 @@ export default function StudentPortalPage() {
                 Đã nộp ({submittedCount})
               </button>
             </div>
-          </div>
+            }
+          />
 
           {assignmentsLoading ? (
             <div className="p-8 text-center bg-paper-white rounded-card border border-border font-mono text-xs text-ink-muted">
@@ -1321,6 +1406,24 @@ export default function StudentPortalPage() {
               <p className="font-sans text-xs text-ink-secondary mt-1">
                 Khi Thầy Tài hoặc Trợ giảng giao bài tập mới, thông tin deadline và phiếu trắc nghiệm sẽ hiển thị tại đây.
               </p>
+              {assignmentFilter !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => setAssignmentFilter("all")}
+                  className="mt-4 px-4 py-2 rounded-pill bg-indigo text-paper-white font-mono text-xs font-bold border border-border hover:bg-royal"
+                >
+                  Xem tất cả bài tập
+                </button>
+              )}
+              {assignmentFilter === "all" && (
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("portal-videos")}
+                  className="mt-4 px-4 py-2 rounded-pill bg-veil text-ink font-mono text-xs font-bold border border-border hover:border-indigo"
+                >
+                  Xem bài giảng
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" data-clock={deadlineClock}>
@@ -1570,79 +1673,6 @@ export default function StudentPortalPage() {
           )}
         </div>
 
-        {/* Feature Grid Bento (Kế hoạch 8 tuần) */}
-        <div className="space-y-4 mb-12">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display font-extrabold text-xl text-ink">
-              Lộ Trình Tính Năng Học Tập
-            </h2>
-            <span className="font-mono text-xs text-ink-muted hidden sm:inline">
-              ROADMAP · 8 WEEKS
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Feature 1: Homework (PRIORITIZED) */}
-            <div className="p-6 rounded-card bg-veil border border-border flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <StatusPill variant="lime">ĐANG HOẠT ĐỘNG</StatusPill>
-                  <FileCheck2 className="w-5 h-5 text-indigo" />
-                </div>
-                <h3 className="font-display font-bold text-lg text-ink mb-1">
-                  Bài Tập Về Nhà (BTVN)
-                </h3>
-                <p className="font-sans text-xs text-ink-secondary leading-relaxed mb-4">
-                  Điền phiếu trắc nghiệm trực tuyến, nộp bài tự động chấm điểm và lưu vào sổ điểm Thầy Tài.
-                </p>
-              </div>
-              <div className="pt-4 border-t border-border-subtle flex items-center justify-between">
-                <span className="font-mono text-[11px] font-bold text-ink-muted">TUẦN 4-5 (ƯU TIÊN)</span>
-                <span className="font-mono text-xs text-indigo font-bold">Khả dụng ✓</span>
-              </div>
-            </div>
-
-            {/* Feature 2: Attendance GPS */}
-            <div className="p-6 rounded-card bg-veil border border-border flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <StatusPill variant="lime">ĐANG HOẠT ĐỘNG</StatusPill>
-                  <Navigation className="w-5 h-5 text-indigo" />
-                </div>
-                <h3 className="font-display font-bold text-lg text-ink mb-1">
-                  Điểm Danh Vào Lớp (GPS)
-                </h3>
-                <p className="font-sans text-xs text-ink-secondary leading-relaxed mb-4">
-                  Khi đến phòng học, bấm điểm danh để xác minh vị trí trong bán kính 200m bằng tọa độ GPS động từ thiết bị Thầy/TA mà tuyệt đối không lưu tọa độ cá nhân.
-                </p>
-              </div>
-              <div className="pt-4 border-t border-border-subtle flex items-center justify-between">
-                <span className="font-mono text-[11px] font-bold text-ink-muted">TUẦN 3</span>
-                <span className="font-mono text-xs text-indigo font-bold">Khả dụng ✓</span>
-              </div>
-            </div>
-
-            {/* Feature 3: Online Exam */}
-            <div className="p-6 rounded-card bg-paper-white border border-border flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <StatusPill variant="neutral">PHÒNG KIỂM TRA</StatusPill>
-                  <Clock className="w-5 h-5 text-ink-muted" />
-                </div>
-                <h3 className="font-display font-bold text-lg text-ink mb-1">
-                  Thi Trực Tiếp Tại Lớp
-                </h3>
-                <p className="font-sans text-xs text-ink-secondary leading-relaxed mb-4">
-                  Làm bài thi online với bộ đếm giờ server-side và autosave từng câu chống mất bài khi rớt mạng.
-                </p>
-              </div>
-              <div className="pt-4 border-t border-border-subtle flex items-center justify-between">
-                <span className="font-mono text-[11px] font-bold text-ink-muted">TUẦN 6</span>
-                <span className="font-mono text-xs text-ink-muted">Sắp ra mắt</span>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Footer */}

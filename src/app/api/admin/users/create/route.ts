@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       .eq("id", user.id)
       .single();
 
-    const callerRole = callerProfile?.role || user.user_metadata?.role;
+    const callerRole = callerProfile?.role;
 
     if (!callerRole || (callerRole !== "admin" && callerRole !== "ta")) {
       return NextResponse.json(

@@ -19,7 +19,7 @@ export async function GET() {
       .eq("id", user.id)
       .single();
 
-    const callerRole = callerProfile?.role || user.user_metadata?.role;
+    const callerRole = callerProfile?.role;
 
     if (!callerRole || (callerRole !== "admin" && callerRole !== "ta")) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

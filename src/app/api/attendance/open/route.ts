@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { generateSessionPin } from "@/lib/attendance-helpers";
+import { createRandomSessionPin } from "@/lib/attendance-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -103,7 +103,8 @@ export async function POST(req: NextRequest) {
       .eq("class_id", class_id)
       .gt("expires_at", now.toISOString());
 
-    // 5. Tạo phiên điểm danh mới
+    // 5. Tạo phiên điểm danh mới (PIN ngẫu nhiên lưu DB — không hash từ id)
+    const pinCode = createRandomSessionPin();
     const { data: newSession, error: insertErr } = await adminSupabase
       .from("attendance_sessions")
       .insert({
@@ -112,6 +113,7 @@ export async function POST(req: NextRequest) {
         session_lat: lat,
         session_lng: lng,
         radius_m: 200,
+        pin_code: pinCode,
         opened_at: now.toISOString(),
         expires_at: expiresAt.toISOString(),
       })
@@ -131,7 +133,7 @@ export async function POST(req: NextRequest) {
       message: `Đã mở phiên điểm danh cho lớp "${classData.name}" (Hiệu lực 30 phút, bán kính 200m).`,
       session: {
         ...newSession,
-        pin_code: generateSessionPin(newSession.id),
+        pin_code: newSession.pin_code || pinCode,
         class_name: classData.name,
         grade: classData.grade,
         level: classData.level,

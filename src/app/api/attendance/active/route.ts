@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { generateSessionPin } from "@/lib/attendance-helpers";
+import { resolveSessionPin } from "@/lib/attendance-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +63,7 @@ export async function GET(req: NextRequest) {
         session_lat,
         session_lng,
         radius_m,
+        pin_code,
         opened_at,
         expires_at,
         classes:classes(id, name, grade, level, schedule_day, schedule_time),
@@ -97,6 +98,10 @@ export async function GET(req: NextRequest) {
       recordMap.set(r.session_id, r);
     });
 
+    const isStaff =
+      userProfile?.role === "admin" || userProfile?.role === "ta";
+
+    // Học sinh: không trả pin_code (nhập từ bảng lớp / quét QR). Staff: trả PIN để chiếu.
     const result = activeSessions.map((s: any) => ({
       id: s.id,
       class_id: s.class_id,
@@ -105,7 +110,9 @@ export async function GET(req: NextRequest) {
       level: s.classes?.level,
       opened_by_name: s.opened_by_user?.full_name || "Thầy/Cô",
       radius_m: s.radius_m || 200,
-      pin_code: generateSessionPin(s.id),
+      ...(isStaff
+        ? { pin_code: resolveSessionPin(s.id, s.pin_code) }
+        : {}),
       opened_at: s.opened_at,
       expires_at: s.expires_at,
       my_record: recordMap.get(s.id) || null,

@@ -158,8 +158,17 @@ export function formatDistance(distanceMeters: number | null): string {
 }
 
 /**
- * Sinh mã PIN 4 chữ số dự phòng cho phiên điểm danh (Gợi ý 6)
- * Mã PIN được tính toán cố định và duy nhất theo từng sessionId (1000 -> 9999)
+ * Sinh mã PIN 4 chữ số ngẫu nhiên (lưu DB khi mở phiên).
+ * Không còn hash từ sessionId (tránh đoán offline).
+ */
+export function createRandomSessionPin(): string {
+  const pin = 1000 + Math.floor(Math.random() * 9000);
+  return pin.toString();
+}
+
+/**
+ * Legacy: PIN deterministic từ sessionId (phiên cũ chưa có cột pin_code).
+ * Chỉ dùng làm fallback khi đọc phiên cũ.
  */
 export function generateSessionPin(sessionId: string): string {
   if (!sessionId) return "0000";
@@ -171,13 +180,27 @@ export function generateSessionPin(sessionId: string): string {
   return pin.toString();
 }
 
+/** PIN hiệu lực của phiên: ưu tiên pin_code DB, fallback legacy hash. */
+export function resolveSessionPin(
+  sessionId: string,
+  storedPin?: string | null
+): string {
+  if (storedPin && /^\d{4}$/.test(storedPin.trim())) {
+    return storedPin.trim();
+  }
+  return generateSessionPin(sessionId);
+}
+
 /**
- * Sinh token động xoay vòng cho QR lớp học (mỗi chu kỳ 20 giây) (Gợi ý 1)
- * Window = 20 giây. Ngăn chặn việc học sinh chụp ảnh gửi cho bạn ở nhà quét.
+ * Sinh token động xoay vòng cho QR lớp học (mỗi chu kỳ 20 giây).
  */
-export function generateDynamicQrToken(sessionId: string, timestamp = Date.now()): string {
+export function generateDynamicQrToken(
+  sessionId: string,
+  timestamp = Date.now(),
+  storedPin?: string | null
+): string {
   const windowIndex = Math.floor(timestamp / 20000);
-  const pin = generateSessionPin(sessionId);
+  const pin = resolveSessionPin(sessionId, storedPin);
   let hash = 0;
   const raw = `${sessionId}_${pin}_${windowIndex}`;
   for (let i = 0; i < raw.length; i++) {
@@ -188,25 +211,28 @@ export function generateDynamicQrToken(sessionId: string, timestamp = Date.now()
 }
 
 /**
- * Kiểm tra xem token QR hoặc mã PIN gửi lên có hợp lệ với phiên hay không
- * Chấp nhận:
- * 1. Đúng mã PIN 4 số của phiên
- * 2. Token QR tạo trong khoảng 60 giây gần nhất (cửa sổ hiện tại hoặc 2 cửa sổ trước)
+ * Kiểm tra PIN 4 số hoặc token QR (3 cửa sổ × 20s) với PIN đã lưu DB.
  */
-export function verifySessionPinOrQr(sessionId: string, input: string): boolean {
+export function verifySessionPinOrQr(
+  sessionId: string,
+  input: string,
+  storedPin?: string | null
+): boolean {
   if (!sessionId || !input) return false;
   const cleanInput = input.trim();
-  const validPin = generateSessionPin(sessionId);
+  const validPin = resolveSessionPin(sessionId, storedPin);
 
-  // 1. Kiểm tra nếu nhập trực tiếp mã PIN 4 số
   if (cleanInput === validPin) {
     return true;
   }
 
-  // 2. Kiểm tra nếu gửi token QR động (kiểm tra 3 cửa sổ: now, -20s, -40s)
   const now = Date.now();
   for (let offset = 0; offset <= 2; offset++) {
-    const candidate = generateDynamicQrToken(sessionId, now - offset * 20000);
+    const candidate = generateDynamicQrToken(
+      sessionId,
+      now - offset * 20000,
+      storedPin
+    );
     if (cleanInput === candidate) {
       return true;
     }

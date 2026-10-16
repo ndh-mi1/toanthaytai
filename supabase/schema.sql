@@ -52,6 +52,7 @@ create table if not exists public.attendance_sessions (
   session_lat double precision not null,
   session_lng double precision not null,
   radius_m int default 200,
+  pin_code text,                    -- PIN 4 số ngẫu nhiên (không hash từ id)
   opened_at timestamptz default now(),
   expires_at timestamptz not null   -- opened_at + 30 phút
 );
@@ -241,14 +242,36 @@ alter table public.video_views enable row level security;
 
 -- 4.1. Policies cho bảng users (Mô hình Closed Provisioning Auth: Admin & TA)
 drop policy if exists "Ai cũng có thể xem profile cơ bản" on public.users;
-create policy "Ai cũng có thể xem profile cơ bản"
+drop policy if exists "Xem profile bản thân hoặc staff" on public.users;
+create policy "Xem profile bản thân hoặc staff"
   on public.users for select
-  using (true);
+  using (auth.uid() = id or public.is_staff());
 
 drop policy if exists "Người dùng tự cập nhật thông tin của mình" on public.users;
 create policy "Người dùng tự cập nhật thông tin của mình"
   on public.users for update
-  using (auth.uid() = id);
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+create or replace function public.lock_users_role_column()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.role is distinct from old.role and not public.is_admin() then
+    new.role := old.role;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_lock_users_role on public.users;
+create trigger trg_lock_users_role
+  before update on public.users
+  for each row
+  execute procedure public.lock_users_role_column();
 
 drop policy if exists "Admin có toàn quyền trên bảng users" on public.users;
 create policy "Admin có toàn quyền trên bảng users"
@@ -285,15 +308,10 @@ create policy "Admin quản lý danh sách học sinh vào lớp"
 
 -- 4.4. Policies cho các bảng tài liệu, bài tập, video, điểm danh (Cơ bản Tuần 1)
 drop policy if exists "Học sinh xem bài tập của lớp mình" on public.assignments;
-create policy "Học sinh xem bài tập của lớp mình"
+drop policy if exists "Staff xem bài tập" on public.assignments;
+create policy "Staff xem bài tập"
   on public.assignments for select
-  using (
-    public.is_staff() or
-    exists (
-      select 1 from public.class_enrollments ce
-      where ce.class_id = assignments.class_id and ce.student_id = auth.uid()
-    )
-  );
+  using (public.is_staff());
 
 drop policy if exists "Admin tạo và sửa bài tập" on public.assignments;
 create policy "Admin tạo và sửa bài tập"
@@ -345,9 +363,17 @@ create policy "Admin/TA quản lý phiên điểm danh"
   using (public.is_staff());
 
 drop policy if exists "Học sinh xem phiên điểm danh đang mở" on public.attendance_sessions;
-create policy "Học sinh xem phiên điểm danh đang mở"
+drop policy if exists "HS xem phiên lớp mình hoặc staff" on public.attendance_sessions;
+create policy "HS xem phiên lớp mình hoặc staff"
   on public.attendance_sessions for select
-  using (true);
+  using (
+    public.is_staff()
+    or exists (
+      select 1 from public.class_enrollments ce
+      where ce.class_id = attendance_sessions.class_id
+        and ce.student_id = auth.uid()
+    )
+  );
 
 drop policy if exists "Học sinh xem bài nộp của mình" on public.submissions;
 create policy "Học sinh xem bài nộp của mình"
@@ -357,7 +383,13 @@ create policy "Học sinh xem bài nộp của mình"
 drop policy if exists "Học sinh nộp bài tập" on public.submissions;
 create policy "Học sinh nộp bài tập"
   on public.submissions for insert
-  with check (auth.uid() = student_id);
+  with check (auth.uid() = student_id and score is null);
+
+drop policy if exists "Staff quản lý bài nộp" on public.submissions;
+create policy "Staff quản lý bài nộp"
+  on public.submissions for all
+  using (public.is_staff())
+  with check (public.is_staff());
 
 drop policy if exists "Học sinh xem lượt thi của mình" on public.exam_attempts;
 create policy "Học sinh xem lượt thi của mình"
@@ -365,14 +397,17 @@ create policy "Học sinh xem lượt thi của mình"
   using (auth.uid() = student_id or public.is_staff());
 
 drop policy if exists "Học sinh tạo và lưu lượt thi" on public.exam_attempts;
-create policy "Học sinh tạo và lưu lượt thi"
+drop policy if exists "Staff quản lý lượt thi" on public.exam_attempts;
+create policy "Staff quản lý lượt thi"
   on public.exam_attempts for all
-  using (auth.uid() = student_id or public.is_staff());
+  using (public.is_staff())
+  with check (public.is_staff());
 
 drop policy if exists "Mọi người xem đề thi đang mở" on public.exams;
-create policy "Mọi người xem đề thi đang mở"
+drop policy if exists "Staff xem đề thi" on public.exams;
+create policy "Staff xem đề thi"
   on public.exams for select
-  using (public.is_staff() or now() >= opens_at);
+  using (public.is_staff());
 
 drop policy if exists "Admin quản lý đề thi" on public.exams;
 create policy "Admin quản lý đề thi"

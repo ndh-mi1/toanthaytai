@@ -65,7 +65,7 @@ import {
   AttendanceSessionItem,
   formatDistance,
   getSessionRemainingTime,
-  generateSessionPin,
+  resolveSessionPin,
   generateDynamicQrToken,
 } from "@/lib/attendance-helpers";
 import { useNowTick } from "@/hooks/useNowTick";
@@ -200,9 +200,36 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const supabase = createClient();
 
-  const [activeTab, setActiveTab] = useState<
-    "classes" | "assignments" | "exams" | "attendance" | "videos" | "users" | "leads"
-  >("classes");
+  type AdminTab =
+    | "classes"
+    | "assignments"
+    | "exams"
+    | "attendance"
+    | "videos"
+    | "users"
+    | "leads";
+
+  const ADMIN_TABS: AdminTab[] = [
+    "classes",
+    "assignments",
+    "exams",
+    "attendance",
+    "videos",
+    "users",
+    "leads",
+  ];
+
+  const [activeTab, setActiveTab] = useState<AdminTab>("classes");
+  const [examsCount, setExamsCount] = useState(0);
+  const [videosCount, setVideosCount] = useState(0);
+
+  const selectTab = (tab: AdminTab) => {
+    setActiveTab(tab);
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", tab);
+    window.history.replaceState({}, "", url.pathname + url.search);
+  };
 
   // Profile
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -272,6 +299,9 @@ export default function AdminDashboardPage() {
   const [leadsNewCount, setLeadsNewCount] = useState(0);
   const [leadStatusFilter, setLeadStatusFilter] = useState<LeadStatus | "all">("all");
   const [leadUpdatingId, setLeadUpdatingId] = useState<string | null>(null);
+  const [leadsMsg, setLeadsMsg] = useState<{ type: "success" | "error"; text: string } | null>(
+    null
+  );
 
   // ==========================================
   // STATE: GIAO BÀI & DEADLINE (ASSIGNMENTS)
@@ -397,33 +427,25 @@ export default function AdminDashboardPage() {
           .eq("id", user.id)
           .single();
 
-        if (dbUser?.role === "student") {
-          router.replace("/portal");
+        // Chỉ tin role từ public.users — không fallback metadata / "admin"
+        if (!dbUser || (dbUser.role !== "admin" && dbUser.role !== "ta")) {
+          router.replace(dbUser?.role === "student" ? "/portal" : "/login");
           return;
         }
 
         const resolvedUsername =
           user.user_metadata?.username ||
-          dbUser?.username ||
+          dbUser.username ||
           user.email?.replace("@lophoc.internal", "") ||
-          "admin";
+          "user";
 
-        if (dbUser) {
-          setProfile({
-            id: dbUser.id,
-            username: resolvedUsername,
-            full_name: dbUser.full_name,
-            role: dbUser.role,
-            phone: dbUser.phone,
-          });
-        } else {
-          setProfile({
-            id: user.id,
-            username: resolvedUsername,
-            full_name: user.user_metadata?.full_name || "Quản trị viên",
-            role: user.user_metadata?.role || "admin",
-          });
-        }
+        setProfile({
+          id: dbUser.id,
+          username: resolvedUsername,
+          full_name: dbUser.full_name,
+          role: dbUser.role,
+          phone: dbUser.phone,
+        });
       } catch (err) {
         console.error("Lỗi tải thông tin user:", err);
       } finally {
@@ -501,17 +523,25 @@ export default function AdminDashboardPage() {
     patch: { status?: LeadStatus; staff_note?: string }
   ) => {
     setLeadUpdatingId(id);
+    setLeadsMsg(null);
     try {
       const res = await fetch(`/api/consultation-leads/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
-      if (res.ok) {
-        await fetchLeads();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Không cập nhật được đăng ký.");
       }
-    } catch (err) {
+      await fetchLeads();
+      setLeadsMsg({ type: "success", text: "Đã cập nhật đăng ký tư vấn." });
+    } catch (err: any) {
       console.error("Lỗi cập nhật lead:", err);
+      setLeadsMsg({
+        type: "error",
+        text: err.message || "Lỗi cập nhật đăng ký tư vấn.",
+      });
     } finally {
       setLeadUpdatingId(null);
     }
@@ -745,8 +775,15 @@ export default function AdminDashboardPage() {
     let isMounted = true;
     const generateCurrentQr = async () => {
       try {
-        const token = generateDynamicQrToken(selectedQrSession.id, Date.now());
-        const pin = generateSessionPin(selectedQrSession.id);
+        const pin = resolveSessionPin(
+          selectedQrSession.id,
+          selectedQrSession.pin_code
+        );
+        const token = generateDynamicQrToken(
+          selectedQrSession.id,
+          Date.now(),
+          selectedQrSession.pin_code
+        );
         const origin = typeof window !== "undefined" ? window.location.origin : "https://loptoanthaytai.vercel.app";
         const targetUrl = `${origin}/portal?checkin_session=${selectedQrSession.id}&pin=${pin}&token=${token}`;
         const url = await QRCode.toDataURL(targetUrl, {
@@ -1131,6 +1168,7 @@ export default function AdminDashboardPage() {
   // ACTIONS: QUẢN LÝ LỚP HỌC
   // ==========================================
   const handleOpenCreateClassModal = () => {
+    if (profile?.role !== "admin") return;
     setEditingClass(null);
     setClassForm({
       name: "",
@@ -1145,6 +1183,7 @@ export default function AdminDashboardPage() {
   };
 
   const handleOpenEditClassModal = (c: ClassItem) => {
+    if (profile?.role !== "admin") return;
     setEditingClass(c);
     setClassForm({
       name: c.name,
@@ -1160,6 +1199,7 @@ export default function AdminDashboardPage() {
 
   const handleSubmitClass = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (profile?.role !== "admin") return;
     setClassSubmitting(true);
     setClassMsg(null);
 
@@ -1192,6 +1232,7 @@ export default function AdminDashboardPage() {
   };
 
   const handleDeleteClass = async (c: ClassItem) => {
+    if (profile?.role !== "admin") return;
     if (!confirm(`Bạn có chắc chắn muốn xóa lớp "${c.name}"?\nThao tác này sẽ xóa toàn bộ ghi danh của học sinh trong lớp.`)) {
       return;
     }
@@ -1389,19 +1430,26 @@ export default function AdminDashboardPage() {
     setTimeout(() => setCopied(false), 2500);
   };
 
-  // Lock scroll khi mở modal
+  // Khôi phục tab từ ?tab=
   useEffect(() => {
-    if (
+    if (typeof window === "undefined") return;
+    const tab = new URLSearchParams(window.location.search).get("tab") as AdminTab | null;
+    if (tab && ADMIN_TABS.includes(tab)) setActiveTab(tab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Lock scroll khi mở modal (inline + điểm danh)
+  useEffect(() => {
+    const locked =
       showCreateModal ||
       showClassModal ||
       showEnrollModal ||
       showAssignmentModal ||
-      showSubmissionsModal
-    ) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-    }
+      showSubmissionsModal ||
+      showOpenAttendanceModal ||
+      showAttendanceReportModal ||
+      showQrModal;
+    document.body.style.overflow = locked ? "hidden" : "unset";
     return () => {
       document.body.style.overflow = "unset";
     };
@@ -1411,6 +1459,9 @@ export default function AdminDashboardPage() {
     showEnrollModal,
     showAssignmentModal,
     showSubmissionsModal,
+    showOpenAttendanceModal,
+    showAttendanceReportModal,
+    showQrModal,
   ]);
 
   // Bộ lọc danh sách bài tập
@@ -1502,7 +1553,7 @@ export default function AdminDashboardPage() {
                 </StatusPill>
               </div>
               <span className="font-mono text-[10px] text-ink-muted block mt-0.5 whitespace-nowrap">
-                Bảng quản trị
+                {profile?.role === "admin" ? "Bảng quản trị" : "Bảng trợ giảng"}
               </span>
             </div>
           </div>
@@ -1529,7 +1580,7 @@ export default function AdminDashboardPage() {
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
           <div className="inline-flex flex-wrap p-1 rounded-pill bg-veil border border-border gap-0.5">
             <button
-              onClick={() => setActiveTab("classes")}
+              onClick={() => selectTab("classes")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "classes"
                   ? "bg-indigo text-paper-white border border-border shadow-sm"
@@ -1540,7 +1591,7 @@ export default function AdminDashboardPage() {
               <span>Lớp ({classesList.length})</span>
             </button>
             <button
-              onClick={() => setActiveTab("assignments")}
+              onClick={() => selectTab("assignments")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "assignments"
                   ? "bg-indigo text-paper-white border border-border shadow-sm"
@@ -1551,7 +1602,7 @@ export default function AdminDashboardPage() {
               <span>Bài tập ({assignmentsList.length})</span>
             </button>
             <button
-              onClick={() => setActiveTab("exams")}
+              onClick={() => selectTab("exams")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "exams"
                   ? "bg-indigo text-paper-white border border-border shadow-sm"
@@ -1559,10 +1610,10 @@ export default function AdminDashboardPage() {
               }`}
             >
               <ClipboardList className="w-4 h-4 shrink-0" />
-              <span>Kiểm tra</span>
+              <span>Kiểm tra ({examsCount})</span>
             </button>
             <button
-              onClick={() => setActiveTab("attendance")}
+              onClick={() => selectTab("attendance")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "attendance"
                   ? "bg-indigo text-paper-white border border-border shadow-sm"
@@ -1571,7 +1622,7 @@ export default function AdminDashboardPage() {
             >
               <Radio className="w-4 h-4 shrink-0" />
               <span>
-                Điểm danh GPS
+                Điểm danh
                 {attendanceSessions.filter((s) => s.status === "active").length > 0 ? (
                   <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-halo/20 text-indigo border border-border animate-pulse">
                     {attendanceSessions.filter((s) => s.status === "active").length} đang mở
@@ -1582,7 +1633,7 @@ export default function AdminDashboardPage() {
               </span>
             </button>
             <button
-              onClick={() => setActiveTab("videos")}
+              onClick={() => selectTab("videos")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "videos"
                   ? "bg-indigo text-paper-white border border-border shadow-sm"
@@ -1590,10 +1641,10 @@ export default function AdminDashboardPage() {
               }`}
             >
               <Video className="w-4 h-4 shrink-0" />
-              <span>Video bài giảng</span>
+              <span>Video ({videosCount})</span>
             </button>
             <button
-              onClick={() => setActiveTab("users")}
+              onClick={() => selectTab("users")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "users"
                   ? "bg-indigo text-paper-white border border-border shadow-sm"
@@ -1604,7 +1655,7 @@ export default function AdminDashboardPage() {
               <span>Tài khoản ({usersList.length})</span>
             </button>
             <button
-              onClick={() => setActiveTab("leads")}
+              onClick={() => selectTab("leads")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "leads"
                   ? "bg-indigo text-paper-white border border-border shadow-sm"
@@ -1702,8 +1753,19 @@ export default function AdminDashboardPage() {
                 <BookOpen className="w-10 h-10 text-ink-muted mx-auto mb-3" />
                 <h3 className="font-display font-bold text-lg text-ink">Chưa có lớp</h3>
                 <p className="font-sans text-xs text-ink-secondary mt-1 max-w-sm mx-auto">
-                  Chưa tìm thấy lớp nào trong khối này. Hãy bấm &quot;Tạo Lớp Học Mới&quot; để bắt đầu mở lớp.
+                  {profile?.role === "admin"
+                    ? "Chưa tìm thấy lớp trong khối này. Bấm «Tạo lớp mới» để mở lớp."
+                    : "Chưa có lớp trong khối này. Liên hệ Admin để tạo hoặc đổi bộ lọc khối."}
                 </p>
+                {profile?.role === "admin" && (
+                  <button
+                    type="button"
+                    onClick={handleOpenCreateClassModal}
+                    className="mt-4 px-4 py-2 rounded-pill bg-indigo text-paper-white font-mono text-xs font-bold border border-border hover:bg-royal"
+                  >
+                    Tạo lớp mới
+                  </button>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -2035,6 +2097,7 @@ export default function AdminDashboardPage() {
                 total_questions: a.total_questions,
                 answer_key: a.answer_key || a.questions,
               }))}
+              onCountChange={setExamsCount}
             />
           </div>
         )}
@@ -2044,7 +2107,7 @@ export default function AdminDashboardPage() {
         {/* ======================================================== */}
         {activeTab === "videos" && (
           <div className="mt-8">
-            <VideosTab />
+            <VideosTab onCountChange={setVideosCount} />
           </div>
         )}
 
@@ -2059,7 +2122,7 @@ export default function AdminDashboardPage() {
 
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                 <div className="space-y-2">
-                  <MicroLabel dotColor="lime">Điểm danh GPS động · ADR-14</MicroLabel>
+                  <MicroLabel dotColor="lime">Điểm danh GPS động</MicroLabel>
                   <h1 className="font-display font-black text-2xl sm:text-4xl text-ink tracking-tight">
                     Điểm danh buổi học
                   </h1>
@@ -2240,7 +2303,7 @@ export default function AdminDashboardPage() {
                             <span>MÃ PIN 4 SỐ:</span>
                           </div>
                           <span className="font-mono text-sm font-black tracking-widest text-ink bg-paper-white px-2.5 py-0.5 rounded border border-border shadow-xs">
-                            {session.pin_code || generateSessionPin(session.id)}
+                            {resolveSessionPin(session.id, session.pin_code)}
                           </span>
                         </div>
 
@@ -2327,7 +2390,9 @@ export default function AdminDashboardPage() {
                     Quản lý tài khoản
                   </h1>
                   <p className="font-sans text-sm text-ink-secondary max-w-xl leading-relaxed">
-                    Cấp tài khoản nội bộ cho học sinh, trợ giảng và admin.
+                    {profile?.role === "admin"
+                      ? "Cấp tài khoản nội bộ cho học sinh, trợ giảng và admin."
+                      : "Cấp tài khoản học sinh và xếp vào lớp khi cần."}
                   </p>
                 </div>
 
@@ -2336,7 +2401,11 @@ export default function AdminDashboardPage() {
                     onClick={handleOpenUserModal}
                     className="group inline-flex items-center gap-3 bg-indigo hover:bg-royal text-paper-white border border-border font-sans font-semibold text-sm pl-5 pr-2 py-2.5 rounded-pill transition-all duration-150 shadow-editorial whitespace-nowrap"
                   >
-                    <span>Cấp tài khoản</span>
+                    <span>
+                      {profile?.role === "admin"
+                        ? "Cấp tài khoản"
+                        : "Cấp tài khoản học sinh"}
+                    </span>
                     <span className="w-8 h-8 rounded-full bg-paper-white text-indigo flex items-center justify-center transition-transform duration-150 group-hover:rotate-90">
                       <UserPlus className="w-4 h-4" />
                     </span>
@@ -2352,7 +2421,9 @@ export default function AdminDashboardPage() {
                     Danh sách ({filteredUsers.length})
                   </h3>
                   <p className="font-mono text-xs text-ink-muted mt-0.5 whitespace-nowrap">
-                    Admin · Trợ giảng · Học sinh
+                    {profile?.role === "admin"
+                      ? "Admin · Trợ giảng · Học sinh"
+                      : "Học sinh"}
                   </p>
                 </div>
 
@@ -2415,7 +2486,11 @@ export default function AdminDashboardPage() {
                                   : "dark"
                               }
                             >
-                              {u.role.toUpperCase()}
+                              {u.role === "admin"
+                                ? "Admin"
+                                : u.role === "ta"
+                                ? "Trợ giảng"
+                                : "Học sinh"}
                             </StatusPill>
                           </td>
                           <td className="py-3.5 px-4 font-mono text-ink-secondary">
@@ -2455,6 +2530,30 @@ export default function AdminDashboardPage() {
 
         {activeTab === "leads" && (
           <div className="mt-8 space-y-6">
+            {leadsMsg && (
+              <div
+                className={`flex items-start gap-2 p-3 rounded-card-sm border text-sm ${
+                  leadsMsg.type === "success"
+                    ? "bg-halo/15 border-border text-ink"
+                    : "bg-red-50 border-red-300 text-red-800"
+                }`}
+              >
+                {leadsMsg.type === "success" ? (
+                  <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                )}
+                <span className="flex-1 font-sans">{leadsMsg.text}</span>
+                <button
+                  type="button"
+                  className="text-ink-muted"
+                  onClick={() => setLeadsMsg(null)}
+                  aria-label="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
             <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-halo/20 rounded-full blur-2xl pointer-events-none" />
               <div className="relative z-10 space-y-2">
@@ -3052,7 +3151,9 @@ export default function AdminDashboardPage() {
               <div>
                 <MicroLabel dotColor="orange">Tài khoản</MicroLabel>
                 <h3 className="font-display font-extrabold text-xl text-ink mt-1">
-                  Cấp tài khoản mới
+                  {profile?.role === "admin"
+                    ? "Cấp tài khoản mới"
+                    : "Cấp tài khoản học sinh"}
                 </h3>
               </div>
               <button
@@ -3275,11 +3376,15 @@ export default function AdminDashboardPage() {
       {/* ======================================================== */}
       {showAssignmentModal && (
         <div
-          className="fixed inset-0 z-50 bg-ink/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
-          onClick={() => setShowAssignmentModal(false)}
+          className="fixed inset-0 z-50 bg-ink/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => {
+            if (confirm("Đóng form giao bài? Nội dung chưa lưu sẽ mất.")) {
+              setShowAssignmentModal(false);
+            }
+          }}
         >
           <div
-            className="w-full max-w-2xl bg-paper-white border border-border rounded-card-lg shadow-editorial flex flex-col max-h-[92vh] overflow-hidden"
+            className="w-full max-w-4xl bg-paper-white border border-border rounded-t-card-lg sm:rounded-card-lg shadow-editorial flex flex-col max-h-[96vh] sm:max-h-[92vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Modal */}
@@ -4171,7 +4276,7 @@ export default function AdminDashboardPage() {
                 {attendanceReportData?.session && (
                   <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-indigo/15 border border-indigo font-mono text-xs font-bold text-ink">
                     <KeyRound className="w-3.5 h-3.5 text-indigo" />
-                    <span>PIN: {attendanceReportData.session.pin_code || generateSessionPin(attendanceReportData.session.id)}</span>
+                    <span>PIN: {resolveSessionPin(attendanceReportData.session.id, attendanceReportData.session.pin_code)}</span>
                   </div>
                 )}
                 <button
@@ -4571,7 +4676,7 @@ export default function AdminDashboardPage() {
                   <span>Hoặc học sinh nhập Mã PIN 4 số trên Portal:</span>
                 </div>
                 <div className="flex items-center justify-center gap-3">
-                  {(selectedQrSession.pin_code || generateSessionPin(selectedQrSession.id))
+                  {resolveSessionPin(selectedQrSession.id, selectedQrSession.pin_code)
                     .split("")
                     .map((digit: string, i: number) => (
                       <div

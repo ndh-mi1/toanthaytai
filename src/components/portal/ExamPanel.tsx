@@ -17,6 +17,7 @@ import {
   StudentQuestionAnswer,
 } from "@/lib/assignment-helpers";
 import { getExamCountdown } from "@/lib/exam-helpers";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 
 interface StudentExamItem {
   id: string;
@@ -38,6 +39,10 @@ interface StudentExamItem {
   } | null;
 }
 
+interface ExamPanelProps {
+  onExamsLoaded?: (exams: StudentExamItem[]) => void;
+}
+
 function formatDateTime(iso: string) {
   try {
     const d = new Date(iso);
@@ -54,7 +59,7 @@ function formatDateTime(iso: string) {
   }
 }
 
-export default function ExamPanel() {
+export default function ExamPanel({ onExamsLoaded }: ExamPanelProps) {
   const [exams, setExams] = useState<StudentExamItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +82,7 @@ export default function ExamPanel() {
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const submittedRef = useRef(false);
   const doSubmitRef = useRef<(auto?: boolean) => Promise<void>>(async () => {});
+  const onExamsLoadedRef = useRef(onExamsLoaded);
 
   useEffect(() => {
     answersRef.current = answers;
@@ -84,6 +90,9 @@ export default function ExamPanel() {
   useEffect(() => {
     examIdRef.current = activeExamId;
   }, [activeExamId]);
+  useEffect(() => {
+    onExamsLoadedRef.current = onExamsLoaded;
+  }, [onExamsLoaded]);
 
   const loadExams = useCallback(async () => {
     setLoading(true);
@@ -92,7 +101,9 @@ export default function ExamPanel() {
       const res = await fetch("/api/exams");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Không tải được đề thi");
-      setExams(data.exams || []);
+      const list = data.exams || [];
+      setExams(list);
+      onExamsLoadedRef.current?.(list);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -188,16 +199,7 @@ export default function ExamPanel() {
     return () => clearInterval(iv);
   }, [deadlineAt, activeExamId, doSubmit]);
 
-  useEffect(() => {
-    if (activeExamId) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-    }
-    return () => {
-      document.body.style.overflow = "unset";
-    };
-  }, [activeExamId]);
+  useBodyScrollLock(!!activeExamId);
 
   const startExam = async (exam: StudentExamItem) => {
     if (exam.attempt?.is_submitted) return;

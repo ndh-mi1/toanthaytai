@@ -32,7 +32,7 @@ export async function PATCH(
       .eq("id", user.id)
       .single();
 
-    const role = caller?.role || user.user_metadata?.role;
+    const role = caller?.role;
     if (role !== "admin" && role !== "ta") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }

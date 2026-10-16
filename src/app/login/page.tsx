@@ -68,8 +68,8 @@ export default function LoginPage() {
       }
 
       if (data.user) {
-        // Xác định vai trò từ bảng public.users hoặc metadata
-        let userRole = data.user.user_metadata?.role || "student";
+        // Chỉ tin public.users.role — không fallback metadata
+        let userRole: string | null = null;
 
         try {
           const { data: dbUser } = await supabase
@@ -82,7 +82,15 @@ export default function LoginPage() {
             userRole = dbUser.role;
           }
         } catch {
-          // Bỏ qua nếu lỗi mạng, dùng role từ metadata
+          /* ignore */
+        }
+
+        if (!userRole) {
+          setErrorMsg(
+            "Không xác định được vai trò tài khoản. Liên hệ Thầy Tài hoặc Trợ giảng."
+          );
+          await supabase.auth.signOut();
+          return;
         }
 
         const roleText =
@@ -97,8 +105,10 @@ export default function LoginPage() {
         setTimeout(() => {
           if (userRole === "admin" || userRole === "ta") {
             router.push("/admin");
-          } else {
+          } else if (userRole === "student") {
             router.push("/portal");
+          } else {
+            router.push("/login");
           }
           router.refresh();
         }, 500);

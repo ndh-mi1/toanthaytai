@@ -8,6 +8,7 @@ import {
   toEmbedUrl,
   toThumbnailUrl,
 } from "@/lib/video-helpers";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 
 export interface PortalVideo {
   id: string;
@@ -27,11 +28,13 @@ interface VideoLibraryProps {
   /** Deep-link id from ?video= */
   initialVideoId?: string | null;
   onClearDeepLink?: () => void;
+  onPlayerOpenChange?: (open: boolean) => void;
 }
 
 export default function VideoLibrary({
   initialVideoId,
   onClearDeepLink,
+  onPlayerOpenChange,
 }: VideoLibraryProps) {
   const [videos, setVideos] = useState<PortalVideo[]>([]);
   const [topics, setTopics] = useState<string[]>([]);
@@ -40,6 +43,12 @@ export default function VideoLibrary({
   const [grade, setGrade] = useState<"all" | "10" | "11" | "12">("all");
   const [topic, setTopic] = useState<string>("all");
   const [active, setActive] = useState<PortalVideo | null>(null);
+
+  useBodyScrollLock(!!active);
+
+  useEffect(() => {
+    onPlayerOpenChange?.(!!active);
+  }, [active, onPlayerOpenChange]);
 
   const load = useCallback(async () => {
     setLoading(true);

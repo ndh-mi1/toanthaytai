@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { calculateHaversineDistance, verifySessionPinOrQr } from "@/lib/attendance-helpers";
+import {
+  calculateHaversineDistance,
+  verifySessionPinOrQr,
+} from "@/lib/attendance-helpers";
 
 export const dynamic = "force-dynamic";
 
 /**
  * POST /api/attendance/check-in
- * Học sinh điểm danh bằng vị trí GPS tức thời hoặc Mã PIN / QR lớp học (Tuần 3 - ADR-02, ADR-03, ADR-14)
- * - Tọa độ học sinh chỉ dùng tính khoảng cách Haversine phía SERVER.
- * - TUYỆT ĐỐI KHÔNG lưu tọa độ thô (lat/lng) của học sinh vào database.
- * - Bảng attendance_records chỉ lưu: distance_m và status (present | out_of_range | expired).
+ * GPS bắt buộc luôn. PIN/QR chỉ là xác thực phụ (không bỏ qua GPS).
+ * Không lưu lat/lng thô của học sinh.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -22,7 +23,10 @@ export async function POST(req: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      return NextResponse.json({ error: "Vui lòng đăng nhập để điểm danh." }, { status: 401 });
+      return NextResponse.json(
+        { error: "Vui lòng đăng nhập để điểm danh." },
+        { status: 401 }
+      );
     }
 
     const body = await req.json();
@@ -41,48 +45,33 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. Kiểm tra phương thức điểm danh: PIN/QR hoặc GPS
-    let lat = 0;
-    let lng = 0;
+    const lat = typeof rawLat === "number" ? rawLat : parseFloat(rawLat);
+    const lng = typeof rawLng === "number" ? rawLng : parseFloat(rawLng);
 
-    if (isPinOrQr) {
-      const authInput = (pinCode || qrToken || "").toString();
-      const isValidAuth = verifySessionPinOrQr(session_id, authInput);
-      if (!isValidAuth) {
-        return NextResponse.json(
-          { error: "Mã PIN hoặc mã QR không chính xác hoặc đã hết hạn." },
-          { status: 400 }
-        );
-      }
-    } else {
-      // Điểm danh GPS truyền thống: Kiểm tra tọa độ học sinh gửi lên
-      lat = typeof rawLat === "number" ? rawLat : parseFloat(rawLat);
-      lng = typeof rawLng === "number" ? rawLng : parseFloat(rawLng);
-
-      if (
-        rawLat === undefined ||
-        rawLng === undefined ||
-        isNaN(lat) ||
-        isNaN(lng) ||
-        lat < -90 ||
-        lat > 90 ||
-        lng < -180 ||
-        lng > 180
-      ) {
-        return NextResponse.json(
-          {
-            error:
-              "Không lấy được tọa độ GPS. Vui lòng cho phép trình duyệt truy cập vị trí hoặc dùng Mã PIN lớp học.",
-          },
-          { status: 400 }
-        );
-      }
+    if (
+      rawLat === undefined ||
+      rawLng === undefined ||
+      isNaN(lat) ||
+      isNaN(lng) ||
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Không lấy được tọa độ GPS. Vui lòng cho phép trình duyệt truy cập vị trí rồi thử lại.",
+        },
+        { status: 400 }
+      );
     }
 
-    // 2. Lấy thông tin phiên điểm danh
     const { data: session, error: sessionErr } = await adminSupabase
       .from("attendance_sessions")
-      .select("id, class_id, session_lat, session_lng, radius_m, opened_at, expires_at")
+      .select(
+        "id, class_id, session_lat, session_lng, radius_m, pin_code, opened_at, expires_at"
+      )
       .eq("id", session_id)
       .single();
 
@@ -93,7 +82,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 3. Kiểm tra xem học sinh có thuộc lớp này không (ngăn chặn điểm danh chéo lớp)
+    if (isPinOrQr) {
+      const authInput = (pinCode || qrToken || "").toString();
+      const isValidAuth = verifySessionPinOrQr(
+        session_id,
+        authInput,
+        session.pin_code
+      );
+      if (!isValidAuth) {
+        return NextResponse.json(
+          { error: "Mã PIN hoặc mã QR không chính xác hoặc đã hết hạn." },
+          { status: 400 }
+        );
+      }
+    }
+
     const { data: enrollment } = await adminSupabase
       .from("class_enrollments")
       .select("id")
@@ -107,15 +110,17 @@ export async function POST(req: NextRequest) {
       .eq("id", user.id)
       .single();
 
-    // Cho phép Admin/TA điểm danh thử nếu cần kiểm thử
-    if (!enrollment && userProfile?.role !== "admin" && userProfile?.role !== "ta") {
+    if (
+      !enrollment &&
+      userProfile?.role !== "admin" &&
+      userProfile?.role !== "ta"
+    ) {
       return NextResponse.json(
         { error: "Bạn không thuộc danh sách học sinh của lớp học này." },
         { status: 403 }
       );
     }
 
-    // 4. Kiểm tra xem học sinh đã điểm danh trong phiên này chưa (unique constraint)
     const { data: existingRecord } = await adminSupabase
       .from("attendance_records")
       .select("id, status, distance_m, checked_at")
@@ -128,8 +133,8 @@ export async function POST(req: NextRequest) {
         existingRecord.status === "present"
           ? "Đã có mặt"
           : existingRecord.status === "out_of_range"
-          ? "Ngoài vùng lớp học"
-          : "Hết hạn";
+            ? "Ngoài vùng lớp học"
+            : "Hết hạn";
 
       return NextResponse.json({
         success: true,
@@ -139,13 +144,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 5. Kiểm tra thời hạn phiên (30 phút)
     const now = Date.now();
     const expiresAt = new Date(session.expires_at).getTime();
     const isExpired = now > expiresAt;
 
     if (isExpired) {
-      // Ghi nhận bản ghi hết hạn
       const { data: expiredRec, error: expErr } = await adminSupabase
         .from("attendance_records")
         .insert({
@@ -164,7 +167,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "Phiên điểm danh đã kết thúc (quá 30 phút). Điểm danh không thành công.",
+          error:
+            "Phiên điểm danh đã kết thúc (quá 30 phút). Điểm danh không thành công.",
           status: "expired",
           record: expiredRec,
         },
@@ -172,23 +176,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 6. Tính khoảng cách Haversine giữa tọa độ phòng học và tọa độ học sinh (hoặc xác nhận PIN/QR)
     const radiusM = session.radius_m || 200;
-    const distanceM = isPinOrQr
-      ? 0
-      : Math.round(
-          calculateHaversineDistance(
-            session.session_lat,
-            session.session_lng,
-            lat,
-            lng
-          )
-        );
+    const distanceM = Math.round(
+      calculateHaversineDistance(
+        session.session_lat,
+        session.session_lng,
+        lat,
+        lng
+      )
+    );
 
-    const isPresent = isPinOrQr ? true : distanceM <= radiusM;
-    const status: "present" | "out_of_range" = isPresent ? "present" : "out_of_range";
+    const isPresent = distanceM <= radiusM;
+    const status: "present" | "out_of_range" = isPresent
+      ? "present"
+      : "out_of_range";
 
-    // 7. Ghi nhận kết quả điểm danh — TUYỆT ĐỐI KHÔNG LƯU lat/lng CỦA HỌC SINH (ADR-03)
     const { data: newRecord, error: insertErr } = await adminSupabase
       .from("attendance_records")
       .insert({
@@ -208,10 +210,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const message = isPinOrQr
-      ? `Điểm danh thành công qua ${pinCode ? "Mã PIN lớp học" : "Mã QR lớp học"}!`
-      : isPresent
-      ? `Điểm danh thành công! Bạn đang cách lớp học ${distanceM}m (trong vùng ${radiusM}m).`
+    const via =
+      isPinOrQr && pinCode
+        ? " (đã xác thực PIN)"
+        : isPinOrQr
+          ? " (đã xác thực QR)"
+          : "";
+
+    const message = isPresent
+      ? `Điểm danh thành công${via}! Bạn đang cách lớp học ${distanceM}m (trong vùng ${radiusM}m).`
       : `Vị trí của bạn cách lớp học ${distanceM}m (vượt quá bán kính cho phép ${radiusM}m).`;
 
     return NextResponse.json({

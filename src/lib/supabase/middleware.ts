@@ -54,7 +54,22 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Làm mới session nếu cần
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const pathname = request.nextUrl.pathname;
+
+  // Edge gate: /admin và /portal bắt buộc có session (role chi tiết ở layout)
+  if (
+    (pathname.startsWith("/admin") || pathname.startsWith("/portal")) &&
+    !user
+  ) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
 
   return response;
 }

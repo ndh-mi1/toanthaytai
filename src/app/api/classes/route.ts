@@ -6,11 +6,27 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET /api/classes
- * Lấy danh sách lớp học kèm sĩ số học sinh hiện tại và thông tin trợ giảng
+ * Public: danh sách lớp (Landing) — không trả available_tas / SĐT TA.
+ * Staff (admin|ta): thêm available_tas + ta_phone cho modal quản trị.
  */
 export async function GET(req: NextRequest) {
   try {
+    const supabase = createServerClient();
     const adminSupabase = createAdminClient();
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    let isStaff = false;
+    if (user) {
+      const { data: caller } = await adminSupabase
+        .from("users")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+      isStaff = caller?.role === "admin" || caller?.role === "ta";
+    }
 
     // Truy vấn danh sách lớp kèm trợ giảng và số lượng học sinh
     const { data: classesData, error: classesError } = await adminSupabase
@@ -38,14 +54,6 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Lấy thêm danh sách trợ giảng & admin khả dụng để phục vụ chọn trong modal
-    const { data: tasData } = await adminSupabase
-      .from("users")
-      .select("id, full_name, role, phone")
-      .in("role", ["admin", "ta"])
-      .order("role", { ascending: true })
-      .order("full_name", { ascending: true });
-
     // Format dữ liệu lớp học sạch sẽ
     const formattedClasses = (classesData || []).map((c: any) => ({
       id: c.id,
@@ -58,10 +66,22 @@ export async function GET(req: NextRequest) {
       ta_name: c.ta?.full_name
         ? c.ta.full_name.replace(/\s*\((Trợ Giảng|TA)\)/gi, "").trim()
         : null,
-      ta_phone: c.ta?.phone || null,
+      ta_phone: isStaff ? c.ta?.phone || null : null,
       enrollment_count: c.class_enrollments?.[0]?.count || 0,
       created_at: c.created_at,
     }));
+
+    if (!isStaff) {
+      return NextResponse.json({ classes: formattedClasses });
+    }
+
+    // Staff: danh sách trợ giảng & admin khả dụng cho modal
+    const { data: tasData } = await adminSupabase
+      .from("users")
+      .select("id, full_name, role, phone")
+      .in("role", ["admin", "ta"])
+      .order("role", { ascending: true })
+      .order("full_name", { ascending: true });
 
     return NextResponse.json({
       classes: formattedClasses,

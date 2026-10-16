@@ -17,12 +17,14 @@ import {
   X,
 } from "lucide-react";
 import { MicroLabel } from "@/components/ui/MicroLabel";
+import { AdminSectionHeader } from "@/components/admin/AdminSectionHeader";
 import {
   extractYoutubeId,
   toEmbedUrl,
   toThumbnailUrl,
   VideoImportRow,
 } from "@/lib/video-helpers";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 
 interface VideoRow {
   id: string;
@@ -50,7 +52,11 @@ const emptyForm = {
   is_featured: false,
 };
 
-export default function VideosTab() {
+interface VideosTabProps {
+  onCountChange?: (count: number) => void;
+}
+
+export default function VideosTab({ onCountChange }: VideosTabProps) {
   const [videos, setVideos] = useState<VideoRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ type: "success" | "error"; text: string } | null>(
@@ -82,17 +88,21 @@ export default function VideosTab() {
       const res = await fetch("/api/videos");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Lỗi tải video");
-      setVideos(data.videos || []);
+      const list = data.videos || [];
+      setVideos(list);
+      onCountChange?.(list.length);
     } catch (err: any) {
       setMsg({ type: "error", text: err.message || "Không tải được video." });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onCountChange]);
 
   useEffect(() => {
     loadVideos();
   }, [loadVideos]);
+
+  useBodyScrollLock(showForm || showImport);
 
   const openCreate = () => {
     setEditingId(null);
@@ -251,43 +261,41 @@ export default function VideosTab() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h2 className="font-display font-extrabold text-xl sm:text-2xl text-ink flex items-center gap-2">
-            <Video className="w-6 h-6 text-indigo" />
-            Video bài giảng
-          </h2>
-          <p className="font-sans text-sm text-ink-secondary mt-1 max-w-xl">
-            Kho dùng chung toàn trung tâm — nhúng YouTube (Unlisted/Public). Import từ Google
-            Sheet hoặc Excel mẫu.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href="/api/videos/template"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-card-sm border border-border bg-paper-white hover:bg-veil font-mono text-xs font-bold text-ink"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Tải mẫu Excel
-          </a>
-          <button
-            type="button"
-            onClick={() => setShowImport(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-card-sm border border-border bg-veil hover:bg-paper-white font-mono text-xs font-bold text-ink"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
-            Import Sheet
-          </button>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-pill bg-indigo text-paper-white border border-border font-mono text-xs font-bold hover:bg-royal"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Thêm video
-          </button>
-        </div>
-      </div>
+      <AdminSectionHeader
+        label="Video bài giảng"
+        title="Kho dùng chung"
+        description="Nhúng YouTube (Unlisted/Public). Import từ Google Sheet hoặc Excel mẫu — mọi học sinh đã đăng nhập đều xem được."
+        dotColor="lime"
+        actions={
+          <>
+            <a
+              href="/api/videos/template"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-card-sm border border-border bg-paper-white hover:bg-veil font-mono text-xs font-bold text-ink"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Tải mẫu
+            </a>
+            <button
+              type="button"
+              onClick={() => setShowImport(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-card-sm border border-border bg-veil hover:bg-paper-white font-mono text-xs font-bold text-ink"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              Import Sheet
+            </button>
+            <button
+              type="button"
+              onClick={openCreate}
+              className="group inline-flex items-center gap-3 bg-indigo hover:bg-royal text-paper-white border border-border font-sans font-semibold text-sm pl-5 pr-2 py-2.5 rounded-pill transition-all duration-150 shadow-editorial whitespace-nowrap"
+            >
+              <span>Thêm video</span>
+              <span className="w-8 h-8 rounded-full bg-paper-white text-indigo flex items-center justify-center transition-transform duration-150 group-hover:rotate-90">
+                <Plus className="w-4 h-4 stroke-[3]" />
+              </span>
+            </button>
+          </>
+        }
+      />
 
       {msg && (
         <div
@@ -315,8 +323,9 @@ export default function VideosTab() {
       )}
 
       {loading ? (
-        <div className="p-12 text-center bg-paper-white rounded-card border border-border font-mono text-xs text-ink-muted">
-          Đang tải kho video...
+        <div className="p-12 text-center bg-paper-white rounded-card-lg border border-border">
+          <div className="w-8 h-8 border-2 border-indigo border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+          <p className="font-mono text-xs text-ink-muted uppercase">Đang tải kho video...</p>
         </div>
       ) : videos.length === 0 ? (
         <div className="p-12 text-center bg-paper-white rounded-card-lg border border-border">
@@ -325,6 +334,22 @@ export default function VideosTab() {
           <p className="font-sans text-xs text-ink-secondary mt-1 max-w-sm mx-auto">
             Tải mẫu Excel / copy từ Google Sheet rồi Import, hoặc thêm từng video.
           </p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowImport(true)}
+              className="px-4 py-2 rounded-pill border border-border bg-veil font-mono text-xs font-bold"
+            >
+              Import Sheet
+            </button>
+            <button
+              type="button"
+              onClick={openCreate}
+              className="px-4 py-2 rounded-pill bg-indigo text-paper-white font-mono text-xs font-bold border border-border hover:bg-royal"
+            >
+              Thêm video ngay
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -412,7 +437,7 @@ export default function VideosTab() {
 
       {/* Modal form */}
       {showForm && (
-        <div className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-ink/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="w-full max-w-lg bg-paper-white rounded-t-card-lg sm:rounded-card-lg border border-border shadow-editorial max-h-[92dvh] overflow-y-auto">
             <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between sticky top-0 bg-paper-white">
               <h3 className="font-display font-bold text-lg text-ink">
@@ -571,7 +596,7 @@ export default function VideosTab() {
 
       {/* Import wizard */}
       {showImport && (
-        <div className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-ink/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="w-full max-w-2xl bg-paper-white rounded-t-card-lg sm:rounded-card-lg border border-border shadow-editorial max-h-[92dvh] overflow-y-auto">
             <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between sticky top-0 bg-paper-white z-10">
               <h3 className="font-display font-bold text-lg text-ink">

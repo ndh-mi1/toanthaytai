@@ -15,8 +15,10 @@ import {
   X,
 } from "lucide-react";
 import { MicroLabel } from "@/components/ui/MicroLabel";
+import { AdminSectionHeader } from "@/components/admin/AdminSectionHeader";
 import { HomeworkQuestion } from "@/lib/assignment-helpers";
 import QuestionStudio, { PdfPageShot } from "@/components/admin/QuestionStudio";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 
 interface ClassOption {
   id: string;
@@ -86,9 +88,14 @@ function toLocalInputValue(d: Date) {
 interface ExamsTabProps {
   classesList: ClassOption[];
   assignmentsList: AssignmentOption[];
+  onCountChange?: (count: number) => void;
 }
 
-export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps) {
+export default function ExamsTab({
+  classesList,
+  assignmentsList,
+  onCountChange,
+}: ExamsTabProps) {
   const [exams, setExams] = useState<ExamItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -117,17 +124,21 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
       const res = await fetch("/api/exams");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Lỗi tải đề thi");
-      setExams(data.exams || []);
+      const list = data.exams || [];
+      setExams(list);
+      onCountChange?.(list.length);
     } catch (err: any) {
       setMsg({ type: "error", text: err.message || "Không tải được đề thi." });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onCountChange]);
 
   useEffect(() => {
     loadExams();
   }, [loadExams]);
+
+  useBodyScrollLock(showCreate || !!reportExam);
 
   const resetCreateForm = () => {
     setForm({
@@ -303,23 +314,23 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <MicroLabel dotColor="orange">Kiểm tra trên lớp</MicroLabel>
-          <h2 className="font-display text-2xl font-bold text-ink mt-1">Đề thi · giờ server</h2>
-          <p className="font-sans text-sm text-ink-secondary mt-1 max-w-xl">
-            Tạo đề như giao BTVN: import → studio chỉnh đáp án / LaTeX / cắt hình → phát hành.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-card-sm bg-indigo text-paper-white border border-border font-mono text-xs font-bold hover:brightness-105"
-        >
-          <Plus className="w-4 h-4" />
-          Tạo đề thi
-        </button>
-      </div>
+      <AdminSectionHeader
+        label="Kiểm tra trên lớp"
+        title="Đề thi · giờ server"
+        description="Tạo đề như giao BTVN: import → studio chỉnh đáp án / LaTeX / cắt hình → phát hành."
+        actions={
+          <button
+            type="button"
+            onClick={openCreate}
+            className="group inline-flex items-center gap-3 bg-indigo hover:bg-royal text-paper-white border border-border font-sans font-semibold text-sm pl-5 pr-2 py-2.5 rounded-pill transition-all duration-150 shadow-editorial whitespace-nowrap"
+          >
+            <span>Tạo đề thi</span>
+            <span className="w-8 h-8 rounded-full bg-paper-white text-indigo flex items-center justify-center transition-transform duration-150 group-hover:rotate-90">
+              <Plus className="w-4 h-4 stroke-[3]" />
+            </span>
+          </button>
+        }
+      />
 
       {msg && !showCreate && (
         <div
@@ -334,21 +345,37 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
           ) : (
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           )}
-          <span>{msg.text}</span>
+          <span className="flex-1">{msg.text}</span>
+          <button
+            type="button"
+            className="text-ink-muted shrink-0"
+            onClick={() => setMsg(null)}
+            aria-label="Đóng"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
       {loading ? (
-        <div className="p-8 text-center font-mono text-xs text-ink-muted border border-border rounded-card bg-paper-white">
-          Đang tải đề thi...
+        <div className="p-12 text-center bg-paper-white rounded-card-lg border border-border">
+          <div className="w-8 h-8 border-2 border-indigo border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+          <p className="font-mono text-xs text-ink-muted uppercase">Đang tải đề thi...</p>
         </div>
       ) : exams.length === 0 ? (
-        <div className="p-10 text-center border border-border rounded-card bg-paper-white">
-          <ClipboardList className="w-10 h-10 mx-auto text-ink-muted mb-2" />
-          <p className="font-display font-bold text-ink">Chưa có đề thi nào</p>
-          <p className="font-sans text-sm text-ink-secondary mt-1">
+        <div className="p-12 text-center border border-border rounded-card-lg bg-paper-white">
+          <ClipboardList className="w-10 h-10 mx-auto text-ink-muted mb-3" />
+          <h3 className="font-display font-bold text-lg text-ink">Chưa có đề thi</h3>
+          <p className="font-sans text-xs text-ink-secondary mt-1 max-w-sm mx-auto">
             Tạo đề mới với studio chỉnh sửa đầy đủ (giống giao BTVN).
           </p>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="mt-4 px-4 py-2 rounded-pill bg-indigo text-paper-white font-mono text-xs font-bold border border-border hover:bg-royal"
+          >
+            Tạo đề thi ngay
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -398,8 +425,8 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
 
       {/* Modal tạo đề — studio đầy đủ */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 bg-ink/50">
-          <div className="w-full sm:max-w-4xl max-h-[96vh] overflow-y-auto bg-paper-white border border-border rounded-t-card sm:rounded-card shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-ink/70 backdrop-blur-sm">
+          <div className="w-full sm:max-w-4xl max-h-[96vh] overflow-y-auto bg-paper-white border border-border rounded-t-card-lg sm:rounded-card-lg shadow-editorial">
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 py-4 border-b border-border bg-veil">
               <div>
                 <MicroLabel dotColor="orange">Tạo đề thi</MicroLabel>
@@ -422,11 +449,15 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
                 <div
                   className={`flex items-start gap-2 p-3 rounded-card-sm border text-sm ${
                     msg.type === "success"
-                      ? "bg-halo/20 border-border"
+                      ? "bg-halo/20 border-border text-ink"
                       : "bg-red-50 border-red-400 text-red-800"
                   }`}
                 >
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  {msg.type === "success" ? (
+                    <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  )}
                   {msg.text}
                 </div>
               )}
@@ -562,7 +593,7 @@ export default function ExamsTab({ classesList, assignmentsList }: ExamsTabProps
       )}
 
       {reportExam && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-ink/50">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-ink/70 backdrop-blur-sm">
           <div className="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto bg-paper-white border border-border rounded-t-card sm:rounded-card">
             <div className="sticky top-0 flex items-center justify-between px-5 py-4 border-b border-border bg-veil">
               <div>
