@@ -1,11 +1,20 @@
 -- =============================================================================
 -- Tuần 7 — Kho Video bài giảng dùng chung (ADR-34)
 -- Bỏ phụ thuộc class_id; metadata lọc grade/topic; YouTube-only; RLS authenticated
+-- QUAN TRỌNG: Drop policy phụ thuộc class_id TRƯỚC khi drop cột.
 -- =============================================================================
 
--- 1. Schema videos
+alter table public.videos enable row level security;
+
+-- 0. Gỡ policy / FK phụ thuộc class_id (trước khi drop cột)
+drop policy if exists "Học sinh xem video lớp mình học" on public.videos;
+drop policy if exists "Admin quản lý video bài giảng" on public.videos;
+drop policy if exists "Authenticated xem video published" on public.videos;
+drop policy if exists "Staff quản lý video bài giảng" on public.videos;
+
 alter table public.videos drop constraint if exists videos_class_id_fkey;
 
+-- 1. Schema videos
 alter table public.videos drop column if exists class_id;
 
 do $$
@@ -53,14 +62,7 @@ create index if not exists idx_video_views_student on public.video_views (studen
 
 alter table public.video_views enable row level security;
 
--- 3. RLS videos
-alter table public.videos enable row level security;
-
-drop policy if exists "Học sinh xem video lớp mình học" on public.videos;
-drop policy if exists "Admin quản lý video bài giảng" on public.videos;
-drop policy if exists "Authenticated xem video published" on public.videos;
-drop policy if exists "Staff quản lý video bài giảng" on public.videos;
-
+-- 3. RLS videos (policy mới)
 create policy "Authenticated xem video published"
   on public.videos for select
   using (
