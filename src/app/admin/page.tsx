@@ -1838,6 +1838,10 @@ export default function AdminDashboardPage() {
                   const c = classesList.find((x) => x.id === classId);
                   if (c) handleOpenEnrollModal(c);
                 }}
+                onEditClass={(classId) => {
+                  const c = classesList.find((x) => x.id === classId);
+                  if (c) handleOpenEditClassModal(c);
+                }}
                 canManageClasses={profile?.role === "admin"}
               />
             )}

@@ -420,14 +420,16 @@
 - **Giữ từ ADR-07:** Không upload/host video trên Supabase Storage.
 
 ### ADR-35: Bàn điều khiển ca (Class Command Board) + mã HS `student_code`
-- **Trạng thái:** Đã chốt (Accepted) — 2026-10-16
+- **Trạng thái:** Đã chốt (Accepted) — 2026-10-16 · Phase 2 2026-10-17
 - **Quyết định:**
   1. **Tab Lớp mặc định = Bảng ca:** nhiều cột lớp cạnh nhau (roster `MÃ HS` + họ tên), không clone Google Sheets thuần — mỗi cột có ops: điểm danh / BTVN / thi / xuất CSV.
   2. **Tiện ích:** tìm mã HS xuyên cột; drawer hồ sơ nhanh (các ca đang học + xếp thêm ca); toggle «Chỉ ca hôm nay»; cảnh báo sĩ số &gt;50 và phiên điểm danh sắp hết.
   3. **`users.student_code`:** unique nullable (vd `K18-002`) — mã vận hành lớp; **không** thay `username` đăng nhập (ADR-12).
   4. **API:** `GET /api/classes/roster-board`; deep-link `?tab=attendance|assignments|exams&class_id=`.
-  5. **Chế độ Thẻ lớp** giữ CRUD/modal xếp cũ làm fallback. Import Sheet hàng loạt = Phase 2.
+  5. **Chế độ Thẻ lớp** giữ CRUD/modal xếp cũ làm fallback.
   6. **Migration:** `supabase/migrations/20261016_class_command_board.sql`.
+  7. **Phase 1 đóng đủ:** drawer tải snapshot (`/api/admin/students/[id]/snapshot` — điểm danh gần đây + BTVN chưa nộp/quá hạn); banner cảnh báo bảng; lọc khối trên Bảng ca; Admin sửa lớp từ header cột.
+  8. **Phase 2 — Import/diff Sheet:** parse long (`Lớp|Mã HS|Họ tên`) hoặc wide (header ca + cặp `MÃ HS|HỌ VÀ TÊN`); `POST /api/classes/roster-import` (preview + apply); map ca Sheet → `class_id`; diff `create_and_enroll` / `enroll_existing` / `rename_and_enroll` / `already_enrolled` / `skip_unmapped_class`; tạo TK + mật khẩu one-shot; mẫu `/api/classes/roster-template`; UI nút **Import Sheet** trên Bảng ca.
 - **Lý do:** Sheet thầy (Đại D1/D2, Hình H1/H2) là workflow thật; app cần trung tâm thao tác theo ca, không chỉ card + modal một lớp.
 
 ---

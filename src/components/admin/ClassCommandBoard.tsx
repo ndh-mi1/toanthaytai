@@ -5,18 +5,22 @@ import {
   AlertTriangle,
   BookOpen,
   ClipboardCheck,
+  Clock,
   Download,
+  Edit3,
   Loader2,
   MapPin,
   Plus,
   Radio,
   Search,
+  UploadCloud,
   UserMinus,
   UserPlus,
   X,
 } from "lucide-react";
 import { MicroLabel } from "@/components/ui/MicroLabel";
 import { StatusPill } from "@/components/ui/StatusPill";
+import RosterImportModal from "@/components/admin/RosterImportModal";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import {
   buildRosterCsv,
@@ -62,9 +66,37 @@ type DrawerState = {
   classIds: string[];
 } | null;
 
+type StudentSnapshot = {
+  recent_attendance: {
+    session_id: string;
+    class_name: string;
+    status: string;
+    distance_m: number | null;
+    checked_at: string;
+  }[];
+  homework_summary: {
+    pending_count: number;
+    overdue_count: number;
+    late_submitted_count: number;
+    pending: {
+      id: string;
+      title: string;
+      class_name: string;
+      deadline: string;
+    }[];
+    overdue: {
+      id: string;
+      title: string;
+      class_name: string;
+      deadline: string;
+    }[];
+  };
+};
+
 interface ClassCommandBoardProps {
   onNavigateOps: (tab: "attendance" | "assignments" | "exams", classId: string) => void;
   onOpenLegacyEnroll?: (classId: string) => void;
+  onEditClass?: (classId: string) => void;
   canManageClasses?: boolean;
 }
 
@@ -87,6 +119,8 @@ function asBoardStudent(
 export default function ClassCommandBoard({
   onNavigateOps,
   onOpenLegacyEnroll,
+  onEditClass,
+  canManageClasses,
 }: ClassCommandBoardProps) {
   const [columns, setColumns] = useState<BoardColumn[]>([]);
   const [availableStudents, setAvailableStudents] = useState<AvailableStudent[]>(
@@ -96,19 +130,23 @@ export default function ClassCommandBoard({
   const [error, setError] = useState<string | null>(null);
   const [globalQ, setGlobalQ] = useState("");
   const [todayOnly, setTodayOnly] = useState(false);
+  const [gradeFilter, setGradeFilter] = useState<number | null>(null);
   const [mobileClassId, setMobileClassId] = useState<string | null>(null);
   const [columnFilters, setColumnFilters] = useState<Record<string, string>>(
     {}
   );
   const [drawer, setDrawer] = useState<DrawerState>(null);
+  const [snapshot, setSnapshot] = useState<StudentSnapshot | null>(null);
+  const [snapshotLoading, setSnapshotLoading] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [addClassId, setAddClassId] = useState("");
   const [enrollPickerClassId, setEnrollPickerClassId] = useState<string | null>(
     null
   );
   const [enrollPickerQ, setEnrollPickerQ] = useState("");
+  const [showImport, setShowImport] = useState(false);
 
-  useBodyScrollLock(!!drawer || !!enrollPickerClassId);
+  useBodyScrollLock(!!drawer || !!enrollPickerClassId || showImport);
 
   const loadBoard = useCallback(async () => {
     setLoading(true);
@@ -170,20 +208,72 @@ export default function ClassCommandBoard({
 
   const visibleColumns = useMemo(() => {
     let cols = columns;
+    if (gradeFilter !== null) {
+      cols = cols.filter((c) => c.grade === gradeFilter);
+    }
     if (todayOnly) {
       const today = cols.filter((c) => c.is_today);
       cols = today.length > 0 ? today : cols;
     }
     return cols;
-  }, [columns, todayOnly]);
+  }, [columns, todayOnly, gradeFilter]);
 
-  const openDrawer = (student: BoardStudent | AvailableStudent) => {
+  const boardAlerts = useMemo(() => {
+    const alerts: string[] = [];
+    const over = columns.filter((c) => c.over_capacity);
+    if (over.length > 0) {
+      alerts.push(
+        `${over.length} ca vượt sĩ số ~50: ${over.map((c) => c.name).join(", ")}`
+      );
+    }
+    const ending = columns.filter((c) => {
+      if (!c.active_session) return false;
+      return (
+        new Date(c.active_session.expires_at).getTime() - Date.now() <
+        10 * 60 * 1000
+      );
+    });
+    if (ending.length > 0) {
+      alerts.push(
+        `Phiên điểm danh sắp hết hạn: ${ending.map((c) => c.name).join(", ")}`
+      );
+    }
+    const openAtt = columns.filter((c) => c.active_session);
+    if (openAtt.length > 0) {
+      alerts.push(`${openAtt.length} ca đang mở điểm danh`);
+    }
+    return alerts;
+  }, [columns]);
+
+  const openDrawer = async (student: BoardStudent | AvailableStudent) => {
     const id = "student_id" in student ? student.student_id : student.id;
     setDrawer({
       student: asBoardStudent(student),
       classIds: studentClassMap.get(id) || [],
     });
     setAddClassId("");
+    setSnapshot(null);
+    setSnapshotLoading(true);
+    try {
+      const res = await fetch(`/api/admin/students/${id}/snapshot`);
+      const data = await res.json();
+      if (res.ok) {
+        setSnapshot({
+          recent_attendance: data.recent_attendance || [],
+          homework_summary: data.homework_summary || {
+            pending_count: 0,
+            overdue_count: 0,
+            late_submitted_count: 0,
+            pending: [],
+            overdue: [],
+          },
+        });
+      }
+    } catch {
+      /* ignore */
+    } finally {
+      setSnapshotLoading(false);
+    }
   };
 
   const removeFromClass = async (classId: string, studentId: string) => {
@@ -328,11 +418,23 @@ export default function ClassCommandBoard({
                   "Chưa có lịch"}
               </p>
             </div>
-            <div className="text-right shrink-0">
-              <span className="font-mono text-xs font-bold text-ink block">
-                {col.enrollment_count}
-              </span>
-              <span className="font-mono text-[10px] text-ink-muted">sĩ số</span>
+            <div className="text-right shrink-0 space-y-1">
+              <div>
+                <span className="font-mono text-xs font-bold text-ink block">
+                  {col.enrollment_count}
+                </span>
+                <span className="font-mono text-[10px] text-ink-muted">sĩ số</span>
+              </div>
+              {canManageClasses && onEditClass && (
+                <button
+                  type="button"
+                  title="Sửa lớp"
+                  onClick={() => onEditClass(col.class_id)}
+                  className="p-1.5 rounded-card-sm border border-border-subtle hover:border-indigo bg-veil text-ink"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -497,33 +599,81 @@ export default function ClassCommandBoard({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center gap-3 p-4 rounded-card-lg bg-paper-white border border-border">
-        <div className="relative flex-1 min-w-0">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-          <input
-            value={globalQ}
-            onChange={(e) => setGlobalQ(e.target.value)}
-            placeholder="Tìm mã HS / tên xuyên mọi ca…"
-            className="w-full pl-10 pr-3 py-2.5 text-xs font-mono rounded-card-sm border border-border-subtle bg-veil focus:bg-paper-white focus:border-indigo focus:outline-none"
-          />
+      <div className="flex flex-col gap-3 p-4 rounded-card-lg bg-paper-white border border-border">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+            <input
+              value={globalQ}
+              onChange={(e) => setGlobalQ(e.target.value)}
+              placeholder="Tìm mã HS / tên xuyên mọi ca…"
+              className="w-full pl-10 pr-3 py-2.5 text-xs font-mono rounded-card-sm border border-border-subtle bg-veil focus:bg-paper-white focus:border-indigo focus:outline-none"
+            />
+          </div>
+          <label className="inline-flex items-center gap-2 font-mono text-xs font-bold text-ink cursor-pointer shrink-0">
+            <input
+              type="checkbox"
+              checked={todayOnly}
+              onChange={(e) => setTodayOnly(e.target.checked)}
+              className="rounded border-border"
+            />
+            Chỉ ca hôm nay
+          </label>
+          <button
+            type="button"
+            onClick={() => setShowImport(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-pill border border-border bg-indigo text-paper-white font-mono text-[10px] font-bold hover:bg-royal shrink-0"
+          >
+            <UploadCloud className="w-3.5 h-3.5" />
+            Import Sheet
+          </button>
+          <button
+            type="button"
+            onClick={loadBoard}
+            className="px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[10px] font-bold hover:border-indigo shrink-0"
+          >
+            Làm mới
+          </button>
         </div>
-        <label className="inline-flex items-center gap-2 font-mono text-xs font-bold text-ink cursor-pointer shrink-0">
-          <input
-            type="checkbox"
-            checked={todayOnly}
-            onChange={(e) => setTodayOnly(e.target.checked)}
-            className="rounded border-border"
-          />
-          Chỉ ca hôm nay
-        </label>
-        <button
-          type="button"
-          onClick={loadBoard}
-          className="px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[10px] font-bold hover:border-indigo shrink-0"
-        >
-          Làm mới
-        </button>
+        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border-subtle">
+          <span className="font-mono text-[10px] text-ink-muted font-bold uppercase">
+            Khối
+          </span>
+          {[
+            { label: "Tất cả", value: null as number | null },
+            { label: "10", value: 10 },
+            { label: "11", value: 11 },
+            { label: "12", value: 12 },
+          ].map((item) => (
+            <button
+              key={String(item.value)}
+              type="button"
+              onClick={() => setGradeFilter(item.value)}
+              className={`px-2.5 py-1 rounded-pill font-mono text-[10px] font-bold border transition-colors ${
+                gradeFilter === item.value
+                  ? "bg-ink text-paper-white border-border"
+                  : "bg-veil text-ink border-border-subtle hover:border-indigo"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {boardAlerts.length > 0 && (
+        <div className="p-3 rounded-card-sm border border-amber-300 bg-amber-50 space-y-1">
+          {boardAlerts.map((text, i) => (
+            <p
+              key={i}
+              className="font-mono text-[11px] text-amber-900 flex items-start gap-1.5"
+            >
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{text}</span>
+            </p>
+          ))}
+        </div>
+      )}
 
       {/* Mobile: chọn 1 ca */}
       <div className="sm:hidden">
@@ -681,6 +831,99 @@ export default function ClassCommandBoard({
                 </div>
               </div>
 
+              <div>
+                <h4 className="font-mono text-[10px] font-bold uppercase text-ink-muted mb-2">
+                  Điểm danh gần đây
+                </h4>
+                {snapshotLoading ? (
+                  <p className="font-mono text-[11px] text-ink-muted">Đang tải…</p>
+                ) : !snapshot?.recent_attendance?.length ? (
+                  <p className="font-sans text-xs text-ink-muted">
+                    Chưa có bản ghi điểm danh.
+                  </p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {snapshot.recent_attendance.map((r) => (
+                      <li
+                        key={`${r.session_id}-${r.checked_at}`}
+                        className="flex items-center justify-between gap-2 text-[11px] font-mono px-2 py-1.5 rounded-card-sm bg-veil border border-border-subtle"
+                      >
+                        <span className="truncate text-ink">
+                          {r.class_name} ·{" "}
+                          {r.status === "present"
+                            ? "Có mặt"
+                            : r.status === "out_of_range"
+                              ? "Ngoài vùng"
+                              : "Hết hạn"}
+                        </span>
+                        <span className="text-ink-muted shrink-0">
+                          {new Date(r.checked_at).toLocaleDateString("vi-VN")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div>
+                <h4 className="font-mono text-[10px] font-bold uppercase text-ink-muted mb-2 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5" />
+                  BTVN chưa nộp / trễ
+                </h4>
+                {snapshotLoading ? (
+                  <p className="font-mono text-[11px] text-ink-muted">Đang tải…</p>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-2">
+                      <StatusPill variant="warning">
+                        Chưa nộp {snapshot?.homework_summary.pending_count ?? 0}
+                      </StatusPill>
+                      <StatusPill variant="danger">
+                        Quá hạn {snapshot?.homework_summary.overdue_count ?? 0}
+                      </StatusPill>
+                      <StatusPill variant="neutral">
+                        Nộp muộn {snapshot?.homework_summary.late_submitted_count ?? 0}
+                      </StatusPill>
+                    </div>
+                    {(snapshot?.homework_summary.overdue?.length || 0) > 0 ? (
+                      <ul className="space-y-1.5">
+                        {snapshot!.homework_summary.overdue.map((h) => (
+                          <li
+                            key={h.id}
+                            className="text-[11px] font-sans px-2 py-1.5 rounded-card-sm bg-red-50 border border-red-200 text-red-800"
+                          >
+                            <strong>{h.title}</strong>
+                            <span className="font-mono text-[10px] block text-red-700/80">
+                              {h.class_name} · hạn{" "}
+                              {new Date(h.deadline).toLocaleString("vi-VN")}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (snapshot?.homework_summary.pending?.length || 0) > 0 ? (
+                      <ul className="space-y-1.5">
+                        {snapshot!.homework_summary.pending.map((h) => (
+                          <li
+                            key={h.id}
+                            className="text-[11px] font-sans px-2 py-1.5 rounded-card-sm bg-veil border border-border-subtle text-ink"
+                          >
+                            <strong>{h.title}</strong>
+                            <span className="font-mono text-[10px] block text-ink-muted">
+                              {h.class_name} · hạn{" "}
+                              {new Date(h.deadline).toLocaleString("vi-VN")}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="font-sans text-xs text-ink-muted">
+                        Không còn BTVN đang treo.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div className="grid grid-cols-3 gap-2 pt-2">
                 {drawer.classIds[0] && (
                   <>
@@ -718,6 +961,14 @@ export default function ClassCommandBoard({
           </div>
         </div>
       )}
+
+      <RosterImportModal
+        open={showImport}
+        onClose={() => setShowImport(false)}
+        onApplied={() => {
+          void loadBoard();
+        }}
+      />
 
       {/* Picker xếp HS vào 1 ca */}
       {enrollPickerClassId && (
