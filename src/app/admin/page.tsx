@@ -1688,7 +1688,7 @@ export default function AdminDashboardPage() {
               <span>
                 Điểm danh
                 {attendanceSessions.filter((s) => s.status === "active").length > 0 ? (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-halo/20 text-indigo border border-border animate-pulse">
+                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500 text-white border border-emerald-400 animate-pulse shadow-sm">
                     {attendanceSessions.filter((s) => s.status === "active").length} đang mở
                   </span>
                 ) : (
