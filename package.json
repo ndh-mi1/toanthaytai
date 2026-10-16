@@ -10,7 +10,8 @@
     "test:latex": "tsx scripts/test-latex-hygiene.ts",
     "test:exams": "tsx scripts/verify_exams.ts",
     "test:videos": "tsx scripts/verify_videos.ts",
-    "test:audit": "tsx scripts/verify_security_and_routes.ts && tsx scripts/verify_homework.ts && tsx scripts/verify_attendance_system.ts && tsx scripts/test-latex-hygiene.ts && tsx scripts/verify_exams.ts && tsx scripts/verify_videos.ts"
+    "test:roster": "tsx scripts/verify_roster_import.ts",
+    "test:audit": "tsx scripts/verify_security_and_routes.ts && tsx scripts/verify_homework.ts && tsx scripts/verify_attendance_system.ts && tsx scripts/test-latex-hygiene.ts && tsx scripts/verify_exams.ts && tsx scripts/verify_videos.ts && tsx scripts/verify_roster_import.ts"
   },
   "dependencies": {
     "@fontsource/bricolage-grotesque": "^5.3.0",

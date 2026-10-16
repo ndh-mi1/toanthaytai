@@ -372,12 +372,28 @@ export default function ClassCommandBoard({
 
   if (columns.length === 0) {
     return (
-      <div className="p-12 text-center bg-paper-white rounded-card-lg border border-border">
+      <div className="p-12 text-center bg-paper-white rounded-card-lg border border-border space-y-4">
         <BookOpen className="w-10 h-10 text-ink-muted mx-auto mb-3" />
         <h3 className="font-display font-bold text-lg text-ink">Chưa có lớp</h3>
-        <p className="font-sans text-xs text-ink-secondary mt-1">
-          Tạo lớp (Admin) rồi quay lại Bảng ca để xếp học sinh theo từng ca.
+        <p className="font-sans text-xs text-ink-secondary mt-1 max-w-md mx-auto">
+          Tạo lớp (Admin) rồi import Sheet roster, hoặc dùng nút{" "}
+          <strong>Import Sheet</strong> trên header tab Lớp.
         </p>
+        <button
+          type="button"
+          onClick={() => setShowImport(true)}
+          className="inline-flex items-center gap-2 mx-auto px-4 py-2.5 rounded-pill bg-emerald-600 text-white font-mono text-xs font-bold border border-emerald-700"
+        >
+          <UploadCloud className="w-4 h-4" />
+          Import Sheet
+        </button>
+        <RosterImportModal
+          open={showImport}
+          onClose={() => setShowImport(false)}
+          onApplied={() => {
+            void loadBoard();
+          }}
+        />
       </div>
     );
   }

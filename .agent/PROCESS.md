@@ -57,6 +57,7 @@ flowchart TD
 | **Tuần 6** | **Kiểm tra trên lớp (Thi online)** | 🟢 **ĐÃ ĐÓNG** — ADR-04 server timer + autosave + auto-submit; Studio đề chung (ADR-31). |
 | **Tuần 7** | **Kho Video dùng chung** | 🟢 **ĐÃ ĐÓNG** — ADR-34: YouTube iframe, import Sheet/Excel, không theo lớp; Portal lọc khối/chủ đề. |
 | **Tuần 8** | **Dashboard Phân tích & Leo Rank** | 🟡 *Đã chốt plan (ADR-32)* — Composite 20/40/40; BXH cohort `grade×level`; nhãn mạnh/yếu; trend tiến bộ/sa sút. Pilot/Zalo/SMS → sau khi dashboard ổn. |
+| **Ops (song song)** | **Bàn điều khiển ca + import Sheet** | 🟢 Phase 1–2 ĐÓNG (ADR-35) — không thay Gatekeeper tuần; Phase 3 (kéo-thả) tùy chọn sau. |
 
 ---
 
@@ -103,3 +104,11 @@ flowchart TD
 - [ ] Nhãn Mạnh / Trung bình / Yếu + badge Tiến bộ / Sa sút / Ổn định (cửa sổ 4 tuần).
 - [ ] API staff-only: `/api/analytics/overview`, `/cohort`, `/students`; `verify_analytics` trong audit.
 - [ ] **Không** làm trong tuần này: Zalo/SMS tự động, PDF sổ điểm phức tạp, ML.
+
+### 4.6. Bàn điều khiển ca + Import Sheet (ADR-35) — 🟢 Phase 1–2 ĐÓNG (2026-10-17)
+- [x] Tab Lớp mặc định = Bảng ca; `users.student_code`; `GET /api/classes/roster-board`.
+- [x] Drawer snapshot; banner sĩ số / phiên điểm danh; lọc khối; sửa lớp từ cột.
+- [x] Import long/wide Sheet: preview diff → map ca → apply (tạo TK + enroll); mẫu Excel; nút header **Import Sheet**.
+- [x] `scripts/verify_roster_import.ts` trong `test:audit`.
+- [ ] Phase 3 (tuỳ chọn): kéo-thả HS giữa cột.
+- **Người dùng:** chạy `20261016_class_command_board.sql` trên Supabase; merge/deploy branch `cursor/class-command-board` nếu production còn trên `main` cũ.

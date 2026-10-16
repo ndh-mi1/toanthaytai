@@ -2,8 +2,8 @@
 
 > **Dự án:** Hệ thống Quản lý Lớp học Thêm Multi-Class (7-8 lớp × ~50 học sinh)  
 > **Lộ trình:** 8 tuần phát triển  
-> **Trạng thái hiện tại:** **Tuần 1→7 HOÀN THÀNH.** Video dùng chung (ADR-34) đã ship. **Kế tiếp code: Tuần 8 Analytics (ADR-32).**  
-> **Cập nhật lần cuối:** 2026-10-16 (Phiên 18: Tuần 7 Video + mobile/tick clocks)
+> **Trạng thái hiện tại:** **Tuần 1→7 HOÀN THÀNH.** Ops **ADR-35 Phase 1–2 ĐÓNG** (Bảng ca + Import Sheet). **Kế tiếp code: Tuần 8 Analytics (ADR-32).**  
+> **Cập nhật lần cuối:** 2026-10-17 (Phiên 19: Class Command Board + roster import)
 
 ---
 
@@ -21,6 +21,7 @@
 | **Tuần 6** | **Kiểm tra trên lớp:** Giờ thi server-side, autosave jsonb, tự thu bài | 🟢 **Hoàn thành** | ADR-04; API exams + Admin/Portal UI |
 | **Tuần 7** | **Kho Video dùng chung:** YouTube iframe + import Sheet | 🟢 **Hoàn thành** | ADR-34 (supersede theo lớp của ADR-07) |
 | **Tuần 8** | **Dashboard Phân tích & Leo Rank** | 🟡 *Plan đã chốt* | ADR-32: composite 20/40/40; BXH `grade×level`; mạnh/yếu/trend |
+| **Ops** | **Bàn điều khiển ca + Import Sheet** | 🟢 Phase 1–2 | ADR-35; branch `cursor/class-command-board` (cần merge `main` / deploy) |
 
 *Ghi chú ký hiệu: ⚪ Chưa làm | 🟡 Đang làm / Đang chuẩn bị | 🟢 Hoàn thành*
 
@@ -130,6 +131,15 @@
 - [ ] Composite: 20% chuyên cần + 40% BTVN lần 1 + 40% thi (normalize nếu thiếu mảng).
 - [ ] `scripts/verify_analytics.ts` + gộp `test:audit`.
 - **Hoãn sau dashboard (Pilot / 8b):** Zalo/SMS phụ huynh · PDF sổ điểm · pilot lớp thật · audit RLS rộng · cron ADR-06.
+
+### Ops: Bàn điều khiển ca + Import Sheet (ADR-35) — 🟢 Phase 1–2 ĐÓNG 2026-10-17
+- [x] `users.student_code` + migration `20261016_class_command_board.sql`.
+- [x] `ClassCommandBoard`: cột ca, tìm mã HS, ops điểm danh/BTVN/thi/CSV, drawer + snapshot API.
+- [x] Import long/wide Sheet: helpers + `POST /api/classes/roster-import` + template + modal; nút **Import Sheet** trên header tab Lớp.
+- [x] Badge «đang mở» tab Điểm danh → emerald contrast.
+- [x] `verify_roster_import.ts` trong `test:audit`.
+- [ ] Phase 3 (tuỳ chọn): kéo-thả HS giữa cột.
+- [ ] **Merge/PR** `cursor/class-command-board` → `main` + deploy; user chạy migration nếu chưa.
 
 ---
 
@@ -498,5 +508,24 @@
   - Featured, deep-link `?video=`, `video_views`, `verify_videos.ts`, ADR-34.
 - **Trạng thái:** 🟢 **Tuần 7 ĐÓNG** (chờ user chạy migration SQL).
 - **Phiên sau:** Tuần 8 Analytics (ADR-32).
+
+### Phiên 19: Class Command Board + Import Sheet roster (ADR-35 Phase 1–2) — Kết phiên
+- **Thời gian:** 2026-10-16 → 2026-10-17
+- **Mục tiêu:**
+  1. Hardening bảo mật admin/portal/PIN/RLS (đã ship trước đó trên nhánh).
+  2. Bàn điều khiển ca (Phase 1) + mã HS `student_code`.
+  3. Import/diff Sheet roster (Phase 2) — preview → map ca → apply.
+  4. Discoverability nút Import trên header; badge «đang mở» emerald; cập nhật `.agent`; xóa handoff Tuần 3 cũ.
+- **Việc đã hoàn thành:**
+  - Phase 1: `ClassCommandBoard`, `roster-board`, snapshot API, banner/lọc khối/sửa lớp.
+  - Phase 2: `roster-import-helpers`, `POST /api/classes/roster-import`, `roster-template`, `RosterImportModal`, nút header **Import Sheet**.
+  - ADR-35 / PROCESS §4.6 / PROGRESS checklist Ops; `verify_roster_import` trong audit.
+  - Xóa `.agent/HANDOFF_ANTIGRAVITY.md` (prompt bàn giao Tuần 3 đã lỗi thời).
+- **Branch:** `cursor/class-command-board` (ahead of `main` tại tip Phase 1 nếu `main` chưa merge Phase 2).
+- **Trạng thái:** 🟢 **Kết phiên** · ADR-35 Phase 1–2 ĐÓNG.
+- **Phiên sau (ưu tiên):**
+  1. Merge/deploy Command Board → `main` + chạy migration `student_code` nếu chưa.
+  2. **Tuần 8 Analytics** (ADR-32).
+  3. Tuỳ chọn: ADR-35 Phase 3 kéo-thả; cron ADR-06; pilot lớp thật.
 
 

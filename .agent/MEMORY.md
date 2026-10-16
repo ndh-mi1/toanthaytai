@@ -429,7 +429,8 @@
   5. **Chế độ Thẻ lớp** giữ CRUD/modal xếp cũ làm fallback.
   6. **Migration:** `supabase/migrations/20261016_class_command_board.sql`.
   7. **Phase 1 đóng đủ:** drawer tải snapshot (`/api/admin/students/[id]/snapshot` — điểm danh gần đây + BTVN chưa nộp/quá hạn); banner cảnh báo bảng; lọc khối trên Bảng ca; Admin sửa lớp từ header cột.
-  8. **Phase 2 — Import/diff Sheet:** parse long (`Lớp|Mã HS|Họ tên`) hoặc wide (header ca + cặp `MÃ HS|HỌ VÀ TÊN`); `POST /api/classes/roster-import` (preview + apply); map ca Sheet → `class_id`; diff `create_and_enroll` / `enroll_existing` / `rename_and_enroll` / `already_enrolled` / `skip_unmapped_class`; tạo TK + mật khẩu one-shot; mẫu `/api/classes/roster-template`; UI nút **Import Sheet** trên Bảng ca.
+  8. **Phase 2 — Import/diff Sheet (🟢 đóng 2026-10-17):** parse long (`Lớp|Mã HS|Họ tên`) hoặc wide (header ca + cặp `MÃ HS|HỌ VÀ TÊN`); `POST /api/classes/roster-import` (preview + apply); map ca Sheet → `class_id`; diff `create_and_enroll` / `enroll_existing` / `rename_and_enroll` / `already_enrolled` / `skip_unmapped_class`; tạo TK + mật khẩu one-shot; mẫu `/api/classes/roster-template`; UI nút **Import Sheet** trên **header tab Lớp** (và toolbar Bảng ca); `scripts/verify_roster_import.ts`.
+  9. **Phase 3 (chưa làm):** kéo-thả HS giữa cột ca; lead/tư vấn gắn ca nhanh — không chặn Tuần 8.
 - **Lý do:** Sheet thầy (Đại D1/D2, Hình H1/H2) là workflow thật; app cần trung tâm thao tác theo ca, không chỉ card + modal một lớp.
 
 ---

@@ -76,6 +76,7 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 import ExamsTab from "@/components/admin/ExamsTab";
 import VideosTab from "@/components/admin/VideosTab";
 import ClassCommandBoard from "@/components/admin/ClassCommandBoard";
+import RosterImportModal from "@/components/admin/RosterImportModal";
 
 interface AssignmentItem {
   id: string;
@@ -287,6 +288,8 @@ export default function AdminDashboardPage() {
   const [classesLoading, setClassesLoading] = useState(false);
   const [gradeFilter, setGradeFilter] = useState<number | null>(null);
   const [classViewMode, setClassViewMode] = useState<"board" | "cards">("board");
+  const [showRosterImport, setShowRosterImport] = useState(false);
+  const [boardRefreshKey, setBoardRefreshKey] = useState(0);
   const [examPrefillClassId, setExamPrefillClassId] = useState<string | null>(null);
 
   // Modal Tạo / Chỉnh sửa lớp
@@ -1761,7 +1764,7 @@ export default function AdminDashboardPage() {
                     Bàn điều khiển ca
                   </h1>
                   <p className="font-sans text-sm text-ink-secondary max-w-xl leading-relaxed">
-                    Nhiều ca cạnh nhau như Sheet — điểm danh, BTVN, thi và xếp HS tại chỗ.
+                    Nhiều ca cạnh nhau như Sheet — import roster, điểm danh, BTVN, thi và xếp HS tại chỗ.
                   </p>
                 </div>
 
@@ -1790,6 +1793,17 @@ export default function AdminDashboardPage() {
                       Thẻ lớp
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setClassViewMode("board");
+                      setShowRosterImport(true);
+                    }}
+                    className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700 font-sans font-semibold text-sm px-4 py-2.5 rounded-pill transition-all duration-150 shadow-editorial whitespace-nowrap"
+                  >
+                    <UploadCloud className="w-4 h-4" />
+                    Import Sheet
+                  </button>
                   {profile?.role === "admin" && (
                     <button
                       onClick={handleOpenCreateClassModal}
@@ -1833,6 +1847,7 @@ export default function AdminDashboardPage() {
 
             {classViewMode === "board" && (
               <ClassCommandBoard
+                key={boardRefreshKey}
                 onNavigateOps={navigateOpsFromBoard}
                 onOpenLegacyEnroll={(classId) => {
                   const c = classesList.find((x) => x.id === classId);
@@ -1845,6 +1860,15 @@ export default function AdminDashboardPage() {
                 canManageClasses={profile?.role === "admin"}
               />
             )}
+
+            <RosterImportModal
+              open={showRosterImport}
+              onClose={() => setShowRosterImport(false)}
+              onApplied={() => {
+                setBoardRefreshKey((k) => k + 1);
+                void fetchClasses();
+              }}
+            />
 
             {/* Bento Grid danh sách các lớp (chế độ Thẻ) */}
             {classViewMode === "cards" && (classesLoading ? (
