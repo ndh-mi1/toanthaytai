@@ -70,8 +70,9 @@
 ---
 
 ### ADR-07: Nhúng Video bài giảng từ YouTube (Unlisted) hoặc Google Drive
-- **Trạng thái:** Đã chốt (Accepted)
+- **Trạng thái:** Đã chốt (Accepted) — **phạm vi theo lớp / Drive bị supersede một phần bởi ADR-34**
 - **Quyết định:** Bảng `videos` chỉ lưu trữ URL (`video_url`) trỏ đến video ở chế độ Unlisted trên YouTube hoặc link chia sẻ trên Google Drive. Hệ thống không xây dựng chức năng upload/host video trực tiếp.
+- **Cập nhật ADR-34:** Kho video **dùng chung** (không `class_id`); chỉ YouTube iframe trong Tuần 7; import Sheet/Excel.
 - **Lý do:**
   - Video có dung lượng lớn và ngốn băng thông khủng khiếp. Tự host video sẽ làm phình chi phí hạ tầng (bandwidth, storage) vượt quá ngân sách của dự án solo.
   - Sử dụng hạ tầng CDN của YouTube/Drive cho chất lượng stream tối ưu và hoàn toàn miễn phí.
@@ -403,6 +404,20 @@
   5. **Copy Landing:** thông điệp *Xuất phát sớm – nắm chắc lợi thế để dẫn đầu*; khối 12 chuyên sâu HSA; địa chỉ Đồng Sậy - Đan Phượng; hotline `096 122 36 80`; 4 lý do tin chọn (HUST, thực chiến+Casio, trợ giảng, cơ sở) trong `mockData` + sections.
   6. **Font production (2026-10-11):** Bỏ `next/font/google` — HTML class hash lệch CSS trên Vercel khiến `--font-*` không gắn → fallback system. Dùng `@fontsource/inter` + `bricolage-grotesque` + `jetbrains-mono` (`src/styles/fonts.css`); Tailwind `fontFamily` tên cố định (`Inter`, `Bricolage Grotesque`, `JetBrains Mono`).
 - **Lý do:** Chuẩn hóa nhận diện cao cấp, nhất quán Admin/Portal/Landing; nội dung tuyển sinh bám chiến dịch thực tế của trung tâm. Thay thế ADR-08 (cam brand).
+
+---
+
+### ADR-34: Kho Video bài giảng dùng chung (YouTube iframe + import Sheet) — Tuần 7
+- **Trạng thái:** Đã chốt (Accepted) — 2026-10-16 · **Supersede phạm vi theo lớp của ADR-07**
+- **Quyết định:**
+  1. **Dùng chung toàn trung tâm:** Bảng `videos` **không** gắn `class_id`. Mọi user đã đăng nhập xem video `is_published=true`; Admin/TA CRUD.
+  2. **Chỉ YouTube:** Lưu `video_url` + `youtube_id`; phát bằng iframe embed. Không self-host, không Drive embed trong tuần này. Thumbnail qua `i.ytimg.com`.
+  3. **Metadata lọc:** `title`, `grade` (10/11/12 hoặc null = chung), `topic`, `order_index`, `description`, `is_published`, `is_featured`.
+  4. **Import từ Google Sheet / Excel:** Cột cố định + file mẫu `/api/videos/template`; dán TSV hoặc upload `.xlsx`; chế độ Thêm mới hoặc Đồng bộ theo `youtube_id`.
+  5. **Mở rộng gọn:** `is_featured` (hàng nổi bật Portal); deep-link `/portal?video={id}`; bảng `video_views` (unique video×student×ngày) đếm lượt xem nhẹ.
+  6. **Migration:** `supabase/migrations/20261016_videos_shared_library.sql`.
+- **Lý do:** Thầy đang quản lý link trên Sheet; học sinh mọi lớp cần cùng kho ôn; iframe YouTube tránh lưu video nặng.
+- **Giữ từ ADR-07:** Không upload/host video trên Supabase Storage.
 
 ---
 

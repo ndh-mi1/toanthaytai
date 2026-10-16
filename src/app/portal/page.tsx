@@ -47,9 +47,11 @@ import {
   formatDistance,
   getSessionRemainingTime,
 } from "@/lib/attendance-helpers";
+import { useNowTick } from "@/hooks/useNowTick";
 import { MathText } from "@/components/ui/MathText";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import ExamPanel from "@/components/portal/ExamPanel";
+import VideoLibrary from "@/components/portal/VideoLibrary";
 
 interface UserProfile {
   id: string;
@@ -141,6 +143,7 @@ export default function StudentPortalPage() {
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [deepLinkVideoId, setDeepLinkVideoId] = useState<string | null>(null);
 
   // Lớp học & Smart Suggestion
   const [enrolledClasses, setEnrolledClasses] = useState<EnrolledClassItem[]>([]);
@@ -176,6 +179,15 @@ export default function StudentPortalPage() {
   }>({});
   const [pinInputs, setPinInputs] = useState<{ [sessionId: string]: string }>({});
   const [showPinInput, setShowPinInput] = useState<{ [sessionId: string]: boolean }>({});
+
+  // Đồng hồ điểm danh: tick mỗi giây để MM:SS chạy (không cần F5)
+  const attendanceClock = useNowTick(activeAttendanceSessions.length > 0);
+
+  // Đồng hồ deadline BTVN: tick mỗi phút (hiển thị theo phút/giờ/ngày)
+  const deadlineClock = useNowTick(
+    assignments.length > 0 || !!selectedAssignment,
+    30_000
+  );
 
   // Khóa cuộn trang khi modal mở
   useEffect(() => {
@@ -466,6 +478,13 @@ export default function StudentPortalPage() {
     }
   };
 
+  // Deep-link video: /portal?video={id}
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const videoId = new URLSearchParams(window.location.search).get("video");
+    if (videoId) setDeepLinkVideoId(videoId);
+  }, []);
+
   // Tự động kiểm tra nếu học sinh quét mã QR (mở link chứa checkin_session và pin/token)
   useEffect(() => {
     if (typeof window === "undefined" || !profile) return;
@@ -525,6 +544,18 @@ export default function StudentPortalPage() {
       loadActiveAttendance();
     }
   }, [profile]);
+
+  // Khi đồng hồ chạm hết hạn → tải lại danh sách phiên đang mở
+  useEffect(() => {
+    if (activeAttendanceSessions.length === 0) return;
+    const anyExpired = activeAttendanceSessions.some(
+      (s) => getSessionRemainingTime(s.expires_at).isExpired
+    );
+    if (anyExpired) {
+      loadActiveAttendance();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ theo tick đồng hồ
+  }, [attendanceClock]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -712,6 +743,7 @@ export default function StudentPortalPage() {
   // Modal State Calculations
   const isReviewMode = !!submissionSuccessResult || (!isPracticeRetry && !!selectedAssignment?.has_submitted);
   const isReviewModeActive = isReviewMode;
+  void deadlineClock; // ép tính lại countdown mỗi tick
   const countdown = selectedAssignment
     ? getDeadlineCountdown(selectedAssignment.deadline)
     : { isExpired: false, isUrgent: false, displayText: "" };
@@ -996,7 +1028,7 @@ export default function StudentPortalPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5" data-clock={attendanceClock}>
               {activeAttendanceSessions.map((session) => {
                 const remaining = getSessionRemainingTime(session.expires_at);
                 const hasCheckedIn = session.has_checked_in;
@@ -1206,6 +1238,23 @@ export default function StudentPortalPage() {
         </div>
 
         {/* ======================================================== */}
+        {/* SECTION: VIDEO BÀI GIẢNG DÙNG CHUNG (TUẦN 7 — ADR-34)    */}
+        {/* ======================================================== */}
+        <div className="mb-10 sm:mb-12">
+          <VideoLibrary
+            initialVideoId={deepLinkVideoId}
+            onClearDeepLink={() => {
+              setDeepLinkVideoId(null);
+              if (typeof window !== "undefined") {
+                const url = new URL(window.location.href);
+                url.searchParams.delete("video");
+                window.history.replaceState({}, "", url.pathname + url.search);
+              }
+            }}
+          />
+        </div>
+
+        {/* ======================================================== */}
         {/* SECTION: BÀI TẬP VỀ NHÀ & DEADLINE (ƯU TIÊN PHIÊN 4)     */}
         {/* ======================================================== */}
         <div id="portal-homework" className="space-y-4 mb-10 sm:mb-12 scroll-mt-20 sm:scroll-mt-8">
@@ -1274,7 +1323,7 @@ export default function StudentPortalPage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" data-clock={deadlineClock}>
               {filteredAssignments.map((a) => {
                 const countdown = getDeadlineCountdown(a.deadline);
                 const hasSubmitted = a.has_submitted;
@@ -2508,7 +2557,7 @@ export default function StudentPortalPage() {
           className="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-paper-white/95 backdrop-blur-md portal-bottom-nav shadow-[0_-4px_24px_rgb(25_24_44_/6%)]"
           aria-label="Điều hướng cổng học sinh"
         >
-          <div className="grid grid-cols-4 max-w-lg mx-auto">
+          <div className="grid grid-cols-5 max-w-lg mx-auto">
             {(
               [
                 {
@@ -2517,6 +2566,7 @@ export default function StudentPortalPage() {
                   icon: MapPin,
                   badge: activeAttendanceSessions.some((s) => !s.has_checked_in),
                 },
+                { id: "portal-videos", label: "Bài giảng", icon: Video },
                 { id: "portal-exams", label: "Kiểm tra", icon: ClipboardCheck },
                 {
                   id: "portal-homework",

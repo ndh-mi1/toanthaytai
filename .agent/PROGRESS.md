@@ -2,8 +2,8 @@
 
 > **Dự án:** Hệ thống Quản lý Lớp học Thêm Multi-Class (7-8 lớp × ~50 học sinh)  
 > **Lộ trình:** 8 tuần phát triển  
-> **Trạng thái hiện tại:** **Tuần 1→6 HOÀN THÀNH.** Design system indigo editorial (ADR-33) đã ship. Tuần 8 plan Analytics (ADR-32). **Kế tiếp code: Tuần 7 Video hoặc Tuần 8 Analytics.**  
-> **Cập nhật lần cuối:** 2026-10-11 (Phiên 17: Redesign UI + copy Landing; kết phiên commit/push)
+> **Trạng thái hiện tại:** **Tuần 1→7 HOÀN THÀNH.** Video dùng chung (ADR-34) đã ship. **Kế tiếp code: Tuần 8 Analytics (ADR-32).**  
+> **Cập nhật lần cuối:** 2026-10-16 (Phiên 18: Tuần 7 Video + mobile/tick clocks)
 
 ---
 
@@ -19,7 +19,7 @@
 | **Bổ sung 2** | **Import Word/PDF:** Nạp trực tiếp đề thi từ file Word (.docx) & PDF (.pdf) (ADR-20) | 🟢 **Hoàn thành** | Soft crop `box_2d`; HITL chính (ADR-22/25) |
 | **Bổ sung 3** | **Đăng ký tư vấn Landing → Admin/TA** | 🟢 **Hoàn thành** | Bảng `consultation_leads` + tab Đăng ký (ADR-26) |
 | **Tuần 6** | **Kiểm tra trên lớp:** Giờ thi server-side, autosave jsonb, tự thu bài | 🟢 **Hoàn thành** | ADR-04; API exams + Admin/Portal UI |
-| **Tuần 7** | **Record bài giảng:** YouTube unlisted / Drive | ⚪ *Chưa làm* | ADR-07 |
+| **Tuần 7** | **Kho Video dùng chung:** YouTube iframe + import Sheet | 🟢 **Hoàn thành** | ADR-34 (supersede theo lớp của ADR-07) |
 | **Tuần 8** | **Dashboard Phân tích & Leo Rank** | 🟡 *Plan đã chốt* | ADR-32: composite 20/40/40; BXH `grade×level`; mạnh/yếu/trend |
 
 *Ghi chú ký hiệu: ⚪ Chưa làm | 🟡 Đang làm / Đang chuẩn bị | 🟢 Hoàn thành*
@@ -114,10 +114,13 @@
 - [x] Chấm điểm server-side (barem Bộ GD&ĐT / reuse `gradeHomeworkSubmission`).
 - [x] Khóa bài thi sau khi nộp (`submitted_at`; unique exam+student; không làm lại).
 
-### Tuần 7: Kho Video bài giảng
-- [ ] Admin thêm video bài giảng theo `class_id` + `lesson_name` + link nhúng (YouTube Unlisted / Drive).
-- [ ] Phân quyền RLS: Học sinh chỉ xem được video của lớp mình đang tham gia.
-- [ ] Giao diện xem video sắp xếp chuẩn theo `order_index`.
+### Tuần 7: Kho Video bài giảng dùng chung (ADR-34) — 🟢 ĐÓNG 2026-10-16
+- [x] Migration bỏ `class_id`; thêm `youtube_id`, `grade`, `topic`, `is_published`, `is_featured`, `video_views`.
+- [x] Helpers + Excel mẫu + parse TSV/Sheet; API CRUD + import + template + view.
+- [x] Admin tab **Video bài giảng** (`VideosTab`): CRUD, import wizard, preview iframe.
+- [x] Portal `VideoLibrary`: lọc, card thumbnail, player mobile, bottom nav, deep-link `?video=`.
+- [x] `verify_videos.ts` + ADR-34 / PROCESS DoD.
+- [ ] **Người dùng chạy** `supabase/migrations/20261016_videos_shared_library.sql` trên Supabase.
 
 ### Tuần 8: Dashboard Phân tích học lực & Leo Rank (ADR-32) — PLAN ĐÃ CHỐT 2026-10-08
 - [ ] Helper `analytics-helpers.ts`: composite, nhãn mạnh/yếu, trend 4 tuần, rank cohort.
@@ -483,5 +486,17 @@
 - **Trạng thái:** 🟢 **Kết phiên** · Push `main`.
 - **Phiên sau:** Tuần 8 Analytics (ADR-32) hoặc Tuần 7 Video (ADR-07).
 
+### Phiên 18: Mobile UX + Đồng hồ tick + Tuần 7 Video dùng chung (ADR-34)
+- **Thời gian:** 2026-10-16
+- **Mục tiêu:**
+  1. Tối ưu Portal/Login cho điện thoại (đã push `371595f`).
+  2. Đồng hồ điểm danh + deadline BTVN tick client (`useNowTick`).
+  3. Triển khai Tuần 7 theo plan: video dùng chung, import Sheet/Excel, YouTube iframe.
+- **Việc đã hoàn thành (Video):**
+  - Migration `20261016_videos_shared_library.sql` + cập nhật `schema.sql`.
+  - `video-helpers.ts`, API `/api/videos/*`, Admin `VideosTab`, Portal `VideoLibrary`.
+  - Featured, deep-link `?video=`, `video_views`, `verify_videos.ts`, ADR-34.
+- **Trạng thái:** 🟢 **Tuần 7 ĐÓNG** (chờ user chạy migration SQL).
+- **Phiên sau:** Tuần 8 Analytics (ADR-32).
 
 

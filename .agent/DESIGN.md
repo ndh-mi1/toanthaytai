@@ -562,7 +562,7 @@ Pill nhỏ (`rounded-full`), text 11–12px semibold — có thể kèm chấm m
 - Điểm danh: `attendance_sessions` · `attendance_records` (+ QR/PIN theo ADR liên quan)
 - BTVN: `assignments` · `submissions` (questions/answers jsonb)
 - Thi: `exams` · `exam_attempts`
-- Video: `videos`
+- Video dùng chung: `videos` + `video_views` (ADR-34 — YouTube iframe, không theo lớp)
 - Analytics (Tuần 8): tính từ điểm danh + BTVN + thi — composite trọng số **20% / 40% / 40%**, cohort theo **grade × level** (ADR-32)
 
 ### 13.2 ERD (rút gọn)
@@ -578,7 +578,7 @@ erDiagram
     assignments ||--o{ submissions : "nộp"
     classes ||--o{ exams : "có"
     exams ||--o{ exam_attempts : "làm"
-    classes ||--o{ videos : "có"
+    videos }o--o{ users : "xem"
 ```
 
 ### 13.3 Luồng cốt lõi (giữ nguyên hành vi)

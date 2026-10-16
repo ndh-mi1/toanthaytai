@@ -55,7 +55,7 @@ flowchart TD
 | **Tuần 3** | **Điểm danh GPS** | Mở session (200m / 30p) từ GPS **thiết bị Thầy/TA** (ADR-14); API Haversine; không lưu tọa độ thô học sinh (ADR-03); RLS chặn điểm danh chéo lớp; dashboard báo cáo. |
 | **Tuần 4-5** | **Deadline (Bài tập về nhà)** | 🟢 **ĐÃ ĐÓNG** — 3 loại câu, barem Bộ GD&ĐT, khóa điểm lần 1, AI PDF/Word + Excel fallback, HITL crop, KaTeX (xem ADR-18→25). Không mở scope mới trừ bug. |
 | **Tuần 6** | **Kiểm tra trên lớp (Thi online)** | 🟢 **ĐÃ ĐÓNG** — ADR-04 server timer + autosave + auto-submit; Studio đề chung (ADR-31). |
-| **Tuần 7** | **Xem Record bài giảng** | 🟡 *Kế tiếp code* — Admin CRUD video YouTube unlisted / Drive; RLS theo lớp; Portal theo `order_index` (ADR-07). |
+| **Tuần 7** | **Kho Video dùng chung** | 🟢 **ĐÃ ĐÓNG** — ADR-34: YouTube iframe, import Sheet/Excel, không theo lớp; Portal lọc khối/chủ đề. |
 | **Tuần 8** | **Dashboard Phân tích & Leo Rank** | 🟡 *Đã chốt plan (ADR-32)* — Composite 20/40/40; BXH cohort `grade×level`; nhãn mạnh/yếu; trend tiến bộ/sa sút. Pilot/Zalo/SMS → sau khi dashboard ổn. |
 
 ---
@@ -88,10 +88,13 @@ flowchart TD
 - [x] Chấm server-side (3 loại câu + barem Bộ GD&ĐT); khóa `submitted_at` — không làm lại.
 - API: `GET/POST /api/exams`, `POST .../start`, `PATCH .../autosave`, `POST .../submit`.
 
-### 4.4. Tính năng Xem Video bài giảng (Tuần 7)
-- [ ] Admin có thể tạo bài giảng với `lesson_name`, `class_id`, `video_url` (link YouTube unlisted hoặc Google Drive preview) và `order_index`.
-- [ ] Học sinh đăng nhập chỉ xem được danh sách video của các lớp mình đã đăng ký học (`class_enrollments`).
-- [ ] Giao diện xem video nhúng iframe mượt mà trên cả máy tính lẫn điện thoại, hiển thị bài học sắp xếp theo thứ tự `order_index`.
+### 4.4. Kho Video bài giảng dùng chung (Tuần 7 — ADR-34) — 🟢 ĐÃ ĐÓNG (2026-10-16)
+- [x] Schema `videos` không `class_id`; metadata `grade` / `topic` / `is_published` / `is_featured` / `youtube_id`.
+- [x] Admin/TA: tab Video — CRUD, import TSV/Excel, tải mẫu, upsert theo `youtube_id`.
+- [x] Học sinh đã đăng nhập xem mọi video published (không cần enrollment lớp).
+- [x] Portal: lọc khối/chủ đề/tìm kiếm; player iframe YouTube; deep-link `?video=`; featured + `video_views`.
+- [x] `scripts/verify_videos.ts` trong `test:audit`.
+- **Người dùng:** chạy migration `20261016_videos_shared_library.sql` trên Supabase trước khi dùng production.
 
 ### 4.5. Dashboard Phân tích học lực & Leo Rank (Tuần 8 — ADR-32)
 - [ ] Tab Admin **«Phân tích»**: filter Khối × Mức × Lớp; KPI tổng; bảng xếp hạng cohort.

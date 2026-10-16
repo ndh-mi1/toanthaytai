@@ -54,6 +54,7 @@ import {
   Maximize2,
   Minimize2,
   ChevronDown,
+  Video,
 } from "lucide-react";
 import QRCode from "qrcode";
 import {
@@ -67,11 +68,13 @@ import {
   generateSessionPin,
   generateDynamicQrToken,
 } from "@/lib/attendance-helpers";
+import { useNowTick } from "@/hooks/useNowTick";
 import { parseHomeworkExcelFile } from "@/lib/excel-helpers";
 import { MathText } from "@/components/ui/MathText";
 import QuestionStudio from "@/components/admin/QuestionStudio";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import ExamsTab from "@/components/admin/ExamsTab";
+import VideosTab from "@/components/admin/VideosTab";
 
 interface AssignmentItem {
   id: string;
@@ -198,7 +201,7 @@ export default function AdminDashboardPage() {
   const supabase = createClient();
 
   const [activeTab, setActiveTab] = useState<
-    "classes" | "assignments" | "exams" | "attendance" | "users" | "leads"
+    "classes" | "assignments" | "exams" | "attendance" | "videos" | "users" | "leads"
   >("classes");
 
   // Profile
@@ -275,6 +278,7 @@ export default function AdminDashboardPage() {
   // ==========================================
   const [assignmentsList, setAssignmentsList] = useState<AssignmentItem[]>([]);
   const [assignmentsLoading, setAssignmentsLoading] = useState(false);
+  const deadlineClock = useNowTick(assignmentsList.length > 0, 30_000);
   const [assignmentGradeFilter, setAssignmentGradeFilter] = useState<number | null>(null);
 
   // Modal Tạo / Sửa bài tập (Assignment Creator)
@@ -325,6 +329,24 @@ export default function AdminDashboardPage() {
   const [attendanceSessions, setAttendanceSessions] = useState<AttendanceSessionItem[]>([]);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [attendanceClassFilter, setAttendanceClassFilter] = useState<string>("all");
+  const hasOpenAttendance = attendanceSessions.some((s) => s.status === "active");
+  const attendanceClock = useNowTick(hasOpenAttendance);
+
+  // Đồng hồ hết hạn → cập nhật trạng thái phiên trên UI (không cần F5)
+  useEffect(() => {
+    if (!hasOpenAttendance) return;
+    setAttendanceSessions((prev) => {
+      let changed = false;
+      const next = prev.map((s) => {
+        if (s.status === "active" && getSessionRemainingTime(s.expires_at).isExpired) {
+          changed = true;
+          return { ...s, status: "expired" as const, is_active: false };
+        }
+        return s;
+      });
+      return changed ? next : prev;
+    });
+  }, [attendanceClock, hasOpenAttendance]);
 
   // Modal Mở Điểm Danh Mới
   const [showOpenAttendanceModal, setShowOpenAttendanceModal] = useState(false);
@@ -1560,6 +1582,17 @@ export default function AdminDashboardPage() {
               </span>
             </button>
             <button
+              onClick={() => setActiveTab("videos")}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
+                activeTab === "videos"
+                  ? "bg-indigo text-paper-white border border-border shadow-sm"
+                  : "text-ink hover:text-indigo"
+              }`}
+            >
+              <Video className="w-4 h-4 shrink-0" />
+              <span>Video bài giảng</span>
+            </button>
+            <button
               onClick={() => setActiveTab("users")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "users"
@@ -1865,7 +1898,7 @@ export default function AdminDashboardPage() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" data-clock={deadlineClock}>
                 {filteredAssignments.map((a) => {
                   const countdown = getDeadlineCountdown(a.deadline);
                   const completionRate = a.total_students > 0
@@ -2007,6 +2040,15 @@ export default function AdminDashboardPage() {
         )}
 
         {/* ======================================================== */}
+        {/* TAB: VIDEO BÀI GIẢNG DÙNG CHUNG (TUẦN 7 — ADR-34)       */}
+        {/* ======================================================== */}
+        {activeTab === "videos" && (
+          <div className="mt-8">
+            <VideosTab />
+          </div>
+        )}
+
+        {/* ======================================================== */}
         {/* TAB: ĐIỂM DANH GPS ĐỘNG (TUẦN 3 - ADR-02, ADR-14)       */}
         {/* ======================================================== */}
         {activeTab === "attendance" && (
@@ -2120,10 +2162,10 @@ export default function AdminDashboardPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" data-clock={attendanceClock}>
                 {attendanceSessions.map((session) => {
-                  const isActive = session.status === "active";
-                  const remaining = isActive ? getSessionRemainingTime(session.expires_at) : null;
+                  const remaining = getSessionRemainingTime(session.expires_at);
+                  const isActive = session.status === "active" && !remaining.isExpired;
                   const totalEnrolled = session.total_enrolled || 0;
                   const presentCount = session.records_count?.present || 0;
                   const presentPercent = totalEnrolled > 0 ? Math.round((presentCount / totalEnrolled) * 100) : 0;

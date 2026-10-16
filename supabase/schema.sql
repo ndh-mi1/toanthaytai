@@ -114,14 +114,31 @@ create table if not exists public.exam_attempts (
   unique(exam_id, student_id)
 );
 
--- 2.10. Bảng videos: Kho Video bài giảng unlisted
+-- 2.10. Bảng videos: Kho Video bài giảng dùng chung (YouTube iframe — ADR-34)
 create table if not exists public.videos (
   id uuid primary key default gen_random_uuid(),
-  class_id uuid references public.classes(id) on delete cascade not null,
-  lesson_name text not null,
-  video_url text not null,               -- YouTube unlisted / Google Drive
+  title text not null,
+  video_url text not null,               -- YouTube watch / youtu.be / embed
+  youtube_id text,                       -- trích từ video_url
+  description text,
+  grade int check (grade is null or grade in (10, 11, 12)), -- null = mọi khối
+  topic text,
   order_index int default 0,
-  created_at timestamptz default now()
+  is_published boolean default true,
+  is_featured boolean default false,
+  created_by uuid references public.users(id),
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+-- 2.11. Lượt xem video nhẹ (unique học sinh × video × ngày)
+create table if not exists public.video_views (
+  id uuid primary key default gen_random_uuid(),
+  video_id uuid not null references public.videos(id) on delete cascade,
+  student_id uuid not null references public.users(id) on delete cascade,
+  watched_at timestamptz not null default now(),
+  watch_date date not null default (timezone('Asia/Ho_Chi_Minh', now()))::date,
+  unique (video_id, student_id, watch_date)
 );
 
 -- ==============================================================================
@@ -220,6 +237,7 @@ alter table public.submissions enable row level security;
 alter table public.exams enable row level security;
 alter table public.exam_attempts enable row level security;
 alter table public.videos enable row level security;
+alter table public.video_views enable row level security;
 
 -- 4.1. Policies cho bảng users (Mô hình Closed Provisioning Auth: Admin & TA)
 drop policy if exists "Ai cũng có thể xem profile cơ bản" on public.users;
@@ -283,20 +301,33 @@ create policy "Admin tạo và sửa bài tập"
   using (public.is_staff());
 
 drop policy if exists "Học sinh xem video lớp mình học" on public.videos;
-create policy "Học sinh xem video lớp mình học"
+drop policy if exists "Admin quản lý video bài giảng" on public.videos;
+drop policy if exists "Authenticated xem video published" on public.videos;
+drop policy if exists "Staff quản lý video bài giảng" on public.videos;
+
+create policy "Authenticated xem video published"
   on public.videos for select
   using (
-    public.is_staff() or
-    exists (
-      select 1 from public.class_enrollments ce
-      where ce.class_id = videos.class_id and ce.student_id = auth.uid()
-    )
+    auth.role() = 'authenticated'
+    and (is_published = true or public.is_staff())
   );
 
-drop policy if exists "Admin quản lý video bài giảng" on public.videos;
-create policy "Admin quản lý video bài giảng"
+create policy "Staff quản lý video bài giảng"
   on public.videos for all
-  using (public.is_staff());
+  using (public.is_staff())
+  with check (public.is_staff());
+
+drop policy if exists "HS ghi lượt xem của mình" on public.video_views;
+drop policy if exists "HS xem lượt xem của mình" on public.video_views;
+drop policy if exists "Staff xem mọi lượt xem video" on public.video_views;
+
+create policy "HS ghi lượt xem của mình"
+  on public.video_views for insert
+  with check (auth.uid() = student_id);
+
+create policy "HS xem lượt xem của mình"
+  on public.video_views for select
+  using (auth.uid() = student_id or public.is_staff());
 
 drop policy if exists "Học sinh xem kết quả điểm danh của mình" on public.attendance_records;
 create policy "Học sinh xem kết quả điểm danh của mình"

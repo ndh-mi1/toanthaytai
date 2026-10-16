@@ -158,6 +158,7 @@ const tables = [
   "exams",
   "exam_attempts",
   "videos",
+  "video_views",
 ];
 
 for (const table of tables) {
