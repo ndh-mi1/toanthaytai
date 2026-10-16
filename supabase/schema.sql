@@ -18,8 +18,13 @@ create table if not exists public.users (
   role text not null check (role in ('admin', 'ta', 'student')) default 'student',
   full_name text not null,
   phone text,
+  student_code text,               -- Mã HS vận hành (vd K18-002), không thay username
   created_at timestamptz default now()
 );
+
+create unique index if not exists users_student_code_unique
+  on public.users (student_code)
+  where student_code is not null and length(trim(student_code)) > 0;
 
 -- 2.2. Bảng classes: Danh sách lớp học theo Khối x Trình độ
 create table if not exists public.classes (

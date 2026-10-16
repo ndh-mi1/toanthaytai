@@ -89,12 +89,18 @@ interface ExamsTabProps {
   classesList: ClassOption[];
   assignmentsList: AssignmentOption[];
   onCountChange?: (count: number) => void;
+  initialClassId?: string | null;
+  autoOpenCreate?: boolean;
+  onPrefillConsumed?: () => void;
 }
 
 export default function ExamsTab({
   classesList,
   assignmentsList,
   onCountChange,
+  initialClassId,
+  autoOpenCreate,
+  onPrefillConsumed,
 }: ExamsTabProps) {
   const [exams, setExams] = useState<ExamItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -140,9 +146,9 @@ export default function ExamsTab({
 
   useBodyScrollLock(showCreate || !!reportExam);
 
-  const resetCreateForm = () => {
+  const resetCreateForm = (classId?: string | null) => {
     setForm({
-      class_id: classesList[0]?.id || "",
+      class_id: classId || classesList[0]?.id || "",
       title: "",
       duration_minutes: 45,
       opens_at: toLocalInputValue(new Date()),
@@ -158,6 +164,14 @@ export default function ExamsTab({
     resetCreateForm();
     setShowCreate(true);
   };
+
+  useEffect(() => {
+    if (!autoOpenCreate || !initialClassId) return;
+    resetCreateForm(initialClassId);
+    setShowCreate(true);
+    onPrefillConsumed?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpenCreate, initialClassId]);
 
   const cloneFromAssignment = async (assignmentId: string) => {
     setForm((f) => ({ ...f, source_assignment_id: assignmentId }));

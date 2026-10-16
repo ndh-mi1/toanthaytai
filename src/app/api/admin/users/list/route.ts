@@ -28,7 +28,7 @@ export async function GET() {
     // 1. Lấy danh sách từ public.users
     let query = adminClient
       .from("users")
-      .select("id, role, full_name, phone, created_at")
+      .select("id, role, full_name, phone, student_code, created_at")
       .order("created_at", { ascending: false });
 
     if (callerRole === "ta") {
@@ -63,6 +63,7 @@ export async function GET() {
         full_name: u.full_name,
         username: rawUsername || "chua_dat",
         phone: u.phone,
+        student_code: (u as { student_code?: string | null }).student_code || null,
         created_at: u.created_at,
       };
     });

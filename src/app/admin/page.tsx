@@ -75,6 +75,7 @@ import QuestionStudio from "@/components/admin/QuestionStudio";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import ExamsTab from "@/components/admin/ExamsTab";
 import VideosTab from "@/components/admin/VideosTab";
+import ClassCommandBoard from "@/components/admin/ClassCommandBoard";
 
 interface AssignmentItem {
   id: string;
@@ -133,6 +134,7 @@ interface UserListItem {
   full_name: string;
   username: string;
   phone?: string;
+  student_code?: string | null;
   created_at: string;
 }
 
@@ -223,12 +225,54 @@ export default function AdminDashboardPage() {
   const [examsCount, setExamsCount] = useState(0);
   const [videosCount, setVideosCount] = useState(0);
 
-  const selectTab = (tab: AdminTab) => {
+  const selectTab = (tab: AdminTab, classId?: string | null) => {
     setActiveTab(tab);
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
     url.searchParams.set("tab", tab);
+    if (classId) {
+      url.searchParams.set("class_id", classId);
+    } else {
+      url.searchParams.delete("class_id");
+    }
     window.history.replaceState({}, "", url.pathname + url.search);
+  };
+
+  const navigateOpsFromBoard = (
+    tab: "attendance" | "assignments" | "exams",
+    classId: string
+  ) => {
+    if (tab === "attendance") {
+      setAttendanceClassFilter(classId);
+      setOpenAttendanceClassId(classId);
+      selectTab("attendance", classId);
+      setShowOpenAttendanceModal(true);
+      return;
+    }
+    if (tab === "assignments") {
+      const defaultDeadline = new Date();
+      defaultDeadline.setDate(defaultDeadline.getDate() + 7);
+      defaultDeadline.setHours(23, 59, 0, 0);
+      const year = defaultDeadline.getFullYear();
+      const month = String(defaultDeadline.getMonth() + 1).padStart(2, "0");
+      const day = String(defaultDeadline.getDate()).padStart(2, "0");
+      const hours = String(defaultDeadline.getHours()).padStart(2, "0");
+      const minutes = String(defaultDeadline.getMinutes()).padStart(2, "0");
+      setAssignmentForm({
+        class_id: classId,
+        title: "",
+        deadline: `${year}-${month}-${day}T${hours}:${minutes}`,
+        question_file_url: "",
+        total_questions: 0,
+      });
+      setFormQuestions([]);
+      setAssignmentMsg(null);
+      selectTab("assignments", classId);
+      setShowAssignmentModal(true);
+      return;
+    }
+    setExamPrefillClassId(classId);
+    selectTab("exams", classId);
   };
 
   // Profile
@@ -242,6 +286,8 @@ export default function AdminDashboardPage() {
   const [availableTas, setAvailableTas] = useState<AvailableTA[]>([]);
   const [classesLoading, setClassesLoading] = useState(false);
   const [gradeFilter, setGradeFilter] = useState<number | null>(null);
+  const [classViewMode, setClassViewMode] = useState<"board" | "cards">("board");
+  const [examPrefillClassId, setExamPrefillClassId] = useState<string | null>(null);
 
   // Modal Tạo / Chỉnh sửa lớp
   const [showClassModal, setShowClassModal] = useState(false);
@@ -290,6 +336,7 @@ export default function AdminDashboardPage() {
   const [formUsername, setFormUsername] = useState("");
   const [formPassword, setFormPassword] = useState("");
   const [formPhone, setFormPhone] = useState("");
+  const [formStudentCode, setFormStudentCode] = useState("");
   const [formRole, setFormRole] = useState<"ta" | "student">("student");
   const [formClassId, setFormClassId] = useState("");
 
@@ -1356,6 +1403,7 @@ export default function AdminDashboardPage() {
     setFormFullName("");
     setFormUsername("");
     setFormPhone("");
+    setFormStudentCode("");
     setFormPassword(generateSecurePassword(8));
     setFormClassId("");
   };
@@ -1393,6 +1441,7 @@ export default function AdminDashboardPage() {
           username: formUsername,
           password: formPassword,
           phone: formPhone,
+          student_code: isStudentRole ? formStudentCode || null : null,
           role: profile?.role === "ta" ? "student" : formRole,
           class_id: isStudentRole && formClassId ? formClassId : null,
         }),
@@ -1430,11 +1479,25 @@ export default function AdminDashboardPage() {
     setTimeout(() => setCopied(false), 2500);
   };
 
-  // Khôi phục tab từ ?tab=
+  // Khôi phục tab + class_id từ URL
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const tab = new URLSearchParams(window.location.search).get("tab") as AdminTab | null;
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab") as AdminTab | null;
+    const classId = params.get("class_id");
     if (tab && ADMIN_TABS.includes(tab)) setActiveTab(tab);
+    if (classId) {
+      if (tab === "attendance" || !tab) {
+        setAttendanceClassFilter(classId);
+        setOpenAttendanceClassId(classId);
+      }
+      if (tab === "assignments") {
+        setAssignmentForm((prev) => ({ ...prev, class_id: classId }));
+      }
+      if (tab === "exams") {
+        setExamPrefillClassId(classId);
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1489,6 +1552,7 @@ export default function AdminDashboardPage() {
     (u) =>
       u.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       u.username?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      u.student_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       u.phone?.includes(searchTerm) ||
       u.role?.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -1694,15 +1758,39 @@ export default function AdminDashboardPage() {
                 <div className="space-y-2">
                   <MicroLabel dotColor="orange">Lớp học</MicroLabel>
                   <h1 className="font-display font-black text-2xl sm:text-4xl text-ink tracking-tight">
-                    Danh sách lớp
+                    Bàn điều khiển ca
                   </h1>
                   <p className="font-sans text-sm text-ink-secondary max-w-xl leading-relaxed">
-                    Lịch học, trợ giảng và sĩ số từng lớp.
+                    Nhiều ca cạnh nhau như Sheet — điểm danh, BTVN, thi và xếp HS tại chỗ.
                   </p>
                 </div>
 
-                {profile?.role === "admin" && (
-                  <div className="shrink-0 flex flex-wrap items-center gap-3">
+                <div className="shrink-0 flex flex-wrap items-center gap-3">
+                  <div className="inline-flex p-1 bg-veil rounded-card-sm border border-border font-mono text-[10px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setClassViewMode("board")}
+                      className={`px-3 py-1.5 rounded-card-sm transition-colors ${
+                        classViewMode === "board"
+                          ? "bg-ink text-paper-white"
+                          : "text-ink hover:text-indigo"
+                      }`}
+                    >
+                      Bảng ca
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setClassViewMode("cards")}
+                      className={`px-3 py-1.5 rounded-card-sm transition-colors ${
+                        classViewMode === "cards"
+                          ? "bg-ink text-paper-white"
+                          : "text-ink hover:text-indigo"
+                      }`}
+                    >
+                      Thẻ lớp
+                    </button>
+                  </div>
+                  {profile?.role === "admin" && (
                     <button
                       onClick={handleOpenCreateClassModal}
                       className="group inline-flex items-center gap-3 bg-indigo hover:bg-royal text-paper-white border border-border font-sans font-semibold text-sm pl-5 pr-2 py-2.5 rounded-pill transition-all duration-150 shadow-editorial whitespace-nowrap"
@@ -1712,11 +1800,11 @@ export default function AdminDashboardPage() {
                         <Plus className="w-4 h-4 stroke-[3]" />
                       </span>
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
 
-              {/* Bộ lọc Khối lớp */}
+              {classViewMode === "cards" && (
               <div className="mt-6 pt-6 border-t border-border-subtle flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-ink-muted mr-2 flex items-center gap-1 whitespace-nowrap">
                   <Layers className="w-3.5 h-3.5" /> Khối:
@@ -1740,10 +1828,22 @@ export default function AdminDashboardPage() {
                   </button>
                 ))}
               </div>
+              )}
             </div>
 
-            {/* Bento Grid danh sách các lớp */}
-            {classesLoading ? (
+            {classViewMode === "board" && (
+              <ClassCommandBoard
+                onNavigateOps={navigateOpsFromBoard}
+                onOpenLegacyEnroll={(classId) => {
+                  const c = classesList.find((x) => x.id === classId);
+                  if (c) handleOpenEnrollModal(c);
+                }}
+                canManageClasses={profile?.role === "admin"}
+              />
+            )}
+
+            {/* Bento Grid danh sách các lớp (chế độ Thẻ) */}
+            {classViewMode === "cards" && (classesLoading ? (
               <div className="p-12 text-center bg-paper-white rounded-card-lg border border-border">
                 <div className="w-8 h-8 border-2 border-indigo border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                 <p className="font-mono text-xs text-ink-muted uppercase">Đang tải...</p>
@@ -1877,7 +1977,7 @@ export default function AdminDashboardPage() {
                   );
                 })}
               </div>
-            )}
+            ))}
           </div>
         )}
 
@@ -2097,6 +2197,9 @@ export default function AdminDashboardPage() {
                 total_questions: a.total_questions,
                 answer_key: a.answer_key || a.questions,
               }))}
+              initialClassId={examPrefillClassId}
+              autoOpenCreate={!!examPrefillClassId}
+              onPrefillConsumed={() => setExamPrefillClassId(null)}
               onCountChange={setExamsCount}
             />
           </div>
@@ -2433,7 +2536,7 @@ export default function AdminDashboardPage() {
                     type="text"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Tìm tên, username, SĐT..."
+                    placeholder="Tìm tên, mã HS, username, SĐT..."
                     className="w-full pl-9 pr-3 py-2 text-xs font-mono rounded-card-sm border border-border-subtle bg-veil focus:bg-paper-white focus:border-indigo focus:outline-none transition-colors"
                   />
                 </div>
@@ -2444,6 +2547,7 @@ export default function AdminDashboardPage() {
                   <thead>
                     <tr className="border-b border-border text-[11px] font-mono font-bold uppercase tracking-wider text-ink-muted bg-veil/50">
                       <th className="py-3 px-4">Họ và Tên</th>
+                      <th className="py-3 px-4">Mã HS</th>
                       <th className="py-3 px-4">Tên Đăng Nhập</th>
                       <th className="py-3 px-4">Vai Trò</th>
                       <th className="py-3 px-4">Số Điện Thoại</th>
@@ -2454,7 +2558,7 @@ export default function AdminDashboardPage() {
                   <tbody className="divide-y divide-border-subtle font-sans text-xs">
                     {filteredUsers.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-ink-muted font-mono">
+                        <td colSpan={7} className="py-8 text-center text-ink-muted font-mono">
                           Không tìm thấy tài khoản nào phù hợp.
                         </td>
                       </tr>
@@ -2472,6 +2576,9 @@ export default function AdminDashboardPage() {
                               </span>
                               <span>{u.full_name}</span>
                             </div>
+                          </td>
+                          <td className="py-3.5 px-4 font-mono font-bold text-indigo">
+                            {u.student_code || "—"}
                           </td>
                           <td className="py-3.5 px-4 font-mono font-bold text-indigo">
                             @{u.username}
@@ -3293,6 +3400,24 @@ export default function AdminDashboardPage() {
                     className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-mono text-xs text-ink focus:outline-none"
                   />
                 </div>
+
+                {(profile?.role === "ta" || formRole === "student") && (
+                  <div>
+                    <label className="block font-mono text-xs font-bold uppercase tracking-wider text-ink mb-1.5">
+                      Mã HS (vd K18-002)
+                    </label>
+                    <input
+                      type="text"
+                      value={formStudentCode}
+                      onChange={(e) => setFormStudentCode(e.target.value.toUpperCase())}
+                      placeholder="K18-002"
+                      className="w-full px-3.5 py-2.5 rounded-card-sm border border-border bg-veil focus:bg-paper-white font-mono text-xs font-bold text-indigo focus:outline-none"
+                    />
+                    <p className="font-sans text-[11px] text-ink-muted mt-1">
+                      Mã vận hành trên Bảng ca — khác tên đăng nhập.
+                    </p>
+                  </div>
+                )}
 
                 {profile?.role === "admin" && (
                   <div>

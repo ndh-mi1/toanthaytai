@@ -419,6 +419,17 @@
 - **Lý do:** Thầy đang quản lý link trên Sheet; học sinh mọi lớp cần cùng kho ôn; iframe YouTube tránh lưu video nặng.
 - **Giữ từ ADR-07:** Không upload/host video trên Supabase Storage.
 
+### ADR-35: Bàn điều khiển ca (Class Command Board) + mã HS `student_code`
+- **Trạng thái:** Đã chốt (Accepted) — 2026-10-16
+- **Quyết định:**
+  1. **Tab Lớp mặc định = Bảng ca:** nhiều cột lớp cạnh nhau (roster `MÃ HS` + họ tên), không clone Google Sheets thuần — mỗi cột có ops: điểm danh / BTVN / thi / xuất CSV.
+  2. **Tiện ích:** tìm mã HS xuyên cột; drawer hồ sơ nhanh (các ca đang học + xếp thêm ca); toggle «Chỉ ca hôm nay»; cảnh báo sĩ số &gt;50 và phiên điểm danh sắp hết.
+  3. **`users.student_code`:** unique nullable (vd `K18-002`) — mã vận hành lớp; **không** thay `username` đăng nhập (ADR-12).
+  4. **API:** `GET /api/classes/roster-board`; deep-link `?tab=attendance|assignments|exams&class_id=`.
+  5. **Chế độ Thẻ lớp** giữ CRUD/modal xếp cũ làm fallback. Import Sheet hàng loạt = Phase 2.
+  6. **Migration:** `supabase/migrations/20261016_class_command_board.sql`.
+- **Lý do:** Sheet thầy (Đại D1/D2, Hình H1/H2) là workflow thật; app cần trung tâm thao tác theo ca, không chỉ card + modal một lớp.
+
 ---
 
 ## 2. HƯỚNG DẪN CẬP NHẬT FILE NÀY

@@ -54,7 +54,8 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
         student:users!class_enrollments_student_id_fkey(
           id,
           full_name,
-          phone
+          phone,
+          student_code
         )
       `)
       .eq("class_id", classId)
@@ -90,6 +91,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
           full_name: e.student.full_name,
           username: userMetadataMap.get(e.student.id) || "",
           phone: e.student.phone || "",
+          student_code: e.student.student_code || null,
           enrolled_at: e.created_at,
         };
       })
@@ -98,7 +100,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     // 3. Lấy tất cả học sinh trong hệ thống chưa vào lớp này
     const { data: allStudents, error: studentsError } = await adminSupabase
       .from("users")
-      .select("id, full_name, phone")
+      .select("id, full_name, phone, student_code")
       .eq("role", "student")
       .order("full_name", { ascending: true });
 
@@ -117,6 +119,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
         full_name: s.full_name,
         username: userMetadataMap.get(s.id) || "",
         phone: s.phone || "",
+        student_code: s.student_code || null,
       }));
 
     return NextResponse.json({

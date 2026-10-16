@@ -6,6 +6,7 @@ import {
   resolveUniqueUsername,
   usernameToInternalEmail,
 } from "@/lib/auth-helpers";
+import { normalizeStudentCode } from "@/lib/class-board-helpers";
 
 export async function POST(request: Request) {
   try {
@@ -46,7 +47,10 @@ export async function POST(request: Request) {
       phone,
       role: targetRole,
       class_id,
+      student_code: rawStudentCode,
     } = body;
+
+    const studentCode = normalizeStudentCode(rawStudentCode);
 
     if (!full_name || !password) {
       return NextResponse.json(
@@ -79,6 +83,21 @@ export async function POST(request: Request) {
       );
     }
 
+    // 4b. Kiểm tra trùng mã HS (nếu có)
+    if (studentCode && assignedRole === "student") {
+      const { data: codeDup } = await adminClient
+        .from("users")
+        .select("id")
+        .eq("student_code", studentCode)
+        .maybeSingle();
+      if (codeDup) {
+        return NextResponse.json(
+          { error: `Mã HS «${studentCode}» đã được dùng.` },
+          { status: 400 }
+        );
+      }
+    }
+
     // 5. XỬ LÝ TÊN ĐĂNG NHẬP (USERNAME) & CHỐNG TRÙNG TÊN:
     // Lấy danh sách các username đã tồn tại từ auth.users
     const { data: existingUsersData } = await adminClient.auth.admin.listUsers({
@@ -106,6 +125,8 @@ export async function POST(request: Request) {
         full_name: full_name.trim(),
         username: finalUsername,
         phone: phone?.trim() || null,
+        student_code:
+          assignedRole === "student" ? studentCode : null,
       },
     });
 
@@ -118,22 +139,21 @@ export async function POST(request: Request) {
 
     // 7. Đồng bộ vào bảng public.users
     if (createdData.user) {
+      const profilePayload: Record<string, unknown> = {
+        id: createdData.user.id,
+        role: assignedRole,
+        full_name: full_name.trim(),
+        phone: phone?.trim() || null,
+        username: finalUsername,
+      };
+      if (assignedRole === "student" && studentCode) {
+        profilePayload.student_code = studentCode;
+      }
       try {
-        await adminClient.from("users").upsert({
-          id: createdData.user.id,
-          role: assignedRole,
-          full_name: full_name.trim(),
-          phone: phone?.trim() || null,
-          username: finalUsername,
-        });
+        await adminClient.from("users").upsert(profilePayload);
       } catch {
-        // Fallback nếu cột username chưa có trong schema cache
-        await adminClient.from("users").upsert({
-          id: createdData.user.id,
-          role: assignedRole,
-          full_name: full_name.trim(),
-          phone: phone?.trim() || null,
-        });
+        const { username: _u, ...fallback } = profilePayload;
+        await adminClient.from("users").upsert(fallback);
       }
     }
 
@@ -179,6 +199,7 @@ export async function POST(request: Request) {
         username: finalUsername,
         full_name: full_name.trim(),
         role: assignedRole,
+        student_code: assignedRole === "student" ? studentCode : null,
         password: password, // Trả lại để hiển thị ngay nút "Copy gửi Zalo"
         class_name: enrolledClassName,
       },
