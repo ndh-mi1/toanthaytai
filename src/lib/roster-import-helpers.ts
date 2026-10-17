@@ -20,11 +20,21 @@ export type RosterImportError = {
   message: string;
 };
 
+/** Meta lớp suy ra từ header / hàng lịch trên Sheet */
+export type RosterClassMeta = {
+  title_raw: string;
+  schedule_day?: string | null;
+  schedule_time?: string | null;
+  grade?: 10 | 11 | 12 | null;
+  level?: "dễ" | "vừa" | "khó" | null;
+};
+
 export type RosterParseResult = {
   rows: RosterImportRow[];
   errors: RosterImportError[];
   detected_classes: string[];
   format: "long" | "wide" | "unknown";
+  class_meta?: Record<string, RosterClassMeta>;
 };
 
 function normHeader(raw: string): string {
@@ -187,24 +197,147 @@ function isStudentCountRow(cells: string[]): boolean {
   );
 }
 
-/** Rút tên ca ngắn từ "ĐẠI D1 • T4 19H30–21H" → "ĐẠI D1" (giữ nguyên cho map UI) */
+function isScheduleMetaRow(cells: string[]): boolean {
+  const joined = cells
+    .map((c) => String(c ?? "").trim())
+    .filter(Boolean)
+    .join(" ");
+  if (!joined) return false;
+  if (isStudentCountRow(cells)) return false;
+  const n = normHeader(joined);
+  // Có thứ / T2–T7 / CN / khung giờ
+  return (
+    /\b(t[2-7]|cn|thu\s*[2-7]|chu\s*nhat)\b/.test(n) ||
+    /\d{1,2}\s*[h:]\s*\d{0,2}\s*[–\-〜~]/.test(n) ||
+    n.includes("lich hoc") ||
+    n.startsWith("lich:")
+  );
+}
+
+function isGradeLevelMetaRow(cells: string[]): boolean {
+  const joined = cells
+    .map((c) => String(c ?? "").trim())
+    .filter(Boolean)
+    .join(" ");
+  if (!joined) return false;
+  const n = normHeader(joined);
+  return (
+    /\bkhoi\s*(10|11|12)\b/.test(n) ||
+    /\b(10|11|12)\s*[-–]\s*(de|vua|kho)\b/.test(n) ||
+    /\btrinh\s*do\b/.test(n) ||
+    /^(de|vua|kho)$/.test(n)
+  );
+}
+
+/** Hàng tên ca (vd «ĐẠI D1 • T4…») — không nhầm với hàng «Lịch: …» */
+function looksLikeClassTitleRow(cells: string[]): boolean {
+  const filled = cells
+    .map((c) => String(c ?? "").trim())
+    .filter(Boolean);
+  if (!filled.length) return false;
+  if (isStudentCountRow(cells)) return false;
+  return filled.some((c) => {
+    const n = normHeader(c);
+    // Hàng lịch / khối thuần — không phải tên ca
+    if (
+      n.startsWith("lich:") ||
+      n.startsWith("lich hoc") ||
+      /^lich\b/.test(n) ||
+      isGradeLevelMetaRow([c])
+    ) {
+      return false;
+    }
+    // Tên ca kiểu Sheet thầy: phần trước dấu • 
+    if (/\s*•\s*/.test(c)) {
+      const head = c.split(/\s*•\s*/)[0]?.trim() || "";
+      return head.length >= 2 && !/^lich\b/i.test(normHeader(head));
+    }
+    if (/^(dai|hinh|toan|van|anh|ly|hoa)\b/.test(n)) return true;
+    // ĐẠI D1 / H1 / D2… không kèm lịch
+    return /^(dai|hinh|[a-z]{1,8})\s*[a-z]?\d+\b/i.test(n);
+  });
+}
+
+/** Rút tên ca ngắn từ "ĐẠI D1 • T4 19H30–21H" → "ĐẠI D1" */
 export function shortClassLabel(raw: string): string {
   const s = String(raw ?? "").trim();
   if (!s) return s;
-  const cut = s.split(/\s*[•·|–—]\s*/)[0]?.trim();
+  const cut = s.split(/\s*[•·|]\s*/)[0]?.trim();
   return cut || s;
+}
+
+const DAY_TOKEN_MAP: Record<string, string> = {
+  t2: "Thứ 2",
+  t3: "Thứ 3",
+  t4: "Thứ 4",
+  t5: "Thứ 5",
+  t6: "Thứ 6",
+  t7: "Thứ 7",
+  cn: "Chủ nhật",
+  "thu 2": "Thứ 2",
+  "thu 3": "Thứ 3",
+  "thu 4": "Thứ 4",
+  "thu 5": "Thứ 5",
+  "thu 6": "Thứ 6",
+  "thu 7": "Thứ 7",
+  "chu nhat": "Chủ nhật",
+};
+
+/** Parse nhiều thứ + giờ từ chuỗi lịch */
+export function parseScheduleBlob(raw: string): {
+  schedule_day: string | null;
+  schedule_time: string | null;
+} {
+  const s = String(raw ?? "").trim();
+  if (!s) return { schedule_day: null, schedule_time: null };
+
+  const norm = s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+
+  const days: string[] = [];
+  const reDay =
+    /\b(t[2-7]|cn|thu\s*[2-7]|chu\s*nhat)\b/gi;
+  let m: RegExpExecArray | null;
+  while ((m = reDay.exec(norm)) !== null) {
+    const key = m[1].replace(/\s+/g, " ").toLowerCase();
+    const label = DAY_TOKEN_MAP[key];
+    if (label && !days.includes(label)) days.push(label);
+  }
+
+  let schedule_time: string | null = null;
+  const timeHit = s.match(
+    /(\d{1,2})\s*[Hh:h]?\s*(\d{0,2})\s*[–\-〜~]\s*(\d{1,2})\s*[Hh:h]?\s*(\d{0,2})/
+  );
+  if (timeHit) {
+    const h1 = timeHit[1].padStart(2, "0");
+    const m1 = (timeHit[2] || "00").padStart(2, "0");
+    const h2 = timeHit[3].padStart(2, "0");
+    const m2 = (timeHit[4] || "00").padStart(2, "0");
+    schedule_time = `${h1}:${m1} - ${h2}:${m2}`;
+  }
+
+  return {
+    schedule_day: days.length ? days.join(", ") : null,
+    schedule_time,
+  };
 }
 
 /**
  * Parse wide format kiểu Sheet thầy (nhiều lớp cạnh nhau, 1 file):
- * Hàng 0: tên ca (merge 2 cột) — "ĐẠI D1 • T4 19H30–21H"
- * Hàng 1 (tuỳ chọn): "57 học sinh"
- * Hàng header: MÃ HS | HỌ VÀ TÊN lặp theo từng ca
- * Hàng tiếp: dữ liệu
+ * Hàng tên ca: "ĐẠI D1 • T4, T7 19H30–21H" (giữ cả lịch trong class_key)
+ * Hàng lịch (tuỳ chọn): "Thứ 4, Thứ 7 · 19:30–21:00"
+ * Hàng sĩ số (tuỳ chọn): "57 học sinh"
+ * Hàng header: MÃ HS | HỌ VÀ TÊN
+ * Hàng data…
  */
 export function parseRosterWideMatrix(matrix: string[][]): RosterParseResult {
   const errors: RosterImportError[] = [];
   const rows: RosterImportRow[] = [];
+  const classMeta: Record<string, RosterClassMeta> = {};
+
   if (matrix.length < 3) {
     return {
       rows: [],
@@ -217,12 +350,27 @@ export function parseRosterWideMatrix(matrix: string[][]): RosterParseResult {
   const asRow = (r: number) =>
     (matrix[r] || []).map((c) => String(c ?? "").trim());
 
-  // Tìm hàng header MÃ HS | HỌ VÀ TÊN
+  const forwardFill = (row: string[], width: number) => {
+    let last = "";
+    const out: string[] = [];
+    for (let c = 0; c < width; c++) {
+      if (row[c]) last = row[c];
+      out[c] = last;
+    }
+    return out;
+  };
+
   let headerRowIdx = -1;
-  type Pair = { classKey: string; codeCol: number; nameCol: number };
+  let titleRowIdx = 0;
+  type Pair = {
+    classKey: string;
+    titleRaw: string;
+    codeCol: number;
+    nameCol: number;
+  };
   let pairs: Pair[] = [];
 
-  for (let r = 0; r < Math.min(matrix.length, 8); r++) {
+  for (let r = 0; r < Math.min(matrix.length, 10); r++) {
     const row = asRow(r);
     const found: { codeCol: number; nameCol: number }[] = [];
     for (let c = 0; c < row.length - 1; c++) {
@@ -231,75 +379,48 @@ export function parseRosterWideMatrix(matrix: string[][]): RosterParseResult {
         c++;
       }
     }
-    if (found.length > 0) {
-      headerRowIdx = r;
-      // Tìm hàng tên lớp phía trên (bỏ qua hàng sĩ số)
-      let titleRowIdx = r - 1;
-      while (titleRowIdx >= 0 && isStudentCountRow(asRow(titleRowIdx))) {
+    if (found.length === 0) continue;
+
+    headerRowIdx = r;
+    // Tìm hàng tên lớp: bỏ sĩ số / lịch / khối (nhưng giữ hàng có tên ca)
+    titleRowIdx = r - 1;
+    while (titleRowIdx >= 0) {
+      const cand = asRow(titleRowIdx);
+      if (isStudentCountRow(cand)) {
         titleRowIdx -= 1;
+        continue;
       }
-      if (titleRowIdx < 0) titleRowIdx = 0;
-      const titleRow = asRow(titleRowIdx);
-
-      let lastClass = "";
-      const classForCol: string[] = [];
-      const width = Math.max(titleRow.length, row.length);
-      for (let c = 0; c < width; c++) {
-        if (titleRow[c]) lastClass = titleRow[c];
-        classForCol[c] = lastClass;
+      if (
+        (isScheduleMetaRow(cand) || isGradeLevelMetaRow(cand)) &&
+        !looksLikeClassTitleRow(cand)
+      ) {
+        titleRowIdx -= 1;
+        continue;
       }
-
-      pairs = found.map((f) => {
-        const raw =
-          classForCol[f.codeCol] ||
-          classForCol[f.nameCol] ||
-          `Cot_${f.codeCol + 1}`;
-        return {
-          classKey: shortClassLabel(raw) || raw,
-          codeCol: f.codeCol,
-          nameCol: f.nameCol,
-        };
-      });
       break;
     }
+    if (titleRowIdx < 0) titleRowIdx = 0;
+    const titleRow = asRow(titleRowIdx);
+    const width = Math.max(titleRow.length, row.length, 2);
+    const classForCol = forwardFill(titleRow, width);
+
+    pairs = found.map((f) => {
+      const titleRaw =
+        classForCol[f.codeCol] ||
+        classForCol[f.nameCol] ||
+        `Cot_${f.codeCol + 1}`;
+      // Giữ nguyên title (kèm lịch) làm class_key để suy ra schedule khi tạo lớp
+      return {
+        classKey: titleRaw,
+        titleRaw,
+        codeCol: f.codeCol,
+        nameCol: f.nameCol,
+      };
+    });
+    break;
   }
 
-  // Fallback cũ: hàng 0 = tên ca, hàng 1 = header hoặc data
-  if (headerRowIdx < 0) {
-    const row0 = asRow(0);
-    const row1 = asRow(1);
-    let lastClass = "";
-    const classForCol: string[] = [];
-    for (let c = 0; c < Math.max(row0.length, row1.length); c++) {
-      if (row0[c]) lastClass = row0[c];
-      classForCol[c] = lastClass;
-    }
-    for (let c = 0; c < row1.length - 1; c++) {
-      if (isCodeHeader(row1[c]) && isNameHeader(row1[c + 1])) {
-        pairs.push({
-          classKey: shortClassLabel(classForCol[c] || classForCol[c + 1]),
-          codeCol: c,
-          nameCol: c + 1,
-        });
-        c++;
-      }
-    }
-    if (pairs.length === 0) {
-      const width = Math.max(...matrix.map((r) => r.length), 0);
-      for (let c = 0; c + 1 < width; c += 2) {
-        const classKey = shortClassLabel(
-          classForCol[c] || row0[c] || `Cot_${c + 1}`
-        );
-        if (!classKey) continue;
-        pairs.push({ classKey, codeCol: c, nameCol: c + 1 });
-      }
-      headerRowIdx = 0;
-    } else {
-      headerRowIdx = 1;
-    }
-  }
-
-  if (pairs.length === 0) {
+  if (headerRowIdx < 0 || pairs.length === 0) {
     return {
       rows: [],
       errors: [
@@ -314,12 +435,55 @@ export function parseRosterWideMatrix(matrix: string[][]): RosterParseResult {
     };
   }
 
+  // Meta hàng giữa title và header (lịch / khối / sĩ số)
+  const width = Math.max(...matrix.map((r) => r.length), 0);
+  for (let r = titleRowIdx + 1; r < headerRowIdx; r++) {
+    const metaRow = asRow(r);
+    if (isStudentCountRow(metaRow)) continue;
+    const filled = forwardFill(metaRow, width);
+    for (const p of pairs) {
+      const cell = filled[p.codeCol] || filled[p.nameCol] || "";
+      if (!cell) continue;
+      const prev = classMeta[p.classKey] || { title_raw: p.titleRaw };
+      if (isScheduleMetaRow([cell]) || isScheduleMetaRow(metaRow)) {
+        const sch = parseScheduleBlob(cell);
+        prev.schedule_day = sch.schedule_day || prev.schedule_day;
+        prev.schedule_time = sch.schedule_time || prev.schedule_time;
+      }
+      if (isGradeLevelMetaRow([cell]) || isGradeLevelMetaRow(metaRow)) {
+        const gn = normHeader(cell);
+        const gm = gn.match(/\b(10|11|12)\b/);
+        if (gm) prev.grade = Number(gm[1]) as 10 | 11 | 12;
+        if (/\bkho\b/.test(gn)) prev.level = "khó";
+        else if (/\bde\b/.test(gn)) prev.level = "dễ";
+        else if (/\bvua\b/.test(gn)) prev.level = "vừa";
+      }
+      classMeta[p.classKey] = prev;
+    }
+  }
+
+  // Meta từ chính title (• T4, T7 19H30–21H)
+  for (const p of pairs) {
+    const fromTitle = parseScheduleBlob(p.titleRaw);
+    const prev = classMeta[p.classKey] || { title_raw: p.titleRaw };
+    prev.title_raw = p.titleRaw;
+    if (!prev.schedule_day && fromTitle.schedule_day) {
+      prev.schedule_day = fromTitle.schedule_day;
+    }
+    if (!prev.schedule_time && fromTitle.schedule_time) {
+      prev.schedule_time = fromTitle.schedule_time;
+    }
+    classMeta[p.classKey] = prev;
+  }
+
   const classSet = new Set<string>();
   const dataStart = headerRowIdx + 1;
 
   for (let r = dataStart; r < matrix.length; r++) {
     const line = matrix[r] || [];
-    if (isStudentCountRow(line.map((c) => String(c ?? "")))) continue;
+    const lineStr = line.map((c) => String(c ?? ""));
+    if (isStudentCountRow(lineStr)) continue;
+    if (isScheduleMetaRow(lineStr)) continue;
 
     let any = false;
     for (const p of pairs) {
@@ -332,14 +496,14 @@ export function parseRosterWideMatrix(matrix: string[][]): RosterParseResult {
       if (!code || !looksLikeStudentCode(codeRaw)) {
         errors.push({
           rowNumber,
-          message: `[${p.classKey}] Mã HS không hợp lệ: «${codeRaw}».`,
+          message: `[${shortClassLabel(p.classKey)}] Mã HS không hợp lệ: «${codeRaw}».`,
         });
         continue;
       }
       if (!name || name.length < 2) {
         errors.push({
           rowNumber,
-          message: `[${p.classKey}] Thiếu họ tên cho ${code}.`,
+          message: `[${shortClassLabel(p.classKey)}] Thiếu họ tên cho ${code}.`,
         });
         continue;
       }
@@ -359,6 +523,7 @@ export function parseRosterWideMatrix(matrix: string[][]): RosterParseResult {
     errors,
     detected_classes: Array.from(classSet),
     format: "wide",
+    class_meta: classMeta,
   };
 }
 
@@ -620,20 +785,45 @@ export function suggestClassMapping(
   return map;
 }
 
-/** Workbook mẫu wide nhiều lớp (giống Sheet thầy) */
+/** Workbook mẫu wide nhiều lớp — có lịch nhiều thứ + hàng lịch riêng */
 export function buildRosterTemplateWorkbook(): XLSX.WorkBook {
   const wb = XLSX.utils.book_new();
 
-  // Hàng 1: tên ca (merge 2 cột mỗi ca) — sheet_to_json vẫn đọc ô đầu mỗi cặp
+  // Hàng 0: tên ca (có thể kèm lịch ngắn)
+  // Hàng 1: lịch học đầy đủ (nhiều thứ + giờ) — hệ thống đọc vào schedule_day/time
+  // Hàng 2: khối / trình độ (tuỳ chọn)
+  // Hàng 3: sĩ số (tuỳ chọn, bỏ qua)
+  // Hàng 4: header MÃ HS | HỌ VÀ TÊN
+  // Hàng 5+: danh sách
   const wide = [
     [
-      "ĐẠI D1 • T4 19H30–21H",
+      "ĐẠI D1 • T4, T7 19H30–21H",
       "",
-      "ĐẠI D2 • T6 19H30–21H",
+      "ĐẠI D2 • T3, T6 19H30–21H",
       "",
-      "HÌNH H1 • T7 7H30–9H",
+      "HÌNH H1 • T7, CN 7H30–9H",
       "",
-      "HÌNH H2 • CN 7H30–9H",
+      "HÌNH H2 • T5 18H–19H30",
+      "",
+    ],
+    [
+      "Lịch: Thứ 4, Thứ 7 · 19:30–21:00",
+      "",
+      "Lịch: Thứ 3, Thứ 6 · 19:30–21:00",
+      "",
+      "Lịch: Thứ 7, Chủ nhật · 07:30–09:00",
+      "",
+      "Lịch: Thứ 5 · 18:00–19:30",
+      "",
+    ],
+    [
+      "Khối 10 · Vừa",
+      "",
+      "Khối 10 · Khó",
+      "",
+      "Khối 11 · Vừa",
+      "",
+      "Khối 12 · Dễ",
       "",
     ],
     [
@@ -661,9 +851,9 @@ export function buildRosterTemplateWorkbook(): XLSX.WorkBook {
       "Nguyễn Văn A",
       "K10-010",
       "Trần Thị B",
-      "K10-020",
+      "K11-020",
       "Lê Văn C",
-      "K10-030",
+      "K12-030",
       "Phạm Thị D",
     ],
     [
@@ -671,41 +861,47 @@ export function buildRosterTemplateWorkbook(): XLSX.WorkBook {
       "Bùi Ngọc Anh",
       "K10-011",
       "Hoàng Minh",
-      "K10-021",
+      "K11-021",
       "Đỗ Lan",
-      "K10-031",
+      "K12-031",
       "Vũ Hà",
     ],
     ["K10-003", "Đàm Quỳnh Anh", "", "", "", "", "", ""],
   ];
   const ws = XLSX.utils.aoa_to_sheet(wide);
-  // Merge header + sĩ số mỗi ca (2 cột)
-  ws["!merges"] = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: 1 } },
-    { s: { r: 0, c: 2 }, e: { r: 0, c: 3 } },
-    { s: { r: 0, c: 4 }, e: { r: 0, c: 5 } },
-    { s: { r: 0, c: 6 }, e: { r: 0, c: 7 } },
-    { s: { r: 1, c: 0 }, e: { r: 1, c: 1 } },
-    { s: { r: 1, c: 2 }, e: { r: 1, c: 3 } },
-    { s: { r: 1, c: 4 }, e: { r: 1, c: 5 } },
-    { s: { r: 1, c: 6 }, e: { r: 1, c: 7 } },
-  ];
-  ws["!cols"] = Array.from({ length: 8 }, () => ({ wch: 16 }));
+  // Merge 2 cột mỗi ca cho hàng meta
+  const merges: XLSX.Range[] = [];
+  for (let r = 0; r <= 3; r++) {
+    for (let pair = 0; pair < 4; pair++) {
+      const c = pair * 2;
+      merges.push({ s: { r, c }, e: { r, c: c + 1 } });
+    }
+  }
+  ws["!merges"] = merges;
+  ws["!cols"] = Array.from({ length: 8 }, () => ({ wch: 18 }));
   XLSX.utils.book_append_sheet(wb, ws, "Danh_sach_ca");
 
   const guide = XLSX.utils.aoa_to_sheet([
-    ["Hướng dẫn — Form nhiều lớp trong 1 file (giống Sheet thầy)"],
+    ["Hướng dẫn — Form nhiều lớp + lịch học (giống Sheet thầy)"],
     [
-      "1. Mỗi ca = 2 cột: MÃ HS | HỌ VÀ TÊN. Hàng 1 = tên ca (có thể kèm lịch, vd «ĐẠI D1 • T4 19H30–21H»).",
-    ],
-    ["2. Hàng 2 (tuỳ chọn) = sĩ số «57 học sinh» — hệ thống bỏ qua."],
-    ["3. Hàng 3 = header MÃ HS | HỌ VÀ TÊN lặp lại cho từng ca."],
-    ["4. Hàng 4+ = danh sách. Thêm ca = thêm cặp cột bên phải."],
-    [
-      "5. Admin → Lớp → Import danh sách HS → upload. Hệ thống TỰ TẠO lớp mới từ tên ca (ĐẠI D1…) + xếp HS; có thể chọn gắn vào lớp đã có nếu muốn.",
+      "1. Mỗi ca = 2 cột: MÃ HS | HỌ VÀ TÊN. Hàng 1 = tên ca (vd «ĐẠI D1 • T4, T7 19H30–21H»).",
     ],
     [
-      "6. Lịch (T4 19H30–21H) và khối (từ mã K10/K11/K12) được suy ra khi tạo lớp.",
+      "2. Hàng 2 (khuyến nghị) = lịch đầy đủ: «Lịch: Thứ 4, Thứ 7 · 19:30–21:00» — nhiều thứ, một khung giờ.",
+    ],
+    [
+      "3. Hàng 3 (tuỳ chọn) = khối / trình độ: «Khối 10 · Vừa» (dễ / vừa / khó).",
+    ],
+    ["4. Hàng sĩ số «57 học sinh» (tuỳ chọn) — hệ thống bỏ qua."],
+    ["5. Hàng header = MÃ HS | HỌ VÀ TÊN lặp cho từng ca. Hàng sau = danh sách."],
+    [
+      "6. Thêm ca = thêm cặp cột bên phải. Import: Admin → Lớp → Import danh sách HS.",
+    ],
+    [
+      "7. Hệ thống tự tạo lớp (tên ngắn ĐẠI D1…), điền schedule_day / schedule_time / khối từ hàng lịch + mã K10/K11/K12.",
+    ],
+    [
+      "8. Viết tắt thứ: T2–T7, CN. Giờ: 19H30–21H hoặc 19:30–21:00. Nhiều thứ cách nhau bằng dấu phẩy.",
     ],
   ]);
   XLSX.utils.book_append_sheet(wb, guide, "Huong_dan");
@@ -724,10 +920,11 @@ export function pendingClassId(classKey: string): string {
   return `${PENDING_CLASS_PREFIX}${classKey}`;
 }
 
-/** Suy ra name / khối / lịch từ header Sheet + mã HS trong ca */
+/** Suy ra name / khối / lịch từ header Sheet + mã HS (+ meta hàng lịch) */
 export function inferClassFieldsFromHeader(
   classKey: string,
-  studentCodes: string[] = []
+  studentCodes: string[] = [],
+  sheetMeta?: RosterClassMeta | null
 ): {
   name: string;
   grade: 10 | 11 | 12;
@@ -738,62 +935,53 @@ export function inferClassFieldsFromHeader(
   const raw = String(classKey ?? "").trim();
   const name = shortClassLabel(raw) || raw || "Lớp mới";
 
-  // Khối từ mã HS (K10-xxx / K11 / K12) — lấy đa số
-  const gradeVotes: Record<number, number> = { 10: 0, 11: 0, 12: 0 };
-  for (const code of studentCodes) {
-    const m = String(code)
-      .toUpperCase()
-      .match(/\bK?(10|11|12)\b/);
-    if (m) gradeVotes[Number(m[1])] += 1;
-  }
-  let grade: 10 | 11 | 12 = 10;
-  let bestVote = -1;
-  for (const g of [10, 11, 12] as const) {
-    if (gradeVotes[g] > bestVote) {
-      bestVote = gradeVotes[g];
-      grade = g;
+  // Khối: ưu tiên meta sheet → mã HS → tên ca
+  let grade: 10 | 11 | 12 =
+    sheetMeta?.grade === 10 || sheetMeta?.grade === 11 || sheetMeta?.grade === 12
+      ? sheetMeta.grade
+      : 10;
+  let gradeFromMeta = !!sheetMeta?.grade;
+
+  if (!gradeFromMeta) {
+    const gradeVotes: Record<number, number> = { 10: 0, 11: 0, 12: 0 };
+    for (const code of studentCodes) {
+      const m = String(code)
+        .toUpperCase()
+        .match(/\bK?(10|11|12)\b/);
+      if (m) gradeVotes[Number(m[1])] += 1;
+    }
+    let bestVote = -1;
+    for (const g of [10, 11, 12] as const) {
+      if (gradeVotes[g] > bestVote) {
+        bestVote = gradeVotes[g];
+        grade = g;
+      }
+    }
+    if (bestVote <= 0) {
+      if (/\b12\b|K12|khoi\s*12/i.test(raw)) grade = 12;
+      else if (/\b11\b|K11|khoi\s*11/i.test(raw)) grade = 11;
+      else if (/\b10\b|K10|khoi\s*10/i.test(raw)) grade = 10;
     }
   }
-  // Fallback từ tên ca
-  if (bestVote <= 0) {
-    if (/\b12\b|K12|khoi\s*12/i.test(raw)) grade = 12;
-    else if (/\b11\b|K11|khoi\s*11/i.test(raw)) grade = 11;
-    else if (/\b10\b|K10|khoi\s*10/i.test(raw)) grade = 10;
-  }
 
-  // Lịch sau dấu • · |
-  const after = raw.split(/\s*[•·|]\s*/).slice(1).join(" ").trim();
-  const dayMap: Record<string, string> = {
-    t2: "Thứ 2",
-    t3: "Thứ 3",
-    t4: "Thứ 4",
-    t5: "Thứ 5",
-    t6: "Thứ 6",
-    t7: "Thứ 7",
-    cn: "Chủ nhật",
-  };
-  let schedule_day: string | null = null;
-  const dayHit = after.match(/\b(T[2-7]|CN)\b/i);
-  if (dayHit) {
-    schedule_day = dayMap[dayHit[1].toLowerCase()] || dayHit[1];
-  }
+  const level: "dễ" | "vừa" | "khó" =
+    sheetMeta?.level === "dễ" ||
+    sheetMeta?.level === "vừa" ||
+    sheetMeta?.level === "khó"
+      ? sheetMeta.level
+      : "vừa";
 
-  let schedule_time: string | null = null;
-  const timeHit = after.match(
-    /(\d{1,2})\s*[Hh:]?\s*(\d{0,2})\s*[–\-〜~]\s*(\d{1,2})\s*[Hh:]?\s*(\d{0,2})/
-  );
-  if (timeHit) {
-    const h1 = timeHit[1].padStart(2, "0");
-    const m1 = (timeHit[2] || "00").padStart(2, "0");
-    const h2 = timeHit[3].padStart(2, "0");
-    const m2 = (timeHit[4] || "00").padStart(2, "0");
-    schedule_time = `${h1}:${m1} - ${h2}:${m2}`;
-  }
+  // Lịch: ưu tiên hàng lịch sheet → parse toàn bộ title (nhiều thứ)
+  const fromTitle = parseScheduleBlob(raw);
+  const schedule_day =
+    sheetMeta?.schedule_day || fromTitle.schedule_day || null;
+  const schedule_time =
+    sheetMeta?.schedule_time || fromTitle.schedule_time || null;
 
   return {
     name,
     grade,
-    level: "vừa",
+    level,
     schedule_day,
     schedule_time,
   };
@@ -829,15 +1017,18 @@ export function buildRosterDiff(params: {
 }): RosterDiffItem[] {
   const { rows, classMapping, studentsByCode, enrollments } = params;
   const out: RosterDiffItem[] = [];
+  /** Mã sẽ tạo trong cùng lượt import — lần sau chỉ xếp thêm lớp, không tạo TK mới */
+  const pendingNewCodes = new Set<string>();
 
   for (const row of rows) {
+    const code = normalizeStudentCode(row.student_code) || row.student_code;
     const classId = classMapping[row.class_key] || null;
     if (!classId) {
       out.push({
         action: "skip_unmapped_class",
         class_key: row.class_key,
         class_id: null,
-        student_code: row.student_code,
+        student_code: code,
         full_name: row.full_name,
         rowNumber: row.rowNumber,
       });
@@ -846,13 +1037,30 @@ export function buildRosterDiff(params: {
 
     const willCreate = isPendingClassId(classId);
 
-    const existing = studentsByCode.get(row.student_code);
+    // Identity = mã HS (không khớp theo tên)
+    const existing = studentsByCode.get(code);
+
     if (!existing) {
+      if (pendingNewCodes.has(code)) {
+        // Cùng mã, lớp khác trong cùng file → xếp thêm sau khi tạo 1 lần
+        out.push({
+          action: "enroll_existing",
+          class_key: row.class_key,
+          class_id: classId,
+          student_code: code,
+          full_name: row.full_name,
+          existing_student_id: null,
+          rowNumber: row.rowNumber,
+          will_create_class: willCreate,
+        });
+        continue;
+      }
+      pendingNewCodes.add(code);
       out.push({
         action: "create_and_enroll",
         class_key: row.class_key,
         class_id: classId,
-        student_code: row.student_code,
+        student_code: code,
         full_name: row.full_name,
         rowNumber: row.rowNumber,
         will_create_class: willCreate,
@@ -871,7 +1079,7 @@ export function buildRosterDiff(params: {
         action: "already_enrolled",
         class_key: row.class_key,
         class_id: classId,
-        student_code: row.student_code,
+        student_code: code,
         full_name: row.full_name,
         existing_student_id: existing.id,
         existing_full_name: existing.full_name,
@@ -881,10 +1089,11 @@ export function buildRosterDiff(params: {
     }
 
     out.push({
+      // Đổi tên chỉ là đồng bộ nhãn; nhận diện vẫn theo mã
       action: nameChanged ? "rename_and_enroll" : "enroll_existing",
       class_key: row.class_key,
       class_id: classId,
-      student_code: row.student_code,
+      student_code: code,
       full_name: row.full_name,
       existing_student_id: existing.id,
       existing_full_name: existing.full_name,

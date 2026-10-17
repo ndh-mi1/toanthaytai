@@ -6,6 +6,7 @@ import { MicroLabel } from "@/components/ui/MicroLabel";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import {
   isPendingClassId,
+  shortClassLabel,
   type DiffAction,
   type RosterDiffItem,
 } from "@/lib/roster-import-helpers";
@@ -33,10 +34,10 @@ type CreatedCred = {
 };
 
 const ACTION_LABEL: Record<DiffAction, string> = {
-  create_and_enroll: "Tạo mới + xếp",
-  enroll_existing: "Xếp vào ca",
-  rename_and_enroll: "Đổi tên + xếp",
-  already_enrolled: "Đã có trong ca",
+  create_and_enroll: "Tạo TK (mã mới)",
+  enroll_existing: "Xếp thêm lớp",
+  rename_and_enroll: "Cập nhật tên + xếp",
+  already_enrolled: "Đã có trong lớp",
   skip_unmapped_class: "Chưa map lớp",
 };
 
@@ -68,7 +69,7 @@ export default function RosterImportModal({
   const [classMapping, setClassMapping] = useState<
     Record<string, string | null>
   >({});
-  const [updateNames, setUpdateNames] = useState(true);
+  const [updateNames, setUpdateNames] = useState(false);
   const [createMissingClasses, setCreateMissingClasses] = useState(true);
   const [created, setCreated] = useState<CreatedCred[]>([]);
   const [applyMsg, setApplyMsg] = useState<string | null>(null);
@@ -87,7 +88,7 @@ export default function RosterImportModal({
       setClassMapping({});
       setCreated([]);
       setApplyMsg(null);
-      setUpdateNames(true);
+      setUpdateNames(false);
       setCreateMissingClasses(true);
       lastFileRef.current = null;
     }
@@ -194,7 +195,7 @@ export default function RosterImportModal({
     }
     if (
       !confirm(
-        `Áp dụng import?\n• Tạo lớp mới: ${classesNew}\n• Tạo TK HS: ${preview.summary.create_and_enroll || 0}\n• Xếp thêm: ${preview.summary.enroll_existing || 0}`
+        `Áp dụng import?\n• Tạo lớp mới: ${classesNew}\n• Tạo TK (mã mới): ${preview.summary.create_and_enroll || 0}\n• Xếp thêm lớp: ${preview.summary.enroll_existing || 0}`
       )
     ) {
       return;
@@ -278,8 +279,9 @@ export default function RosterImportModal({
 
         <div className="p-4 sm:p-5 space-y-4">
           <p className="font-sans text-xs text-ink-secondary">
-            Upload Sheet nhiều ca → hệ thống tự tạo lớp từ tên ca (ĐẠI D1…) + tạo TK
-            học sinh + xếp vào lớp. Sau đó điểm danh trên Bảng ca.
+            Nhận diện theo <strong>mã HS</strong> (không theo tên): 1 mã = 1 tài
+            khoản, có thể xếp nhiều lớp. Upload Sheet → tạo lớp + TK + xếp ca.
+            Điểm danh trên Bảng ca.
           </p>
 
           <div className="flex flex-wrap gap-3 items-center">
@@ -297,7 +299,7 @@ export default function RosterImportModal({
                 checked={updateNames}
                 onChange={(e) => setUpdateNames(e.target.checked)}
               />
-              Đồng bộ họ tên nếu lệch Sheet
+              Cập nhật họ tên theo Sheet (tuỳ chọn; không dùng để nhận diện)
             </label>
             <a
               href="/api/classes/roster-template"
@@ -382,8 +384,11 @@ export default function RosterImportModal({
                       key={key}
                       className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3"
                     >
-                      <span className="font-mono text-[11px] font-bold text-ink min-w-[140px] truncate">
-                        {key}
+                      <span
+                        className="font-mono text-[11px] font-bold text-ink min-w-[140px] truncate"
+                        title={key}
+                      >
+                        {shortClassLabel(key)}
                       </span>
                       <select
                         value={selectValueFor(key)}

@@ -7,6 +7,7 @@ import {
   resolveUniqueUsername,
   usernameToInternalEmail,
 } from "@/lib/auth-helpers";
+import { normalizeStudentCode } from "@/lib/class-board-helpers";
 import {
   buildRosterDiff,
   inferClassFieldsFromHeader,
@@ -14,6 +15,7 @@ import {
   parseRosterExcel,
   parseRosterTsv,
   pendingClassId,
+  RosterClassMeta,
   RosterDiffItem,
   RosterImportRow,
   suggestClassMapping,
@@ -64,11 +66,12 @@ async function loadDiffContext(
     { id: string; full_name: string; student_code: string }
   >();
   (students || []).forEach((s) => {
-    if (s.student_code) {
-      studentsByCode.set(String(s.student_code).toUpperCase(), {
+    const code = normalizeStudentCode(s.student_code);
+    if (code) {
+      studentsByCode.set(code, {
         id: s.id,
         full_name: s.full_name,
-        student_code: String(s.student_code).toUpperCase(),
+        student_code: code,
       });
     }
   });
@@ -139,6 +142,7 @@ export async function POST(req: NextRequest) {
     let parseErrors: { rowNumber: number; message: string }[] = [];
     let detectedClasses: string[] = [];
     let format: string = "unknown";
+    let classMeta: Record<string, RosterClassMeta> = {};
     let updateNames = true;
     let createMissingClasses = true;
 
@@ -164,12 +168,14 @@ export async function POST(req: NextRequest) {
         parseErrors = parsed.errors;
         detectedClasses = parsed.detected_classes;
         format = parsed.format;
+        classMeta = parsed.class_meta || {};
       } else if (typeof form.get("tsv") === "string") {
         const parsed = parseRosterTsv(String(form.get("tsv")));
         parsedRows = parsed.rows;
         parseErrors = parsed.errors;
         detectedClasses = parsed.detected_classes;
         format = parsed.format;
+        classMeta = parsed.class_meta || {};
       } else {
         return NextResponse.json(
           { error: "Thiếu file Excel hoặc tsv." },
@@ -190,6 +196,7 @@ export async function POST(req: NextRequest) {
         parseErrors = parsed.errors;
         detectedClasses = parsed.detected_classes;
         format = parsed.format;
+        classMeta = parsed.class_meta || {};
       } else if (Array.isArray(body.rows)) {
         parsedRows = body.rows;
         detectedClasses = Array.from(
@@ -231,7 +238,11 @@ export async function POST(req: NextRequest) {
         const codes = parsedRows
           .filter((r) => r.class_key === key)
           .map((r) => r.student_code);
-        const meta = inferClassFieldsFromHeader(key, codes);
+        const meta = inferClassFieldsFromHeader(
+          key,
+          codes,
+          classMeta[key] || null
+        );
 
         // Trùng tên lớp đã có → tái dùng
         const existed = (allClasses || []).find(
@@ -326,22 +337,61 @@ export async function POST(req: NextRequest) {
     let renamed = 0;
     const applyErrors: string[] = [];
 
-    // Deduplicate create by student_code (one user, many classes)
+    // 1 mã HS = 1 tài khoản; nhiều lớp = nhiều enrollment
     const createsByCode = new Map<string, RosterDiffItem[]>();
     const enrollOnly: RosterDiffItem[] = [];
+    const studentIdByCode = new Map<string, string>();
 
     for (const d of actionable) {
+      const code = normalizeStudentCode(d.student_code) || d.student_code;
       if (d.action === "create_and_enroll") {
-        const list = createsByCode.get(d.student_code) || [];
-        list.push(d);
-        createsByCode.set(d.student_code, list);
+        const list = createsByCode.get(code) || [];
+        list.push({ ...d, student_code: code });
+        createsByCode.set(code, list);
       } else {
-        enrollOnly.push(d);
+        enrollOnly.push({ ...d, student_code: code });
+      }
+      if (d.existing_student_id) {
+        studentIdByCode.set(code, d.existing_student_id);
       }
     }
 
+    const enrollStudentInClasses = async (
+      code: string,
+      studentId: string,
+      items: RosterDiffItem[]
+    ) => {
+      for (const item of items) {
+        if (!item.class_id || isPendingClassId(item.class_id)) continue;
+        const { error: enErr } = await admin.from("class_enrollments").upsert(
+          { class_id: item.class_id, student_id: studentId },
+          { onConflict: "class_id,student_id", ignoreDuplicates: true }
+        );
+        if (enErr) {
+          applyErrors.push(`Xếp ${code} → ${item.class_key}: ${enErr.message}`);
+        } else {
+          enrolled += 1;
+        }
+      }
+    };
+
     for (const [code, items] of Array.from(createsByCode.entries())) {
       const primary = items[0];
+
+      // Đã có sẵn theo mã → không tạo trùng, chỉ xếp lớp
+      const { data: existingByCode } = await admin
+        .from("users")
+        .select("id, full_name, student_code")
+        .eq("role", "student")
+        .eq("student_code", code)
+        .maybeSingle();
+
+      if (existingByCode?.id) {
+        studentIdByCode.set(code, existingByCode.id);
+        await enrollStudentInClasses(code, existingByCode.id, items);
+        continue;
+      }
+
       const password = generateSecurePassword(8);
       const base = generateBaseUsername(primary.full_name);
       const username = resolveUniqueUsername(base, existingUsernames);
@@ -362,13 +412,26 @@ export async function POST(req: NextRequest) {
         });
 
       if (createError || !createdData.user) {
-        applyErrors.push(
-          `Tạo ${code} thất bại: ${createError?.message || "unknown"}`
-        );
+        // Race / mã đã tồn tại — tìm lại theo mã rồi xếp lớp
+        const { data: again } = await admin
+          .from("users")
+          .select("id")
+          .eq("role", "student")
+          .eq("student_code", code)
+          .maybeSingle();
+        if (again?.id) {
+          studentIdByCode.set(code, again.id);
+          await enrollStudentInClasses(code, again.id, items);
+        } else {
+          applyErrors.push(
+            `Tạo ${code} thất bại: ${createError?.message || "unknown"}`
+          );
+        }
         continue;
       }
 
       const studentId = createdData.user.id;
+      studentIdByCode.set(code, studentId);
       await admin.from("users").upsert({
         id: studentId,
         role: "student",
@@ -384,22 +447,33 @@ export async function POST(req: NextRequest) {
         password,
       });
 
-      for (const item of items) {
-        if (!item.class_id) continue;
-        const { error: enErr } = await admin.from("class_enrollments").upsert(
-          { class_id: item.class_id, student_id: studentId },
-          { onConflict: "class_id,student_id", ignoreDuplicates: true }
-        );
-        if (enErr) {
-          applyErrors.push(`Xếp ${code} → ${item.class_key}: ${enErr.message}`);
-        } else {
-          enrolled += 1;
-        }
-      }
+      await enrollStudentInClasses(code, studentId, items);
     }
 
     for (const d of enrollOnly) {
-      if (!d.class_id || !d.existing_student_id) continue;
+      if (!d.class_id || isPendingClassId(d.class_id)) continue;
+
+      const code = d.student_code;
+      let studentId =
+        d.existing_student_id || studentIdByCode.get(code) || null;
+
+      if (!studentId) {
+        const { data: found } = await admin
+          .from("users")
+          .select("id")
+          .eq("role", "student")
+          .eq("student_code", code)
+          .maybeSingle();
+        studentId = found?.id || null;
+        if (studentId) studentIdByCode.set(code, studentId);
+      }
+
+      if (!studentId) {
+        applyErrors.push(
+          `Không tìm thấy HS mã ${code} để xếp vào ${d.class_key}`
+        );
+        continue;
+      }
 
       if (
         updateNames &&
@@ -411,7 +485,7 @@ export async function POST(req: NextRequest) {
         const { error: renErr } = await admin
           .from("users")
           .update({ full_name: d.full_name })
-          .eq("id", d.existing_student_id);
+          .eq("id", studentId);
         if (!renErr) renamed += 1;
       }
 
@@ -420,13 +494,13 @@ export async function POST(req: NextRequest) {
       const { error: enErr } = await admin.from("class_enrollments").upsert(
         {
           class_id: d.class_id,
-          student_id: d.existing_student_id,
+          student_id: studentId,
         },
         { onConflict: "class_id,student_id", ignoreDuplicates: true }
       );
       if (enErr) {
         applyErrors.push(
-          `Xếp ${d.student_code} → ${d.class_key}: ${enErr.message}`
+          `Xếp ${code} → ${d.class_key}: ${enErr.message}`
         );
       } else {
         enrolled += 1;
