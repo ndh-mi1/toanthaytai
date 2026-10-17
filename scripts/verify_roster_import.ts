@@ -15,7 +15,7 @@ import {
   suggestClassMapping,
 } from "../src/lib/roster-import-helpers";
 
-function assert(cond: boolean, msg: string) {
+function assert(cond: unknown, msg: string) {
   if (!cond) throw new Error(msg);
   console.log("OK:", msg);
 }
@@ -197,8 +197,8 @@ assert(
 
 const inferred = inferClassFieldsFromHeader(mD1, ["K10-001"], metaD1);
 assert(
-  inferred.schedule_day?.includes("Thứ 4") &&
-    inferred.schedule_day?.includes("Thứ 7"),
+  !!inferred.schedule_day?.includes("Thứ 4") &&
+    !!inferred.schedule_day?.includes("Thứ 7"),
   `infer multi days (${inferred.schedule_day})`
 );
 assert(inferred.level === "vừa", "infer level");
