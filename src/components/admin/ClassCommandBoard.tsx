@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   BookOpen,
+  Check,
   ClipboardCheck,
   Clock,
   Download,
@@ -49,7 +50,11 @@ export type BoardColumn = {
   enrollment_count: number;
   is_today: boolean;
   over_capacity: boolean;
-  active_session: { id: string; expires_at: string } | null;
+  active_session: {
+    id: string;
+    expires_at: string;
+    present_student_ids?: string[];
+  } | null;
   students: BoardStudent[];
 };
 
@@ -307,6 +312,38 @@ export default function ClassCommandBoard({
     }
   };
 
+  const togglePresent = async (
+    sessionId: string,
+    studentId: string,
+    currentlyPresent: boolean
+  ) => {
+    const key = `att-${sessionId}-${studentId}`;
+    setBusyKey(key);
+    try {
+      const res = await fetch(
+        `/api/attendance/sessions/${sessionId}/manual-checkin`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            student_id: studentId,
+            action: currentlyPresent ? "remove" : "present",
+            reason: currentlyPresent
+              ? "Bỏ tick trên Bảng ca"
+              : "Duyệt tay trên Bảng ca",
+          }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không cập nhật điểm danh");
+      await loadBoard();
+    } catch (err: any) {
+      alert(err.message || "Lỗi điểm danh");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   const enrollToClass = async (classId: string, studentIds: string[]) => {
     if (studentIds.length === 0) return;
     const key = `en-${classId}`;
@@ -478,12 +515,22 @@ export default function ClassCommandBoard({
           <div className="grid grid-cols-4 gap-1 pt-1">
             <button
               type="button"
-              title="Mở điểm danh"
+              title={
+                col.active_session
+                  ? "Phiên đang mở — tick ✓ trên từng HS"
+                  : "Mở phiên điểm danh rồi tick trên danh sách"
+              }
               onClick={() => onNavigateOps("attendance", col.class_id)}
-              className="flex flex-col items-center gap-0.5 py-1.5 rounded-card-sm border border-border-subtle bg-veil hover:bg-indigo hover:text-paper-white text-ink transition-colors"
+              className={`flex flex-col items-center gap-0.5 py-1.5 rounded-card-sm border transition-colors ${
+                col.active_session
+                  ? "border-emerald-600 bg-emerald-500 text-white"
+                  : "border-border-subtle bg-veil hover:bg-indigo hover:text-paper-white text-ink"
+              }`}
             >
               <MapPin className="w-3.5 h-3.5" />
-              <span className="font-mono text-[9px] font-bold">Đ.danh</span>
+              <span className="font-mono text-[9px] font-bold">
+                {col.active_session ? "Đang mở" : "Đ.danh"}
+              </span>
             </button>
             <button
               type="button"
@@ -538,36 +585,66 @@ export default function ClassCommandBoard({
           ) : (
             students.map((s) => {
               const hit = qNorm && matchesQuery(s);
+              const presentIds =
+                col.active_session?.present_student_ids || [];
+              const isPresent = presentIds.includes(s.student_id);
+              const attKey = col.active_session
+                ? `att-${col.active_session.id}-${s.student_id}`
+                : "";
               return (
-                <button
+                <div
                   key={s.student_id}
-                  type="button"
-                  onClick={() => openDrawer(s)}
-                  className={`w-full text-left px-3 py-2.5 hover:bg-veil/80 transition-colors flex items-center gap-2 ${
+                  className={`w-full px-3 py-2.5 hover:bg-veil/80 transition-colors flex items-center gap-2 ${
                     hit ? "bg-halo/15 ring-1 ring-inset ring-halo/50" : ""
-                  }`}
+                  } ${isPresent ? "bg-emerald-50/80" : ""}`}
                 >
-                  <div className="min-w-0 flex-1">
+                  {col.active_session && (
+                    <button
+                      type="button"
+                      title={isPresent ? "Bỏ có mặt" : "Đánh có mặt"}
+                      disabled={busyKey === attKey}
+                      onClick={() =>
+                        togglePresent(
+                          col.active_session!.id,
+                          s.student_id,
+                          isPresent
+                        )
+                      }
+                      className={`w-7 h-7 rounded-card-sm border flex items-center justify-center shrink-0 ${
+                        isPresent
+                          ? "bg-emerald-500 border-emerald-600 text-white"
+                          : "bg-paper-white border-border text-ink-muted hover:border-emerald-500"
+                      }`}
+                    >
+                      {busyKey === attKey ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openDrawer(s)}
+                    className="min-w-0 flex-1 text-left"
+                  >
                     <span className="font-mono text-[10px] font-bold text-indigo block truncate">
                       {s.student_code || "—"}
                     </span>
                     <span className="font-sans text-xs font-semibold text-ink truncate block">
                       {s.full_name}
                     </span>
-                  </div>
+                  </button>
                   <button
                     type="button"
                     title="Gỡ khỏi ca"
                     disabled={busyKey === `rm-${col.class_id}-${s.student_id}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeFromClass(col.class_id, s.student_id);
-                    }}
+                    onClick={() => removeFromClass(col.class_id, s.student_id)}
                     className="p-1.5 rounded-card-sm border border-border-subtle text-red-600 hover:bg-red-50 shrink-0"
                   >
                     <UserMinus className="w-3.5 h-3.5" />
                   </button>
-                </button>
+                </div>
               );
             })
           )}
@@ -641,7 +718,7 @@ export default function ClassCommandBoard({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-pill border border-border bg-indigo text-paper-white font-mono text-[10px] font-bold hover:bg-royal shrink-0"
           >
             <UploadCloud className="w-3.5 h-3.5" />
-            Import Sheet
+            Import danh sách HS
           </button>
           <button
             type="button"

@@ -1764,7 +1764,7 @@ export default function AdminDashboardPage() {
                     Bàn điều khiển ca
                   </h1>
                   <p className="font-sans text-sm text-ink-secondary max-w-xl leading-relaxed">
-                    Nhiều ca cạnh nhau như Sheet — import roster, điểm danh, BTVN, thi và xếp HS tại chỗ.
+                    Import danh sách HS (Excel mẫu) → xếp vào ca → mở điểm danh và tick có mặt ngay trên cột lớp.
                   </p>
                 </div>
 
@@ -1802,7 +1802,7 @@ export default function AdminDashboardPage() {
                     className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700 font-sans font-semibold text-sm px-4 py-2.5 rounded-pill transition-all duration-150 shadow-editorial whitespace-nowrap"
                   >
                     <UploadCloud className="w-4 h-4" />
-                    Import Sheet
+                    Import danh sách HS
                   </button>
                   {profile?.role === "admin" && (
                     <button

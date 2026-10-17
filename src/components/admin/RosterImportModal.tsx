@@ -220,9 +220,9 @@ export default function RosterImportModal({
       >
         <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between sticky top-0 bg-paper-white z-10">
           <div>
-            <MicroLabel dotColor="orange">Phase 2</MicroLabel>
+            <MicroLabel dotColor="orange">Danh sách lớp</MicroLabel>
             <h3 className="font-display font-bold text-lg text-ink mt-0.5">
-              Import roster từ Sheet
+              Import danh sách học sinh
             </h3>
           </div>
           <button
@@ -236,8 +236,8 @@ export default function RosterImportModal({
 
         <div className="p-4 sm:p-5 space-y-4">
           <p className="font-sans text-xs text-ink-secondary">
-            Dán khối từ Google Sheet (wide: header ca + MÃ HS | HỌ VÀ TÊN) hoặc
-            long (Lớp · Mã HS · Họ tên). Preview diff → map ca → áp dụng.
+            Tải mẫu Excel (Mã HS + Họ tên), điền rồi upload — hoặc dán TSV. Sau khi
+            import, điểm danh trực tiếp trên Bảng ca (nút Đ.danh → tick ✓ từng em).
           </p>
 
           <div className="flex flex-wrap gap-3 items-center">
@@ -254,7 +254,7 @@ export default function RosterImportModal({
               className="ml-auto inline-flex items-center gap-1 text-xs font-mono font-bold text-indigo underline"
             >
               <Download className="w-3.5 h-3.5" />
-              Tải mẫu long
+              Tải mẫu danh sách HS
             </a>
           </div>
 
@@ -263,7 +263,7 @@ export default function RosterImportModal({
             onChange={(e) => setTsv(e.target.value)}
             rows={7}
             placeholder={
-              "ĐẠI D1\t\tHÌNH H1\t\nMÃ HS\tHỌ VÀ TÊN\tMÃ HS\tHỌ VÀ TÊN\nK18-001\tNguyễn A\tK18-010\tTrần B"
+              "Lớp\tMã HS\tHọ và tên\nĐại D1\tK18-001\tNguyễn Văn A\nĐại D1\tK18-002\tTrần Thị B"
             }
             className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-xs"
           />

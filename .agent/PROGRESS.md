@@ -132,10 +132,11 @@
 - [ ] `scripts/verify_analytics.ts` + gộp `test:audit`.
 - **Hoãn sau dashboard (Pilot / 8b):** Zalo/SMS phụ huynh · PDF sổ điểm · pilot lớp thật · audit RLS rộng · cron ADR-06.
 
-### Ops: Bàn điều khiển ca + Import Sheet (ADR-35) — 🟢 Phase 1–2 ĐÓNG 2026-10-17
+### Ops: Bàn điều khiển ca + Import danh sách HS (ADR-35) — 🟢 Phase 1–2 ĐÓNG 2026-10-17
 - [x] `users.student_code` + migration `20261016_class_command_board.sql`.
 - [x] `ClassCommandBoard`: cột ca, tìm mã HS, ops điểm danh/BTVN/thi/CSV, drawer + snapshot API.
-- [x] Import long/wide Sheet: helpers + `POST /api/classes/roster-import` + template + modal; nút **Import Sheet** trên header tab Lớp.
+- [x] Import danh sách HS: mẫu Excel `Mã HS|Họ tên` / nhiều lớp; nút **Import danh sách HS** trên tab Lớp.
+- [x] Điểm danh trên danh sách lớp: mở phiên → tick ✓ từng HS trên Bảng ca (không import Sheet checkbox).
 - [x] Badge «đang mở» tab Điểm danh → emerald contrast.
 - [x] `verify_roster_import.ts` trong `test:audit`.
 - [ ] Phase 3 (tuỳ chọn): kéo-thả HS giữa cột.

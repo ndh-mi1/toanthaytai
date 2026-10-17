@@ -327,10 +327,88 @@ export function parseRosterTsv(tsv: string): RosterParseResult {
   return parseRosterMatrix(matrix);
 }
 
+/** Sheet chỉ có Mã HS | Họ tên — class_key lấy từ tên sheet */
+export function parseRosterCodeNameSheet(
+  matrix: string[][],
+  classKey: string
+): RosterParseResult {
+  const errors: RosterImportError[] = [];
+  const rows: RosterImportRow[] = [];
+  if (matrix.length < 2) {
+    return {
+      rows: [],
+      errors: [{ rowNumber: 1, message: "Sheet trống." }],
+      detected_classes: [],
+      format: "unknown",
+    };
+  }
+  const header = (matrix[0] || []).map((c) => String(c ?? ""));
+  let codeIdx = -1;
+  let nameIdx = -1;
+  header.forEach((h, i) => {
+    if (isCodeHeader(h)) codeIdx = i;
+    else if (isNameHeader(h)) nameIdx = i;
+  });
+  if (codeIdx < 0 && nameIdx < 0 && header.length >= 2) {
+    codeIdx = 0;
+    nameIdx = 1;
+  }
+  if (codeIdx < 0 || nameIdx < 0) {
+    return {
+      rows: [],
+      errors: [
+        {
+          rowNumber: 1,
+          message: "Cần cột Mã HS và Họ và tên.",
+        },
+      ],
+      detected_classes: [],
+      format: "unknown",
+    };
+  }
+  const key = classKey.replace(/_/g, " ").trim() || "Lớp";
+  for (let r = 1; r < matrix.length; r++) {
+    const line = matrix[r] || [];
+    const codeRaw = String(line[codeIdx] ?? "").trim();
+    const name = String(line[nameIdx] ?? "").trim();
+    if (!codeRaw && !name) continue;
+    if (codeRaw.startsWith("#")) continue;
+    const code = normalizeStudentCode(codeRaw);
+    const rowNumber = r + 1;
+    if (!code || !looksLikeStudentCode(codeRaw)) {
+      errors.push({ rowNumber, message: `Mã HS không hợp lệ: «${codeRaw}».` });
+      continue;
+    }
+    if (!name || name.length < 2) {
+      errors.push({ rowNumber, message: "Thiếu họ và tên." });
+      continue;
+    }
+    rows.push({
+      class_key: key,
+      student_code: code,
+      full_name: name.replace(/\s+/g, " "),
+      rowNumber,
+    });
+  }
+  return {
+    rows,
+    errors,
+    detected_classes: rows.length ? [key] : [],
+    format: "long",
+  };
+}
+
+function sheetToMatrix(sheet: XLSX.WorkSheet): string[][] {
+  return XLSX.utils.sheet_to_json<string[]>(sheet, {
+    header: 1,
+    defval: "",
+    raw: false,
+  }) as string[][];
+}
+
 export function parseRosterExcel(buffer: Buffer): RosterParseResult {
   const wb = XLSX.read(buffer, { type: "buffer" });
-  const sheetName = wb.SheetNames[0];
-  if (!sheetName) {
+  if (!wb.SheetNames.length) {
     return {
       rows: [],
       errors: [{ rowNumber: 1, message: "Workbook không có sheet." }],
@@ -338,13 +416,65 @@ export function parseRosterExcel(buffer: Buffer): RosterParseResult {
       format: "unknown",
     };
   }
-  const sheet = wb.Sheets[sheetName];
-  const matrix = XLSX.utils.sheet_to_json<string[]>(sheet, {
-    header: 1,
-    defval: "",
-    raw: false,
-  }) as string[][];
-  return parseRosterMatrix(matrix);
+
+  const skip = (n: string) => /huong|guide|readme/i.test(n);
+  const dataSheets = wb.SheetNames.filter((n) => !skip(n));
+  if (!dataSheets.length) {
+    return parseRosterMatrix(sheetToMatrix(wb.Sheets[wb.SheetNames[0]]));
+  }
+
+  // Ưu tiên sheet nhiều lớp nếu có
+  const multiName = dataSheets.find((n) =>
+    /nhieu|multi|roster|danh.?sach/i.test(n)
+  );
+  if (multiName) {
+    const parsed = parseRosterMatrix(sheetToMatrix(wb.Sheets[multiName]));
+    if (parsed.rows.length > 0) return parsed;
+  }
+
+  const allRows: RosterImportRow[] = [];
+  const allErrors: RosterImportError[] = [];
+  const classSet = new Set<string>();
+  let format: RosterParseResult["format"] = "unknown";
+
+  for (const name of dataSheets) {
+    const matrix = sheetToMatrix(wb.Sheets[name]);
+    const header = (matrix[0] || []).map((c) => String(c ?? ""));
+    const hasClassCol = header.some(isClassHeader);
+    const hasCodeName =
+      header.some(isCodeHeader) && header.some(isNameHeader);
+
+    let parsed: RosterParseResult;
+    if (hasClassCol && hasCodeName) {
+      parsed = parseRosterLongMatrix(matrix, 0);
+    } else if (hasCodeName || (header.length >= 2 && !header.some(isClassHeader))) {
+      // Một lớp / sheet: Mã HS | Họ tên
+      parsed = parseRosterCodeNameSheet(matrix, name);
+    } else {
+      parsed = parseRosterMatrix(matrix);
+    }
+
+    if (parsed.format !== "unknown") format = parsed.format;
+    allRows.push(...parsed.rows);
+    allErrors.push(
+      ...parsed.errors.map((e) => ({
+        ...e,
+        message: `[${name}] ${e.message}`,
+      }))
+    );
+    parsed.detected_classes.forEach((c) => classSet.add(c));
+  }
+
+  if (allRows.length === 0 && dataSheets[0]) {
+    return parseRosterMatrix(sheetToMatrix(wb.Sheets[dataSheets[0]]));
+  }
+
+  return {
+    rows: allRows,
+    errors: allErrors,
+    detected_classes: Array.from(classSet),
+    format: format === "unknown" && allRows.length ? "long" : format,
+  };
 }
 
 /** Gợi ý khớp class_key Sheet → class_id hệ thống */

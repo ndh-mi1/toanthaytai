@@ -66,6 +66,8 @@ export async function GET() {
       { id: string; expires_at: string }
     >();
 
+    const presentBySession = new Map<string, string[]>();
+
     if (classIds.length > 0) {
       const { data: activeSessions } = await admin
         .from("attendance_sessions")
@@ -82,6 +84,20 @@ export async function GET() {
           });
         }
       });
+
+      const sessionIds = Array.from(activeByClass.values()).map((s) => s.id);
+      if (sessionIds.length > 0) {
+        const { data: presentRecs } = await admin
+          .from("attendance_records")
+          .select("session_id, student_id")
+          .in("session_id", sessionIds)
+          .eq("status", "present");
+        for (const r of presentRecs || []) {
+          const list = presentBySession.get(r.session_id) || [];
+          list.push(r.student_id);
+          presentBySession.set(r.session_id, list);
+        }
+      }
     }
 
     const { data: enrollments, error: enrollError } = classIds.length
@@ -195,7 +211,12 @@ export async function GET() {
         enrollment_count: students.length,
         is_today: isScheduleToday(c.schedule_day),
         over_capacity: students.length > 50,
-        active_session: active,
+        active_session: active
+          ? {
+              ...active,
+              present_student_ids: presentBySession.get(active.id) || [],
+            }
+          : null,
         students,
       };
     });
