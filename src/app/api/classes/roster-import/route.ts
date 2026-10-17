@@ -9,8 +9,11 @@ import {
 } from "@/lib/auth-helpers";
 import {
   buildRosterDiff,
+  inferClassFieldsFromHeader,
+  isPendingClassId,
   parseRosterExcel,
   parseRosterTsv,
+  pendingClassId,
   RosterDiffItem,
   RosterImportRow,
   suggestClassMapping,
@@ -70,7 +73,11 @@ async function loadDiffContext(
     }
   });
 
-  const classIds = Object.values(classMapping).filter(Boolean) as string[];
+  const classIds = (
+    Object.values(classMapping).filter(
+      (id) => id && !isPendingClassId(id)
+    ) as string[]
+  );
   const enrollments = new Set<string>();
   if (classIds.length > 0) {
     const { data: ens } = await admin
@@ -89,6 +96,14 @@ async function loadDiffContext(
     enrollments,
   });
 
+  const classesToCreate = Array.from(
+    new Set(
+      Object.entries(classMapping)
+        .filter(([, id]) => isPendingClassId(id))
+        .map(([key]) => key)
+    )
+  );
+
   const summary = {
     create_and_enroll: diff.filter((d) => d.action === "create_and_enroll").length,
     enroll_existing: diff.filter((d) => d.action === "enroll_existing").length,
@@ -96,9 +111,10 @@ async function loadDiffContext(
     already_enrolled: diff.filter((d) => d.action === "already_enrolled").length,
     skip_unmapped_class: diff.filter((d) => d.action === "skip_unmapped_class")
       .length,
+    classes_to_create: classesToCreate.length,
   };
 
-  return { classes: classes || [], diff, summary };
+  return { classes: classes || [], diff, summary, classes_to_create: classesToCreate };
 }
 
 /**
@@ -124,12 +140,14 @@ export async function POST(req: NextRequest) {
     let detectedClasses: string[] = [];
     let format: string = "unknown";
     let updateNames = true;
+    let createMissingClasses = true;
 
     if (contentType.includes("multipart/form-data")) {
       const form = await req.formData();
       preview = form.get("preview") !== "false" && form.get("apply") !== "true";
       apply = form.get("apply") === "true";
       updateNames = form.get("update_names") !== "false";
+      createMissingClasses = form.get("create_missing_classes") !== "false";
       const mapRaw = form.get("class_mapping");
       if (typeof mapRaw === "string" && mapRaw) {
         try {
@@ -163,6 +181,7 @@ export async function POST(req: NextRequest) {
       preview = body.apply !== true;
       apply = body.apply === true;
       updateNames = body.update_names !== false;
+      createMissingClasses = body.create_missing_classes !== false;
       classMapping = body.class_mapping || {};
       if (typeof body.tsv === "string" && body.tsv.trim()) {
         tsv = body.tsv;
@@ -190,8 +209,65 @@ export async function POST(req: NextRequest) {
       .select("id, name")
       .order("name");
 
+    // Gợi ý map lớp đã có; ca chưa khớp → đánh dấu tạo mới (mặc định)
     if (!Object.keys(classMapping).length) {
       classMapping = suggestClassMapping(detectedClasses, allClasses || []);
+    }
+    for (const key of detectedClasses) {
+      const cur = classMapping[key];
+      if (cur && !isPendingClassId(cur)) continue;
+      if (createMissingClasses) {
+        classMapping[key] = pendingClassId(key);
+      } else if (!cur) {
+        classMapping[key] = null;
+      }
+    }
+
+    // APPLY: tạo lớp thật trước khi diff / ghi danh
+    const createdClassNames: string[] = [];
+    if (apply && createMissingClasses) {
+      for (const key of detectedClasses) {
+        if (!isPendingClassId(classMapping[key])) continue;
+        const codes = parsedRows
+          .filter((r) => r.class_key === key)
+          .map((r) => r.student_code);
+        const meta = inferClassFieldsFromHeader(key, codes);
+
+        // Trùng tên lớp đã có → tái dùng
+        const existed = (allClasses || []).find(
+          (c) =>
+            c.name.trim().toLowerCase() === meta.name.trim().toLowerCase()
+        );
+        if (existed) {
+          classMapping[key] = existed.id;
+          continue;
+        }
+
+        const { data: createdCls, error: clsErr } = await admin
+          .from("classes")
+          .insert({
+            name: meta.name,
+            grade: meta.grade,
+            level: meta.level,
+            schedule_day: meta.schedule_day,
+            schedule_time: meta.schedule_time,
+            ta_id: null,
+          })
+          .select("id, name")
+          .single();
+
+        if (clsErr || !createdCls) {
+          return NextResponse.json(
+            {
+              error: `Không tạo được lớp «${meta.name}»: ${clsErr?.message || "unknown"}`,
+            },
+            { status: 500 }
+          );
+        }
+        classMapping[key] = createdCls.id;
+        createdClassNames.push(createdCls.name);
+        allClasses?.push({ id: createdCls.id, name: createdCls.name });
+      }
     }
 
     const ctx = await loadDiffContext(admin, parsedRows, classMapping);
@@ -203,6 +279,8 @@ export async function POST(req: NextRequest) {
         detected_classes: detectedClasses,
         class_mapping: classMapping,
         classes: ctx.classes,
+        classes_to_create: ctx.classes_to_create,
+        create_missing_classes: createMissingClasses,
         parse_errors: parseErrors,
         diff: ctx.diff,
         summary: ctx.summary,
@@ -218,11 +296,12 @@ export async function POST(req: NextRequest) {
         d.action === "rename_and_enroll"
     );
 
-    if (actionable.length === 0) {
+    if (actionable.length === 0 && createdClassNames.length === 0) {
       return NextResponse.json({
         success: true,
         message: "Không có thay đổi cần áp dụng.",
         created: [],
+        classes_created: [],
         enrolled: 0,
         renamed: 0,
         skipped: ctx.summary.already_enrolled + ctx.summary.skip_unmapped_class,
@@ -375,8 +454,18 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: applyErrors.length === 0,
-      message: `Đã tạo ${createdCreds.length} TK, xếp ${enrolled} lượt ghi danh, đổi tên ${renamed}.`,
+      message: [
+        createdClassNames.length
+          ? `Tạo ${createdClassNames.length} lớp (${createdClassNames.join(", ")})`
+          : null,
+        `Tạo ${createdCreds.length} TK`,
+        `xếp ${enrolled} lượt`,
+        renamed ? `đổi tên ${renamed}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
       created: createdCreds,
+      classes_created: createdClassNames,
       enrolled,
       renamed,
       errors: applyErrors,

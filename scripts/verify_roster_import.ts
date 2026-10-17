@@ -5,8 +5,10 @@
 import * as XLSX from "xlsx";
 import {
   buildRosterDiff,
+  inferClassFieldsFromHeader,
   parseRosterExcel,
   parseRosterTsv,
+  pendingClassId,
   shortClassLabel,
   suggestClassMapping,
 } from "../src/lib/roster-import-helpers";
@@ -104,5 +106,34 @@ assert(
   `excel has ĐẠI D1 (${fromExcel.detected_classes.join("|")})`
 );
 assert(fromExcel.rows.length >= 4, `excel rows >=4 (got ${fromExcel.rows.length})`);
+
+console.log("\n6. inferClassFields + pending auto-create diff");
+const meta = inferClassFieldsFromHeader("ĐẠI D1 • T4 19H30–21H", [
+  "K10-001",
+  "K10-002",
+]);
+assert(meta.name === "ĐẠI D1", `name ĐẠI D1 (got ${meta.name})`);
+assert(meta.grade === 10, `grade 10 (got ${meta.grade})`);
+assert(meta.schedule_day === "Thứ 4", `day T4 (got ${meta.schedule_day})`);
+assert(
+  !!meta.schedule_time && meta.schedule_time.includes("19:30"),
+  `time ${meta.schedule_time}`
+);
+const autoMap: Record<string, string> = {};
+for (const k of wide.detected_classes) autoMap[k] = pendingClassId(k);
+const autoDiff = buildRosterDiff({
+  rows: wide.rows,
+  classMapping: autoMap,
+  studentsByCode: new Map(),
+  enrollments: new Set(),
+});
+assert(
+  autoDiff.every((d) => d.action === "create_and_enroll"),
+  "pending → create_and_enroll"
+);
+assert(
+  autoDiff.every((d) => d.will_create_class),
+  "will_create_class flag"
+);
 
 console.log("\nAll roster-import checks passed.\n");

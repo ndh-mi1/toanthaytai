@@ -702,15 +702,101 @@ export function buildRosterTemplateWorkbook(): XLSX.WorkBook {
     ["3. Hàng 3 = header MÃ HS | HỌ VÀ TÊN lặp lại cho từng ca."],
     ["4. Hàng 4+ = danh sách. Thêm ca = thêm cặp cột bên phải."],
     [
-      "5. Admin → Lớp → Import danh sách HS → upload file này. Tên ca tự nhận; map sang lớp hệ thống nếu tên lệch.",
+      "5. Admin → Lớp → Import danh sách HS → upload. Hệ thống TỰ TẠO lớp mới từ tên ca (ĐẠI D1…) + xếp HS; có thể chọn gắn vào lớp đã có nếu muốn.",
     ],
     [
-      "6. Nên tạo sẵn các lớp trên web (Đại D1, Đại D2, Hình H1…) trước khi import.",
+      "6. Lịch (T4 19H30–21H) và khối (từ mã K10/K11/K12) được suy ra khi tạo lớp.",
     ],
   ]);
   XLSX.utils.book_append_sheet(wb, guide, "Huong_dan");
 
   return wb;
+}
+
+/** Placeholder class_id khi sẽ tạo lớp mới lúc apply */
+export const PENDING_CLASS_PREFIX = "__new__:";
+
+export function isPendingClassId(id: string | null | undefined): boolean {
+  return !!id && id.startsWith(PENDING_CLASS_PREFIX);
+}
+
+export function pendingClassId(classKey: string): string {
+  return `${PENDING_CLASS_PREFIX}${classKey}`;
+}
+
+/** Suy ra name / khối / lịch từ header Sheet + mã HS trong ca */
+export function inferClassFieldsFromHeader(
+  classKey: string,
+  studentCodes: string[] = []
+): {
+  name: string;
+  grade: 10 | 11 | 12;
+  level: "dễ" | "vừa" | "khó";
+  schedule_day: string | null;
+  schedule_time: string | null;
+} {
+  const raw = String(classKey ?? "").trim();
+  const name = shortClassLabel(raw) || raw || "Lớp mới";
+
+  // Khối từ mã HS (K10-xxx / K11 / K12) — lấy đa số
+  const gradeVotes: Record<number, number> = { 10: 0, 11: 0, 12: 0 };
+  for (const code of studentCodes) {
+    const m = String(code)
+      .toUpperCase()
+      .match(/\bK?(10|11|12)\b/);
+    if (m) gradeVotes[Number(m[1])] += 1;
+  }
+  let grade: 10 | 11 | 12 = 10;
+  let bestVote = -1;
+  for (const g of [10, 11, 12] as const) {
+    if (gradeVotes[g] > bestVote) {
+      bestVote = gradeVotes[g];
+      grade = g;
+    }
+  }
+  // Fallback từ tên ca
+  if (bestVote <= 0) {
+    if (/\b12\b|K12|khoi\s*12/i.test(raw)) grade = 12;
+    else if (/\b11\b|K11|khoi\s*11/i.test(raw)) grade = 11;
+    else if (/\b10\b|K10|khoi\s*10/i.test(raw)) grade = 10;
+  }
+
+  // Lịch sau dấu • · |
+  const after = raw.split(/\s*[•·|]\s*/).slice(1).join(" ").trim();
+  const dayMap: Record<string, string> = {
+    t2: "Thứ 2",
+    t3: "Thứ 3",
+    t4: "Thứ 4",
+    t5: "Thứ 5",
+    t6: "Thứ 6",
+    t7: "Thứ 7",
+    cn: "Chủ nhật",
+  };
+  let schedule_day: string | null = null;
+  const dayHit = after.match(/\b(T[2-7]|CN)\b/i);
+  if (dayHit) {
+    schedule_day = dayMap[dayHit[1].toLowerCase()] || dayHit[1];
+  }
+
+  let schedule_time: string | null = null;
+  const timeHit = after.match(
+    /(\d{1,2})\s*[Hh:]?\s*(\d{0,2})\s*[–\-〜~]\s*(\d{1,2})\s*[Hh:]?\s*(\d{0,2})/
+  );
+  if (timeHit) {
+    const h1 = timeHit[1].padStart(2, "0");
+    const m1 = (timeHit[2] || "00").padStart(2, "0");
+    const h2 = timeHit[3].padStart(2, "0");
+    const m2 = (timeHit[4] || "00").padStart(2, "0");
+    schedule_time = `${h1}:${m1} - ${h2}:${m2}`;
+  }
+
+  return {
+    name,
+    grade,
+    level: "vừa",
+    schedule_day,
+    schedule_time,
+  };
 }
 
 export type DiffAction =
@@ -729,6 +815,7 @@ export type RosterDiffItem = {
   existing_student_id?: string | null;
   existing_full_name?: string | null;
   rowNumber: number;
+  will_create_class?: boolean;
 };
 
 export function buildRosterDiff(params: {
@@ -757,6 +844,8 @@ export function buildRosterDiff(params: {
       continue;
     }
 
+    const willCreate = isPendingClassId(classId);
+
     const existing = studentsByCode.get(row.student_code);
     if (!existing) {
       out.push({
@@ -766,16 +855,18 @@ export function buildRosterDiff(params: {
         student_code: row.student_code,
         full_name: row.full_name,
         rowNumber: row.rowNumber,
+        will_create_class: willCreate,
       });
       continue;
     }
 
-    const enrollKey = `${classId}:${existing.id}`;
+    // Lớp pending chưa có enrollment thật
+    const enrollKey = willCreate ? "" : `${classId}:${existing.id}`;
     const nameChanged =
       existing.full_name.trim().toLowerCase() !==
       row.full_name.trim().toLowerCase();
 
-    if (enrollments.has(enrollKey)) {
+    if (!willCreate && enrollments.has(enrollKey)) {
       out.push({
         action: "already_enrolled",
         class_key: row.class_key,
@@ -798,6 +889,7 @@ export function buildRosterDiff(params: {
       existing_student_id: existing.id,
       existing_full_name: existing.full_name,
       rowNumber: row.rowNumber,
+      will_create_class: willCreate,
     });
   }
 

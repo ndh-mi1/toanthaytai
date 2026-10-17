@@ -4,7 +4,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { Download, Loader2, UploadCloud, X } from "lucide-react";
 import { MicroLabel } from "@/components/ui/MicroLabel";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
-import type { DiffAction, RosterDiffItem } from "@/lib/roster-import-helpers";
+import {
+  isPendingClassId,
+  type DiffAction,
+  type RosterDiffItem,
+} from "@/lib/roster-import-helpers";
 
 type ClassOpt = { id: string; name: string };
 
@@ -13,6 +17,8 @@ type PreviewPayload = {
   detected_classes: string[];
   class_mapping: Record<string, string | null>;
   classes: ClassOpt[];
+  classes_to_create?: string[];
+  create_missing_classes?: boolean;
   parse_errors: { rowNumber: number; message: string }[];
   diff: RosterDiffItem[];
   summary: Record<string, number>;
@@ -63,11 +69,14 @@ export default function RosterImportModal({
     Record<string, string | null>
   >({});
   const [updateNames, setUpdateNames] = useState(true);
+  const [createMissingClasses, setCreateMissingClasses] = useState(true);
   const [created, setCreated] = useState<CreatedCred[]>([]);
   const [applyMsg, setApplyMsg] = useState<string | null>(null);
   const lastFileRef = useRef<File | null>(null);
   const classMappingRef = useRef(classMapping);
   classMappingRef.current = classMapping;
+  const createMissingRef = useRef(createMissingClasses);
+  createMissingRef.current = createMissingClasses;
 
   useEffect(() => {
     if (!open) {
@@ -79,9 +88,17 @@ export default function RosterImportModal({
       setCreated([]);
       setApplyMsg(null);
       setUpdateNames(true);
+      setCreateMissingClasses(true);
       lastFileRef.current = null;
     }
   }, [open]);
+
+  /** Select value: uuid lớp có sẵn, hoặc "" = tự tạo mới */
+  const selectValueFor = (key: string) => {
+    const v = classMapping[key];
+    if (!v || isPendingClassId(v)) return "";
+    return v;
+  };
 
   if (!open) return null;
 
@@ -91,6 +108,7 @@ export default function RosterImportModal({
     setCreated([]);
     setApplyMsg(null);
     const mapping = classMappingRef.current;
+    const createMissing = createMissingRef.current;
     try {
       let res: Response;
       const useFile =
@@ -103,6 +121,7 @@ export default function RosterImportModal({
         const fd = new FormData();
         fd.append("file", activeFile);
         fd.append("preview", "true");
+        fd.append("create_missing_classes", String(createMissing));
         fd.append("class_mapping", JSON.stringify(mapping));
         res = await fetch("/api/classes/roster-import", {
           method: "POST",
@@ -114,6 +133,7 @@ export default function RosterImportModal({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             preview: true,
+            create_missing_classes: createMissing,
             class_mapping: mapping,
             rows: preview.diff.map((d) => ({
               class_key: d.class_key,
@@ -124,13 +144,14 @@ export default function RosterImportModal({
           }),
         });
       } else {
-        lastFileRef.current = null;
+        if (source !== "remap") lastFileRef.current = null;
         res = await fetch("/api/classes/roster-import", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             preview: true,
             tsv,
+            create_missing_classes: createMissing,
             class_mapping: mapping,
           }),
         });
@@ -160,13 +181,20 @@ export default function RosterImportModal({
         d.existing_full_name.trim().toLowerCase() !==
           d.full_name.trim().toLowerCase()
     ).length;
-    if (actionable === 0 && !(updateNames && renameOnly > 0)) {
-      setError("Không có thay đổi để áp dụng. Map đủ lớp hoặc chọn sheet khác.");
+    const classesNew = preview.classes_to_create?.length || 0;
+    if (
+      actionable === 0 &&
+      classesNew === 0 &&
+      !(updateNames && renameOnly > 0)
+    ) {
+      setError(
+        "Không có thay đổi để áp dụng. Bật «Tự tạo lớp mới» hoặc chọn lớp có sẵn."
+      );
       return;
     }
     if (
       !confirm(
-        `Áp dụng import?\n• Tạo mới: ${preview.summary.create_and_enroll || 0}\n• Xếp thêm: ${preview.summary.enroll_existing || 0}\n• Đổi tên + xếp: ${preview.summary.rename_and_enroll || 0}`
+        `Áp dụng import?\n• Tạo lớp mới: ${classesNew}\n• Tạo TK HS: ${preview.summary.create_and_enroll || 0}\n• Xếp thêm: ${preview.summary.enroll_existing || 0}`
       )
     ) {
       return;
@@ -174,24 +202,38 @@ export default function RosterImportModal({
     setBusy(true);
     setError(null);
     try {
-      const payload: Record<string, unknown> = {
-        apply: true,
-        class_mapping: classMapping,
-        update_names: updateNames,
-        rows: preview.diff.map((d) => ({
-          class_key: d.class_key,
-          student_code: d.student_code,
-          full_name: d.full_name,
-          rowNumber: d.rowNumber,
-        })),
-      };
-      if (tsv.trim()) payload.tsv = tsv;
-
-      const res = await fetch("/api/classes/roster-import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      let res: Response;
+      if (lastFileRef.current && !tsv.trim()) {
+        const fd = new FormData();
+        fd.append("file", lastFileRef.current);
+        fd.append("apply", "true");
+        fd.append("update_names", String(updateNames));
+        fd.append("create_missing_classes", String(createMissingClasses));
+        fd.append("class_mapping", JSON.stringify(classMapping));
+        res = await fetch("/api/classes/roster-import", {
+          method: "POST",
+          body: fd,
+        });
+      } else {
+        const payload: Record<string, unknown> = {
+          apply: true,
+          class_mapping: classMapping,
+          update_names: updateNames,
+          create_missing_classes: createMissingClasses,
+          rows: preview.diff.map((d) => ({
+            class_key: d.class_key,
+            student_code: d.student_code,
+            full_name: d.full_name,
+            rowNumber: d.rowNumber,
+          })),
+        };
+        if (tsv.trim()) payload.tsv = tsv;
+        res = await fetch("/api/classes/roster-import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Apply thất bại");
       setCreated(data.created || []);
@@ -236,12 +278,19 @@ export default function RosterImportModal({
 
         <div className="p-4 sm:p-5 space-y-4">
           <p className="font-sans text-xs text-ink-secondary">
-            Form nhiều lớp trong 1 file: mỗi ca 2 cột (MÃ HS | HỌ VÀ TÊN), hàng đầu =
-            tên ca (tự nhận). Tải mẫu → điền / copy từ Sheet thầy → upload. Rồi điểm
-            danh trên Bảng ca.
+            Upload Sheet nhiều ca → hệ thống tự tạo lớp từ tên ca (ĐẠI D1…) + tạo TK
+            học sinh + xếp vào lớp. Sau đó điểm danh trên Bảng ca.
           </p>
 
           <div className="flex flex-wrap gap-3 items-center">
+            <label className="inline-flex items-center gap-2 font-mono text-xs font-bold cursor-pointer">
+              <input
+                type="checkbox"
+                checked={createMissingClasses}
+                onChange={(e) => setCreateMissingClasses(e.target.checked)}
+              />
+              Tự tạo lớp mới từ Sheet
+            </label>
             <label className="inline-flex items-center gap-2 font-mono text-xs font-bold cursor-pointer">
               <input
                 type="checkbox"
@@ -326,7 +375,7 @@ export default function RosterImportModal({
               {preview.detected_classes.length > 0 && (
                 <div className="space-y-2 border border-border rounded-card-sm p-3 bg-veil">
                   <p className="font-mono text-[10px] font-bold uppercase text-ink-muted">
-                    Map ca Sheet → lớp hệ thống
+                    Ca Sheet → lớp (mặc định tự tạo mới)
                   </p>
                   {preview.detected_classes.map((key) => (
                     <div
@@ -337,7 +386,7 @@ export default function RosterImportModal({
                         {key}
                       </span>
                       <select
-                        value={classMapping[key] || ""}
+                        value={selectValueFor(key)}
                         onChange={(e) =>
                           setClassMapping((prev) => ({
                             ...prev,
@@ -346,10 +395,14 @@ export default function RosterImportModal({
                         }
                         className="flex-1 px-2 py-1.5 rounded-card-sm border border-border bg-paper-white font-mono text-[11px]"
                       >
-                        <option value="">— Bỏ qua ca này —</option>
+                        <option value="">
+                          {createMissingClasses
+                            ? "— Tự tạo lớp mới —"
+                            : "— Bỏ qua ca này —"}
+                        </option>
                         {(preview.classes || []).map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.name}
+                            Gắn vào: {c.name}
                           </option>
                         ))}
                       </select>
@@ -361,20 +414,23 @@ export default function RosterImportModal({
                     onClick={() => runPreview("remap")}
                     className="mt-1 px-3 py-1.5 rounded-card-sm border border-border bg-paper-white font-mono text-[10px] font-bold disabled:opacity-50"
                   >
-                    Tính lại diff sau khi map
+                    Tính lại diff
                   </button>
                 </div>
               )}
 
               {summary && (
                 <div className="flex flex-wrap gap-2 font-mono text-[10px] font-bold">
+                  <span className="px-2 py-1 rounded-pill border border-emerald-600 bg-emerald-50 text-emerald-800">
+                    Tạo lớp: {summary.classes_to_create || 0}
+                  </span>
                   {(
                     [
-                      ["create_and_enroll", "Tạo mới"],
+                      ["create_and_enroll", "Tạo TK HS"],
                       ["enroll_existing", "Xếp thêm"],
                       ["rename_and_enroll", "Đổi tên+xếp"],
                       ["already_enrolled", "Đã có"],
-                      ["skip_unmapped_class", "Chưa map"],
+                      ["skip_unmapped_class", "Bỏ qua"],
                     ] as const
                   ).map(([k, label]) => (
                     <span
