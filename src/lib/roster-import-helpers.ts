@@ -172,11 +172,35 @@ export function parseRosterLongMatrix(
   };
 }
 
+function isStudentCountRow(cells: string[]): boolean {
+  const joined = cells
+    .map((c) => String(c ?? "").trim())
+    .filter(Boolean)
+    .join(" ");
+  if (!joined) return false;
+  const n = normHeader(joined);
+  return (
+    /\d+\s*hoc\s*sinh/.test(n) ||
+    /\d+\s*hs\b/.test(n) ||
+    n === "hoc sinh" ||
+    /^si\s*so/.test(n)
+  );
+}
+
+/** Rút tên ca ngắn từ "ĐẠI D1 • T4 19H30–21H" → "ĐẠI D1" (giữ nguyên cho map UI) */
+export function shortClassLabel(raw: string): string {
+  const s = String(raw ?? "").trim();
+  if (!s) return s;
+  const cut = s.split(/\s*[•·|–—]\s*/)[0]?.trim();
+  return cut || s;
+}
+
 /**
- * Parse wide format kiểu Sheet thầy:
- * Hàng 0: header ca trên cột chẵn (hoặc merged) — "ĐẠI D1 • T4…"
- * Hàng 1: MÃ HS | HỌ VÀ TÊN lặp lại
- * Hàng 2+: dữ liệu
+ * Parse wide format kiểu Sheet thầy (nhiều lớp cạnh nhau, 1 file):
+ * Hàng 0: tên ca (merge 2 cột) — "ĐẠI D1 • T4 19H30–21H"
+ * Hàng 1 (tuỳ chọn): "57 học sinh"
+ * Hàng header: MÃ HS | HỌ VÀ TÊN lặp theo từng ca
+ * Hàng tiếp: dữ liệu
  */
 export function parseRosterWideMatrix(matrix: string[][]): RosterParseResult {
   const errors: RosterImportError[] = [];
@@ -190,36 +214,88 @@ export function parseRosterWideMatrix(matrix: string[][]): RosterParseResult {
     };
   }
 
-  const row0 = matrix[0].map((c) => String(c ?? "").trim());
-  const row1 = matrix[1].map((c) => String(c ?? "").trim());
+  const asRow = (r: number) =>
+    (matrix[r] || []).map((c) => String(c ?? "").trim());
 
-  // Tìm các cặp cột (code, name)
+  // Tìm hàng header MÃ HS | HỌ VÀ TÊN
+  let headerRowIdx = -1;
   type Pair = { classKey: string; codeCol: number; nameCol: number };
-  const pairs: Pair[] = [];
+  let pairs: Pair[] = [];
 
-  // Forward-fill class headers from row0
-  let lastClass = "";
-  const classForCol: string[] = [];
-  for (let c = 0; c < Math.max(row0.length, row1.length); c++) {
-    if (row0[c]) lastClass = row0[c];
-    classForCol[c] = lastClass;
-  }
+  for (let r = 0; r < Math.min(matrix.length, 8); r++) {
+    const row = asRow(r);
+    const found: { codeCol: number; nameCol: number }[] = [];
+    for (let c = 0; c < row.length - 1; c++) {
+      if (isCodeHeader(row[c]) && isNameHeader(row[c + 1])) {
+        found.push({ codeCol: c, nameCol: c + 1 });
+        c++;
+      }
+    }
+    if (found.length > 0) {
+      headerRowIdx = r;
+      // Tìm hàng tên lớp phía trên (bỏ qua hàng sĩ số)
+      let titleRowIdx = r - 1;
+      while (titleRowIdx >= 0 && isStudentCountRow(asRow(titleRowIdx))) {
+        titleRowIdx -= 1;
+      }
+      if (titleRowIdx < 0) titleRowIdx = 0;
+      const titleRow = asRow(titleRowIdx);
 
-  for (let c = 0; c < row1.length - 1; c++) {
-    if (isCodeHeader(row1[c]) && isNameHeader(row1[c + 1])) {
-      const classKey = classForCol[c] || classForCol[c + 1] || `Cot_${c + 1}`;
-      pairs.push({ classKey, codeCol: c, nameCol: c + 1 });
-      c++; // skip name col
+      let lastClass = "";
+      const classForCol: string[] = [];
+      const width = Math.max(titleRow.length, row.length);
+      for (let c = 0; c < width; c++) {
+        if (titleRow[c]) lastClass = titleRow[c];
+        classForCol[c] = lastClass;
+      }
+
+      pairs = found.map((f) => {
+        const raw =
+          classForCol[f.codeCol] ||
+          classForCol[f.nameCol] ||
+          `Cot_${f.codeCol + 1}`;
+        return {
+          classKey: shortClassLabel(raw) || raw,
+          codeCol: f.codeCol,
+          nameCol: f.nameCol,
+        };
+      });
+      break;
     }
   }
 
-  // Fallback: giả định cặp cột 0-1, 2-3, …
-  if (pairs.length === 0) {
-    const width = Math.max(...matrix.map((r) => r.length), 0);
-    for (let c = 0; c + 1 < width; c += 2) {
-      const classKey = classForCol[c] || row0[c] || `Cot_${c + 1}`;
-      if (!classKey) continue;
-      pairs.push({ classKey, codeCol: c, nameCol: c + 1 });
+  // Fallback cũ: hàng 0 = tên ca, hàng 1 = header hoặc data
+  if (headerRowIdx < 0) {
+    const row0 = asRow(0);
+    const row1 = asRow(1);
+    let lastClass = "";
+    const classForCol: string[] = [];
+    for (let c = 0; c < Math.max(row0.length, row1.length); c++) {
+      if (row0[c]) lastClass = row0[c];
+      classForCol[c] = lastClass;
+    }
+    for (let c = 0; c < row1.length - 1; c++) {
+      if (isCodeHeader(row1[c]) && isNameHeader(row1[c + 1])) {
+        pairs.push({
+          classKey: shortClassLabel(classForCol[c] || classForCol[c + 1]),
+          codeCol: c,
+          nameCol: c + 1,
+        });
+        c++;
+      }
+    }
+    if (pairs.length === 0) {
+      const width = Math.max(...matrix.map((r) => r.length), 0);
+      for (let c = 0; c + 1 < width; c += 2) {
+        const classKey = shortClassLabel(
+          classForCol[c] || row0[c] || `Cot_${c + 1}`
+        );
+        if (!classKey) continue;
+        pairs.push({ classKey, codeCol: c, nameCol: c + 1 });
+      }
+      headerRowIdx = 0;
+    } else {
+      headerRowIdx = 1;
     }
   }
 
@@ -230,7 +306,7 @@ export function parseRosterWideMatrix(matrix: string[][]): RosterParseResult {
         {
           rowNumber: 2,
           message:
-            "Không nhận ra cặp cột MÃ HS | HỌ VÀ TÊN (wide-format).",
+            "Không nhận ra cặp cột MÃ HS | HỌ VÀ TÊN (wide-format nhiều lớp).",
         },
       ],
       detected_classes: [],
@@ -239,10 +315,12 @@ export function parseRosterWideMatrix(matrix: string[][]): RosterParseResult {
   }
 
   const classSet = new Set<string>();
-  const dataStart = pairs.some((p) => isCodeHeader(row1[p.codeCol])) ? 2 : 1;
+  const dataStart = headerRowIdx + 1;
 
   for (let r = dataStart; r < matrix.length; r++) {
     const line = matrix[r] || [];
+    if (isStudentCountRow(line.map((c) => String(c ?? "")))) continue;
+
     let any = false;
     for (const p of pairs) {
       const codeRaw = String(line[p.codeCol] ?? "").trim();
@@ -423,9 +501,9 @@ export function parseRosterExcel(buffer: Buffer): RosterParseResult {
     return parseRosterMatrix(sheetToMatrix(wb.Sheets[wb.SheetNames[0]]));
   }
 
-  // Ưu tiên sheet nhiều lớp nếu có
+  // Ưu tiên sheet wide nhiều lớp (form chuẩn)
   const multiName = dataSheets.find((n) =>
-    /nhieu|multi|roster|danh.?sach/i.test(n)
+    /nhieu|multi|roster|danh.?sach|ca/i.test(n)
   );
   if (multiName) {
     const parsed = parseRosterMatrix(sheetToMatrix(wb.Sheets[multiName]));
@@ -492,18 +570,23 @@ export function suggestClassMapping(
       .replace(/[^a-z0-9]+/g, "");
 
   for (const key of detectedKeys) {
-    const nk = norm(key);
+    const shortKey = shortClassLabel(key);
+    const nk = norm(shortKey);
     let best: { id: string; score: number } | null = null;
     for (const c of classes) {
-      const nc = norm(c.name);
+      const nc = norm(shortClassLabel(c.name));
       if (!nk || !nc) continue;
       let score = 0;
       if (nk === nc) score = 100;
       else if (nk.includes(nc) || nc.includes(nk)) score = 80;
       else {
-        // token overlap
-        const kt = key.toLowerCase().split(/[^a-z0-9à-ỹ]+/i).filter(Boolean);
-        const hit = kt.filter((t) => c.name.toLowerCase().includes(t)).length;
+        const kt = shortKey
+          .toLowerCase()
+          .split(/[^a-z0-9à-ỹ]+/i)
+          .filter(Boolean);
+        const hit = kt.filter((t) =>
+          c.name.toLowerCase().includes(t)
+        ).length;
         score = hit * 20;
       }
       if (!best || score > best.score) best = { id: c.id, score };
@@ -511,6 +594,99 @@ export function suggestClassMapping(
     map[key] = best && best.score >= 40 ? best.id : null;
   }
   return map;
+}
+
+/** Workbook mẫu wide nhiều lớp (giống Sheet thầy) */
+export function buildRosterTemplateWorkbook(): XLSX.WorkBook {
+  const wb = XLSX.utils.book_new();
+
+  // Hàng 1: tên ca (merge 2 cột mỗi ca) — sheet_to_json vẫn đọc ô đầu mỗi cặp
+  const wide = [
+    [
+      "ĐẠI D1 • T4 19H30–21H",
+      "",
+      "ĐẠI D2 • T6 19H30–21H",
+      "",
+      "HÌNH H1 • T7 7H30–9H",
+      "",
+      "HÌNH H2 • CN 7H30–9H",
+      "",
+    ],
+    [
+      "3 học sinh",
+      "",
+      "2 học sinh",
+      "",
+      "2 học sinh",
+      "",
+      "2 học sinh",
+      "",
+    ],
+    [
+      "MÃ HS",
+      "HỌ VÀ TÊN",
+      "MÃ HS",
+      "HỌ VÀ TÊN",
+      "MÃ HS",
+      "HỌ VÀ TÊN",
+      "MÃ HS",
+      "HỌ VÀ TÊN",
+    ],
+    [
+      "K10-001",
+      "Nguyễn Văn A",
+      "K10-010",
+      "Trần Thị B",
+      "K10-020",
+      "Lê Văn C",
+      "K10-030",
+      "Phạm Thị D",
+    ],
+    [
+      "K10-002",
+      "Bùi Ngọc Anh",
+      "K10-011",
+      "Hoàng Minh",
+      "K10-021",
+      "Đỗ Lan",
+      "K10-031",
+      "Vũ Hà",
+    ],
+    ["K10-003", "Đàm Quỳnh Anh", "", "", "", "", "", ""],
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(wide);
+  // Merge header + sĩ số mỗi ca (2 cột)
+  ws["!merges"] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 1 } },
+    { s: { r: 0, c: 2 }, e: { r: 0, c: 3 } },
+    { s: { r: 0, c: 4 }, e: { r: 0, c: 5 } },
+    { s: { r: 0, c: 6 }, e: { r: 0, c: 7 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 1 } },
+    { s: { r: 1, c: 2 }, e: { r: 1, c: 3 } },
+    { s: { r: 1, c: 4 }, e: { r: 1, c: 5 } },
+    { s: { r: 1, c: 6 }, e: { r: 1, c: 7 } },
+  ];
+  ws["!cols"] = Array.from({ length: 8 }, () => ({ wch: 16 }));
+  XLSX.utils.book_append_sheet(wb, ws, "Danh_sach_ca");
+
+  const guide = XLSX.utils.aoa_to_sheet([
+    ["Hướng dẫn — Form nhiều lớp trong 1 file (giống Sheet thầy)"],
+    [
+      "1. Mỗi ca = 2 cột: MÃ HS | HỌ VÀ TÊN. Hàng 1 = tên ca (có thể kèm lịch, vd «ĐẠI D1 • T4 19H30–21H»).",
+    ],
+    ["2. Hàng 2 (tuỳ chọn) = sĩ số «57 học sinh» — hệ thống bỏ qua."],
+    ["3. Hàng 3 = header MÃ HS | HỌ VÀ TÊN lặp lại cho từng ca."],
+    ["4. Hàng 4+ = danh sách. Thêm ca = thêm cặp cột bên phải."],
+    [
+      "5. Admin → Lớp → Import danh sách HS → upload file này. Tên ca tự nhận; map sang lớp hệ thống nếu tên lệch.",
+    ],
+    [
+      "6. Nên tạo sẵn các lớp trên web (Đại D1, Đại D2, Hình H1…) trước khi import.",
+    ],
+  ]);
+  XLSX.utils.book_append_sheet(wb, guide, "Huong_dan");
+
+  return wb;
 }
 
 export type DiffAction =

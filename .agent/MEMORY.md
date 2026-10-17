@@ -429,7 +429,7 @@
   5. **Chế độ Thẻ lớp** giữ CRUD/modal xếp cũ làm fallback.
   6. **Migration:** `supabase/migrations/20261016_class_command_board.sql`.
   7. **Phase 1 đóng đủ:** drawer tải snapshot (`/api/admin/students/[id]/snapshot` — điểm danh gần đây + BTVN chưa nộp/quá hạn); banner cảnh báo bảng; lọc khối trên Bảng ca; Admin sửa lớp từ header cột.
-  8. **Phase 2 — Import danh sách HS (🟢 đóng 2026-10-17):** mẫu Excel `Mã HS|Họ tên` (1 sheet = 1 lớp) hoặc `Lớp|Mã HS|Họ tên`; wide Sheet thầy cũng được; `POST /api/classes/roster-import`; nút **Import danh sách HS** trên tab Lớp. **Luồng chuẩn:** import roster → mở phiên trên Bảng ca → tick có mặt ngay trên danh sách cột (manual check-in). Không import checkbox điểm danh từ Sheet thầy.
+  8. **Phase 2 — Import danh sách HS (🟢 đóng 2026-10-17):** form **wide nhiều lớp 1 file** (giống Sheet thầy): hàng tên ca (`ĐẠI D1 • T4…`) → hàng sĩ số tuỳ chọn → `MÃ HS|HỌ VÀ TÊN` × N ca; tự nhận tên lớp; mẫu `/api/classes/roster-template`. Long-format phụ vẫn hỗ trợ. `POST /api/classes/roster-import`; nút **Import danh sách HS**. **Luồng:** import roster → Đ.danh trên Bảng ca → tick ✓. Không import checkbox điểm danh Sheet.
   9. **Phase 3 (chưa làm):** kéo-thả HS giữa cột ca; lead/tư vấn gắn ca nhanh — không chặn Tuần 8.
 - **Lý do:** Sheet thầy (Đại D1/D2, Hình H1/H2) là workflow thật; app cần trung tâm thao tác theo ca, không chỉ card + modal một lớp.
 

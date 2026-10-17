@@ -236,8 +236,9 @@ export default function RosterImportModal({
 
         <div className="p-4 sm:p-5 space-y-4">
           <p className="font-sans text-xs text-ink-secondary">
-            Tải mẫu Excel (Mã HS + Họ tên), điền rồi upload — hoặc dán TSV. Sau khi
-            import, điểm danh trực tiếp trên Bảng ca (nút Đ.danh → tick ✓ từng em).
+            Form nhiều lớp trong 1 file: mỗi ca 2 cột (MÃ HS | HỌ VÀ TÊN), hàng đầu =
+            tên ca (tự nhận). Tải mẫu → điền / copy từ Sheet thầy → upload. Rồi điểm
+            danh trên Bảng ca.
           </p>
 
           <div className="flex flex-wrap gap-3 items-center">
@@ -254,16 +255,16 @@ export default function RosterImportModal({
               className="ml-auto inline-flex items-center gap-1 text-xs font-mono font-bold text-indigo underline"
             >
               <Download className="w-3.5 h-3.5" />
-              Tải mẫu danh sách HS
+              Tải mẫu nhiều lớp
             </a>
           </div>
 
           <textarea
             value={tsv}
             onChange={(e) => setTsv(e.target.value)}
-            rows={7}
+            rows={8}
             placeholder={
-              "Lớp\tMã HS\tHọ và tên\nĐại D1\tK18-001\tNguyễn Văn A\nĐại D1\tK18-002\tTrần Thị B"
+              "ĐẠI D1 • T4\t\tĐẠI D2 • T6\t\tHÌNH H1\t\n57 học sinh\t\t44 học sinh\t\t48 học sinh\t\nMÃ HS\tHỌ VÀ TÊN\tMÃ HS\tHỌ VÀ TÊN\tMÃ HS\tHỌ VÀ TÊN\nK10-001\tNguyễn A\tK10-010\tTrần B\tK10-020\tLê C"
             }
             className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-xs"
           />
