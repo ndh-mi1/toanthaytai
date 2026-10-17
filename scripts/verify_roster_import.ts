@@ -2,8 +2,10 @@
  * Smoke test parser + diff roster import (Phase 2)
  * npx tsx scripts/verify_roster_import.ts
  */
+import * as XLSX from "xlsx";
 import {
   buildRosterDiff,
+  parseRosterExcel,
   parseRosterTsv,
   shortClassLabel,
   suggestClassMapping,
@@ -79,5 +81,28 @@ const diff = buildRosterDiff({
 });
 assert(diff.some((d) => d.action === "already_enrolled"), "has already_enrolled");
 assert(diff.some((d) => d.action === "create_and_enroll"), "has create_and_enroll");
+
+console.log("\n5. Excel sheet tên Sheet1 (không nhầm class_key = Sheet1)");
+const wb = XLSX.utils.book_new();
+const aoa = [
+  ["ĐẠI D1 • T4", "", "ĐẠI D2 • T6", "", "HÌNH H1", ""],
+  ["57 học sinh", "", "44 học sinh", "", "48 học sinh", ""],
+  ["MÃ HS", "HỌ VÀ TÊN", "MÃ HS", "HỌ VÀ TÊN", "MÃ HS", "HỌ VÀ TÊN"],
+  ["K10-001", "Nguyễn A", "K10-010", "Trần B", "K10-020", "Lê C"],
+  ["K10-002", "Bùi Anh", "K10-011", "Hoàng", "", ""],
+];
+XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "Sheet1");
+const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
+const fromExcel = parseRosterExcel(buf);
+assert(fromExcel.format === "wide", `excel format wide (got ${fromExcel.format})`);
+assert(
+  !fromExcel.detected_classes.includes("Sheet1"),
+  `not Sheet1 (${fromExcel.detected_classes.join("|")})`
+);
+assert(
+  fromExcel.detected_classes.includes("ĐẠI D1"),
+  `excel has ĐẠI D1 (${fromExcel.detected_classes.join("|")})`
+);
+assert(fromExcel.rows.length >= 4, `excel rows >=4 (got ${fromExcel.rows.length})`);
 
 console.log("\nAll roster-import checks passed.\n");
