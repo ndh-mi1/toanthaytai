@@ -55,6 +55,23 @@ import ExamPanel from "@/components/portal/ExamPanel";
 import VideoLibrary from "@/components/portal/VideoLibrary";
 import { PortalSectionHeader } from "@/components/portal/PortalSectionHeader";
 
+type PortalTab =
+  | "home"
+  | "attendance"
+  | "videos"
+  | "homework"
+  | "exams"
+  | "classes";
+
+const SECTION_TO_TAB: Record<string, PortalTab> = {
+  "portal-home": "home",
+  "portal-attendance": "attendance",
+  "portal-videos": "videos",
+  "portal-homework": "homework",
+  "portal-exams": "exams",
+  "portal-classes": "classes",
+};
+
 interface UserProfile {
   id: string;
   username: string;
@@ -146,6 +163,7 @@ export default function StudentPortalPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [deepLinkVideoId, setDeepLinkVideoId] = useState<string | null>(null);
+  const [portalTab, setPortalTab] = useState<PortalTab>("home");
   const [examStats, setExamStats] = useState({ total: 0, open: 0 });
   const [videoPlayerOpen, setVideoPlayerOpen] = useState(false);
 
@@ -504,30 +522,27 @@ export default function StudentPortalPage() {
     );
   };
 
-  // Deep-link: ?video= · ?section=
+  // Deep-link: ?video= · ?section= · ?tab=
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const videoId = params.get("video");
-    if (videoId) setDeepLinkVideoId(videoId);
+    if (videoId) {
+      setDeepLinkVideoId(videoId);
+      setPortalTab("videos");
+    }
 
+    const tabParam = params.get("tab") as PortalTab | null;
     const section = params.get("section");
-    const allowed = [
-      "portal-attendance",
-      "portal-exams",
-      "portal-videos",
-      "portal-homework",
-      "portal-classes",
-      "portal-home",
-    ];
-    if (section && allowed.includes(section)) {
-      // Đợi layout render
-      setTimeout(() => {
-        document.getElementById(section)?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      }, 400);
+    if (
+      tabParam &&
+      ["home", "attendance", "videos", "homework", "exams", "classes"].includes(
+        tabParam
+      )
+    ) {
+      setPortalTab(tabParam);
+    } else if (section && SECTION_TO_TAB[section]) {
+      setPortalTab(SECTION_TO_TAB[section]);
     }
   }, []);
 
@@ -868,15 +883,18 @@ export default function StudentPortalPage() {
   const unansweredCount = Math.max(0, totalQuestions - answeredCount);
   const progressPercent = totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 100) : 0;
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+  const selectPortalTab = (tab: PortalTab) => {
+    setPortalTab(tab);
     if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
       const url = new URL(window.location.href);
-      url.searchParams.set("section", id);
-      window.history.replaceState({}, "", url.pathname + "?" + url.searchParams.toString());
+      url.searchParams.set("tab", tab);
+      url.searchParams.delete("section");
+      window.history.replaceState(
+        {},
+        "",
+        url.pathname + "?" + url.searchParams.toString()
+      );
     }
   };
 
@@ -884,10 +902,14 @@ export default function StudentPortalPage() {
     <div className="min-h-screen bg-paper flex flex-col justify-between p-3 sm:p-8 portal-safe-bottom">
       <div className="max-w-7xl mx-auto w-full" id="portal-home">
         <div className="sticky top-0 z-40 -mx-3 sm:mx-0 px-3 sm:px-0 py-3 sm:py-0 mb-0 sm:mb-0 bg-paper/95 backdrop-blur-md sm:bg-transparent sm:backdrop-blur-none border-b border-border sm:border-0">
-          <div className="flex items-center justify-between gap-3 pb-0 sm:pb-6 sm:border-b sm:border-border-subtle">
+          <div className="flex items-center justify-between gap-3 pb-0 sm:pb-4 sm:border-b sm:border-border-subtle">
             <div className="flex items-center gap-2.5 min-w-0">
               <BrandLogo size="sm" href="/" />
-              <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => selectPortalTab("home")}
+                className="min-w-0 text-left"
+              >
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-display font-extrabold text-base sm:text-xl text-ink truncate">
                     {profile?.full_name || "Cổng học tập"}
@@ -897,7 +919,7 @@ export default function StudentPortalPage() {
                 <span className="font-mono text-[10px] text-ink-muted block mt-0.5 truncate">
                   @{profile?.username || "portal"}
                 </span>
-              </div>
+              </button>
             </div>
 
             <button
@@ -909,8 +931,45 @@ export default function StudentPortalPage() {
               <span className="hidden sm:inline">Đăng xuất</span>
             </button>
           </div>
+
+          {/* Desktop tab bar */}
+          <nav
+            className="hidden sm:flex items-center gap-1 pt-3 pb-1 overflow-x-auto"
+            aria-label="Tab nhiệm vụ"
+          >
+            {(
+              [
+                { tab: "home" as const, label: "Trang chủ", icon: Home },
+                { tab: "attendance" as const, label: "Điểm danh", icon: MapPin },
+                { tab: "videos" as const, label: "Bài giảng", icon: Video },
+                { tab: "homework" as const, label: "Bài tập", icon: FileCheck2 },
+                { tab: "exams" as const, label: "Kiểm tra", icon: ClipboardCheck },
+                { tab: "classes" as const, label: "Lớp", icon: BookOpen },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const active = portalTab === item.tab;
+              return (
+                <button
+                  key={item.tab}
+                  type="button"
+                  onClick={() => selectPortalTab(item.tab)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-pill font-mono text-xs font-bold border whitespace-nowrap transition-colors ${
+                    active
+                      ? "bg-ink text-paper-white border-ink"
+                      : "bg-paper-white text-ink border-border hover:border-indigo hover:text-indigo"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
+        {portalTab === "home" && (
+        <>
         <div className="mt-5 sm:mt-8 mb-6 sm:mb-8">
           {activeNow ? (
             <div className="p-6 sm:p-8 rounded-card-lg bg-veil border border-indigo shadow-editorial relative overflow-hidden">
@@ -1016,7 +1075,7 @@ export default function StudentPortalPage() {
           )}
         </div>
 
-        {/* Quick Stats — 2 cột trên mobile để giảm scroll */}
+        {/* Quick Stats — bấm vào để mở tab tương ứng */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
           {[
             {
@@ -1025,6 +1084,7 @@ export default function StudentPortalPage() {
               sub: primaryClass?.name || "Chưa xếp lớp",
               icon: BookOpen,
               color: "text-indigo",
+              tab: "classes" as PortalTab,
             },
             {
               label: "Điểm danh GPS",
@@ -1044,6 +1104,7 @@ export default function StudentPortalPage() {
                 activeAttendanceSessions.some((s) => !s.has_checked_in)
                   ? "text-indigo font-bold animate-pulse"
                   : "text-ink",
+              tab: "attendance" as PortalTab,
             },
             {
               label: "Bài tập",
@@ -1060,6 +1121,7 @@ export default function StudentPortalPage() {
                   : "Chưa có bài",
               icon: FileCheck2,
               color: pendingCount > 0 ? "text-indigo font-bold" : "text-ink",
+              tab: "homework" as PortalTab,
             },
             {
               label: "Bài thi",
@@ -1075,13 +1137,16 @@ export default function StudentPortalPage() {
                     : "Phòng thi online",
               icon: ClipboardCheck,
               color: examStats.open > 0 ? "text-indigo font-bold" : "text-ink",
+              tab: "exams" as PortalTab,
             },
           ].map((stat, idx) => {
             const Icon = stat.icon;
             return (
-              <div
+              <button
                 key={idx}
-                className="p-5 rounded-card bg-paper-white border border-border flex flex-col justify-between"
+                type="button"
+                onClick={() => selectPortalTab(stat.tab)}
+                className="p-5 rounded-card bg-paper-white border border-border flex flex-col justify-between text-left hover:border-indigo transition-colors"
               >
                 <div className="flex items-center justify-between mb-3">
                   <span className="font-mono text-[10px] font-bold text-ink-muted whitespace-nowrap">
@@ -1097,16 +1162,39 @@ export default function StudentPortalPage() {
                     {stat.sub}
                   </span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
 
+        {/* Lối tắt nhanh tới Bài giảng */}
+        <button
+          type="button"
+          onClick={() => selectPortalTab("videos")}
+          className="w-full mb-2 p-4 sm:p-5 rounded-card bg-paper-white border border-border flex items-center justify-between gap-3 text-left hover:border-indigo transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-card-sm bg-veil border border-border flex items-center justify-center shrink-0">
+              <Video className="w-5 h-5 text-indigo" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-display font-bold text-base text-ink">Bài giảng</p>
+              <p className="font-sans text-xs text-ink-muted truncate">
+                Xem RECORD theo chương · mở đề / đáp án / handout
+              </p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-ink-muted shrink-0" />
+        </button>
+        </>
+        )}
+
         {/* ======================================================== */}
         {/* SECTION: ĐIỂM DANH GPS ĐỘNG (TUẦN 3 - ADR-02, ADR-14)    */}
         {/* ======================================================== */}
-        <div id="portal-attendance" className="scroll-mt-20 sm:scroll-mt-8">
-        {activeAttendanceSessions.length > 0 && (
+        {portalTab === "attendance" && (
+        <div id="portal-attendance" className="mt-5 sm:mt-8">
+        {activeAttendanceSessions.length > 0 ? (
           <div className="space-y-4 mb-10 sm:mb-12">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display font-extrabold text-lg sm:text-xl text-ink flex items-center gap-2 min-w-0">
@@ -1319,10 +1407,28 @@ export default function StudentPortalPage() {
               })}
             </div>
           </div>
+        ) : (
+          <div className="p-8 text-center bg-paper-white rounded-card border border-border mb-10">
+            <MapPin className="w-10 h-10 text-ink-muted mx-auto mb-2" />
+            <h3 className="font-display font-bold text-base text-ink">
+              Chưa có ca điểm danh
+            </h3>
+            <p className="font-sans text-sm text-ink-secondary mt-1">
+              Khi Thầy / TA mở phiên GPS, bạn sẽ điểm danh tại đây (bán kính 200m).
+            </p>
+          </div>
         )}
         </div>
+        )}
 
-        <div id="portal-exams" className="mb-10 sm:mb-12 scroll-mt-20 sm:scroll-mt-8">
+        <div
+          id="portal-exams"
+          className={
+            portalTab === "exams"
+              ? "mt-5 sm:mt-8 mb-10 sm:mb-12"
+              : "hidden"
+          }
+        >
           <ExamPanel
             onExamsLoaded={(exams) => {
               const open = exams.filter(
@@ -1333,7 +1439,8 @@ export default function StudentPortalPage() {
           />
         </div>
 
-        <div id="portal-videos" className="mb-10 sm:mb-12 scroll-mt-20 sm:scroll-mt-8">
+        {portalTab === "videos" && (
+        <div id="portal-videos" className="mt-5 sm:mt-8 mb-10 sm:mb-12">
           <VideoLibrary
             initialVideoId={deepLinkVideoId}
             onPlayerOpenChange={setVideoPlayerOpen}
@@ -1347,8 +1454,10 @@ export default function StudentPortalPage() {
             }}
           />
         </div>
+        )}
 
-        <div id="portal-homework" className="space-y-4 mb-10 sm:mb-12 scroll-mt-20 sm:scroll-mt-8">
+        {portalTab === "homework" && (
+        <div id="portal-homework" className="space-y-4 mt-5 sm:mt-8 mb-10 sm:mb-12">
           <PortalSectionHeader
             label="Bài tập"
             title={`Bài tập (${assignments.length})`}
@@ -1418,7 +1527,7 @@ export default function StudentPortalPage() {
               {assignmentFilter === "all" && (
                 <button
                   type="button"
-                  onClick={() => scrollToSection("portal-videos")}
+                  onClick={() => selectPortalTab("videos")}
                   className="mt-4 px-4 py-2 rounded-pill bg-veil text-ink font-mono text-xs font-bold border border-border hover:border-indigo"
                 >
                   Xem bài giảng
@@ -1573,11 +1682,13 @@ export default function StudentPortalPage() {
             </div>
           )}
         </div>
+        )}
 
         {/* ======================================================== */}
         {/* SECTION: DANH SÁCH LỚP HỌC CỦA TÔI                       */}
         {/* ======================================================== */}
-        <div id="portal-classes" className="space-y-4 mb-10 sm:mb-12 scroll-mt-20 sm:scroll-mt-8">
+        {portalTab === "classes" && (
+        <div id="portal-classes" className="space-y-4 mt-5 sm:mt-8 mb-10 sm:mb-12">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display font-extrabold text-lg sm:text-xl text-ink flex items-center gap-2 min-w-0">
               <BookOpen className="w-5 h-5 text-indigo shrink-0" />
@@ -1672,6 +1783,7 @@ export default function StudentPortalPage() {
             </div>
           )}
         </div>
+        )}
 
       </div>
 
@@ -2581,8 +2693,8 @@ export default function StudentPortalPage() {
         </div>
       )}
 
-      {/* Bottom nav — chỉ hiện trên mobile khi không mở modal làm bài / thi */}
-      {!selectedAssignment && (
+      {/* Bottom nav — mobile; ẩn khi modal bài tập / player video */}
+      {!selectedAssignment && !videoPlayerOpen && (
         <nav
           className="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-paper-white/95 backdrop-blur-md portal-bottom-nav shadow-[0_-4px_24px_rgb(25_24_44_/6%)]"
           aria-label="Điều hướng cổng học sinh"
@@ -2591,32 +2703,35 @@ export default function StudentPortalPage() {
             {(
               [
                 {
-                  id: "portal-attendance",
+                  tab: "attendance" as const,
                   label: "Điểm danh",
                   icon: MapPin,
                   badge: activeAttendanceSessions.some((s) => !s.has_checked_in),
                 },
-                { id: "portal-videos", label: "Bài giảng", icon: Video },
-                { id: "portal-exams", label: "Kiểm tra", icon: ClipboardCheck },
+                { tab: "videos" as const, label: "Bài giảng", icon: Video },
+                { tab: "exams" as const, label: "Kiểm tra", icon: ClipboardCheck },
                 {
-                  id: "portal-homework",
+                  tab: "homework" as const,
                   label: "Bài tập",
                   icon: FileCheck2,
                   badge: pendingCount > 0,
                 },
-                { id: "portal-classes", label: "Lớp", icon: BookOpen },
+                { tab: "classes" as const, label: "Lớp", icon: BookOpen },
               ] as const
             ).map((item) => {
               const Icon = item.icon;
               const hasBadge = "badge" in item && item.badge;
+              const active = portalTab === item.tab;
               return (
                 <button
-                  key={item.id}
+                  key={item.tab}
                   type="button"
-                  onClick={() => scrollToSection(item.id)}
-                  className="relative flex flex-col items-center justify-center gap-0.5 py-2.5 min-h-[56px] text-ink-muted active:text-indigo transition-colors"
+                  onClick={() => selectPortalTab(item.tab)}
+                  className={`relative flex flex-col items-center justify-center gap-0.5 py-2.5 min-h-[56px] transition-colors ${
+                    active ? "text-indigo" : "text-ink-muted active:text-indigo"
+                  }`}
                 >
-                  <Icon className="w-5 h-5" strokeWidth={2} />
+                  <Icon className="w-5 h-5" strokeWidth={active ? 2.5 : 2} />
                   <span className="font-mono text-[10px] font-bold">{item.label}</span>
                   {hasBadge && (
                     <span className="absolute top-1.5 right-[28%] w-2 h-2 rounded-full bg-indigo ring-2 ring-paper-white" />

@@ -2,9 +2,10 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  ArrowLeft,
   BookOpen,
   CheckCircle2,
-  ChevronDown,
+  ChevronRight,
   ExternalLink,
   FileText,
   Play,
@@ -44,20 +45,23 @@ export interface PortalVideo {
 
 interface VideoLibraryProps {
   initialVideoId?: string | null;
-  onClearDeepLink?: () => void;
   onPlayerOpenChange?: (open: boolean) => void;
+  onClearDeepLink?: () => void;
 }
 
-type GradeFilter = "all" | "10" | "11" | "12";
+type LessonRef = {
+  key: string;
+  chapter: string;
+  title: string;
+  items: PortalVideo[];
+};
 
 function MaterialChip({
   href,
   label,
-  tone = "default",
 }: {
   href: string | null | undefined;
   label: string;
-  tone?: "default" | "soft";
 }) {
   if (!href) return null;
   return (
@@ -65,62 +69,28 @@ function MaterialChip({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={(e) => e.stopPropagation()}
-      className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border font-mono text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo focus-visible:ring-offset-2 ${
-        tone === "soft"
-          ? "border-border bg-paper-white text-ink hover:border-indigo hover:text-indigo"
-          : "border-border bg-veil text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo"
-      }`}
+      className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[11px] font-bold text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo"
     >
-      <FileText className="w-3.5 h-3.5 shrink-0" />
+      <FileText className="w-3.5 h-3.5" />
       {label}
-      <ExternalLink className="w-3 h-3 opacity-50 shrink-0" />
+      <ExternalLink className="w-3 h-3 opacity-50" />
     </a>
-  );
-}
-
-function FilterChip({
-  active,
-  onClick,
-  children,
-  variant = "ink",
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-  variant?: "ink" | "indigo";
-}) {
-  const activeCls =
-    variant === "indigo"
-      ? "bg-indigo text-paper-white border-indigo"
-      : "bg-ink text-paper-white border-ink";
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`touch-target shrink-0 px-3.5 py-2 rounded-pill font-mono text-xs font-bold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo focus-visible:ring-offset-2 ${
-        active ? activeCls : "bg-paper-white text-ink border-border hover:border-indigo"
-      }`}
-    >
-      {children}
-    </button>
   );
 }
 
 export default function VideoLibrary({
   initialVideoId,
-  onClearDeepLink,
   onPlayerOpenChange,
+  onClearDeepLink,
 }: VideoLibraryProps) {
   const [videos, setVideos] = useState<PortalVideo[]>([]);
-  const [chapters, setChapters] = useState<string[]>([]);
   const [programs, setPrograms] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
-  const [grade, setGrade] = useState<GradeFilter>("all");
-  const [chapter, setChapter] = useState<string>("all");
   const [program, setProgram] = useState<string>("all");
-  const [openChapters, setOpenChapters] = useState<Set<string>>(new Set());
+  const [grade, setGrade] = useState<"all" | "10" | "11" | "12">("all");
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [mobileShowDetail, setMobileShowDetail] = useState(false);
   const [active, setActive] = useState<PortalVideo | null>(null);
   const [activeSiblings, setActiveSiblings] = useState<PortalVideo[]>([]);
 
@@ -135,14 +105,12 @@ export default function VideoLibrary({
     try {
       const params = new URLSearchParams();
       if (grade !== "all") params.set("grade", grade);
-      if (chapter !== "all") params.set("topic", chapter);
       if (program !== "all") params.set("program", program);
       if (q.trim()) params.set("q", q.trim());
       const res = await fetch(`/api/videos?${params.toString()}`);
       const data = await res.json();
       if (res.ok) {
         setVideos(data.videos || []);
-        setChapters(data.chapters || data.topics || []);
         setPrograms(data.programs || []);
       }
     } catch (err) {
@@ -150,7 +118,7 @@ export default function VideoLibrary({
     } finally {
       setLoading(false);
     }
-  }, [grade, chapter, program, q]);
+  }, [grade, program, q]);
 
   useEffect(() => {
     const t = setTimeout(load, q ? 280 : 0);
@@ -159,21 +127,36 @@ export default function VideoLibrary({
 
   const grouped = useMemo(() => groupVideosByChapter(videos), [videos]);
 
-  // Mở chương đầu + chương đang lọc
-  useEffect(() => {
-    if (grouped.length === 0) return;
-    setOpenChapters((prev) => {
-      const next = new Set(prev);
-      if (chapter !== "all") next.add(chapter);
-      else if (next.size === 0) next.add(grouped[0].chapter);
-      return next;
-    });
-  }, [grouped, chapter]);
+  const allLessons: LessonRef[] = useMemo(() => {
+    const list: LessonRef[] = [];
+    for (const block of grouped) {
+      for (const lesson of block.lessons) {
+        list.push({
+          key: lesson.key,
+          chapter: block.chapter,
+          title: lesson.title,
+          items: lesson.items,
+        });
+      }
+    }
+    return list;
+  }, [grouped]);
 
-  const lessonCount = useMemo(
-    () => grouped.reduce((n, g) => n + g.lessons.length, 0),
-    [grouped]
+  const selectedLesson = useMemo(
+    () => allLessons.find((l) => l.key === selectedKey) || null,
+    [allLessons, selectedKey]
   );
+
+  // Chọn bài đầu khi có data / giữ selection nếu còn
+  useEffect(() => {
+    if (allLessons.length === 0) {
+      setSelectedKey(null);
+      return;
+    }
+    if (!selectedKey || !allLessons.some((l) => l.key === selectedKey)) {
+      setSelectedKey(allLessons[0].key);
+    }
+  }, [allLessons, selectedKey]);
 
   async function recordView(id: string) {
     try {
@@ -183,9 +166,9 @@ export default function VideoLibrary({
     }
   }
 
-  const openPlayer = (v: PortalVideo, siblings?: PortalVideo[]) => {
+  const openPlayer = (v: PortalVideo, siblings: PortalVideo[]) => {
     setActive(v);
-    setActiveSiblings(siblings && siblings.length > 1 ? siblings : [v]);
+    setActiveSiblings(siblings.length > 1 ? siblings : [v]);
     recordView(v.id);
   };
 
@@ -196,419 +179,286 @@ export default function VideoLibrary({
   };
 
   useEffect(() => {
-    if (!initialVideoId) return;
+    if (!initialVideoId || videos.length === 0) return;
     const found = videos.find((v) => v.id === initialVideoId);
-    if (found) {
-      const block = grouped.find((g) =>
-        g.lessons.some((l) => l.items.some((i) => i.id === found.id))
-      );
-      const lesson = block?.lessons.find((l) =>
-        l.items.some((i) => i.id === found.id)
-      );
-      openPlayer(found, lesson?.items);
-      return;
-    }
-    if (videos.length === 0 && !loading) {
+    if (!found) {
       fetch(`/api/videos/${initialVideoId}`)
         .then((r) => r.json())
         .then((data) => {
           if (data.video) openPlayer(data.video, [data.video]);
         })
         .catch(() => {});
+      return;
+    }
+    const lesson = allLessons.find((l) =>
+      l.items.some((i) => i.id === found.id)
+    );
+    if (lesson) {
+      setSelectedKey(lesson.key);
+      setMobileShowDetail(true);
+      openPlayer(found, lesson.items);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialVideoId, videos, loading]);
+  }, [initialVideoId, videos, allLessons]);
 
-  const toggleChapter = (name: string) => {
-    setOpenChapters((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
+  const selectLesson = (key: string) => {
+    setSelectedKey(key);
+    setMobileShowDetail(true);
   };
 
-  const expandAll = () => {
-    setOpenChapters(new Set(grouped.map((g) => g.chapter)));
-  };
-
-  const collapseAll = () => {
-    setOpenChapters(new Set());
-  };
-
-  const hasFilters =
-    grade !== "all" || chapter !== "all" || program !== "all" || q.trim().length > 0;
-
-  const clearFilters = () => {
-    setGrade("all");
-    setChapter("all");
-    setProgram("all");
-    setQ("");
-  };
+  const head = selectedLesson?.items[0];
 
   return (
-    <section id="portal-videos" className="scroll-mt-20 sm:scroll-mt-8">
+    <section className="scroll-mt-4">
       <PortalSectionHeader
         label="Học trên video"
         title="Bài giảng"
-        description="Chọn chương → mở bài → bấm Phát. Có đề bài, đáp án và handout cạnh video."
+        description="Chọn bài ở menu trái → xem RECORD và mở đề / đáp án / handout."
         dotColor="indigo"
-        actions={
-          !loading && videos.length > 0 ? (
-            <div className="flex items-center gap-2 font-mono text-[11px] font-bold text-ink-muted">
-              <span className="px-2.5 py-1 rounded-pill bg-veil border border-border text-ink">
-                {lessonCount} bài
-              </span>
-              <span className="px-2.5 py-1 rounded-pill bg-veil border border-border text-ink">
-                {videos.length} record
-              </span>
-            </div>
-          ) : undefined
-        }
       />
 
-      {/* Toolbar lọc */}
-      <div className="sticky top-[3.25rem] sm:top-2 z-30 mb-5 -mx-0.5 px-0.5">
-        <div className="rounded-card border border-border bg-paper-white/95 backdrop-blur-md shadow-sm p-3 sm:p-4 space-y-3">
-          <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted pointer-events-none" />
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Tìm tên bài hoặc chương…"
-              className="w-full min-h-[48px] pl-11 pr-3 py-2.5 rounded-card-sm border border-border bg-veil font-sans text-base text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-halo focus:ring-offset-1 focus:bg-paper-white"
-              aria-label="Tìm bài giảng"
-            />
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
-            <div className="flex gap-2 overflow-x-auto pb-0.5 -mx-0.5 px-0.5">
-              {(["all", "10", "11", "12"] as const).map((g) => (
-                <FilterChip
-                  key={g}
-                  active={grade === g}
-                  onClick={() => setGrade(g)}
-                >
-                  {g === "all" ? "Mọi khối" : `Khối ${g}`}
-                </FilterChip>
-              ))}
-            </div>
-
-            <div className="flex flex-1 flex-col sm:flex-row gap-2 min-w-0">
-              {programs.length > 0 && (
-                <label className="flex-1 min-w-0">
-                  <span className="sr-only">Nhóm ca</span>
-                  <select
-                    value={program}
-                    onChange={(e) => setProgram(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-card-sm border border-border bg-veil font-mono text-xs font-bold text-ink focus:outline-none focus:ring-2 focus:ring-halo"
-                  >
-                    <option value="all">Mọi nhóm ca</option>
-                    {programs.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {chapters.length > 0 && (
-                <label className="flex-[1.4] min-w-0">
-                  <span className="sr-only">Chương</span>
-                  <select
-                    value={chapter}
-                    onChange={(e) => setChapter(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-card-sm border border-border bg-veil font-mono text-xs font-bold text-ink focus:outline-none focus:ring-2 focus:ring-halo"
-                  >
-                    <option value="all">Mọi chương</option>
-                    {chapters.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </div>
-          </div>
-
-          {hasFilters && (
-            <div className="flex items-center justify-between gap-2 pt-1 border-t border-border-subtle">
-              <p className="font-sans text-xs text-ink-secondary">
-                Đang lọc kết quả
-              </p>
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="font-mono text-[11px] font-bold text-indigo hover:text-royal underline-offset-2 hover:underline"
-              >
-                Xóa bộ lọc
-              </button>
-            </div>
-          )}
+      <div className="mb-4 flex flex-col sm:flex-row gap-2 sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted pointer-events-none" />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Lọc bài trong menu…"
+            className="w-full min-h-[44px] pl-10 pr-3 rounded-card-sm border border-border bg-paper-white font-sans text-sm focus:outline-none focus:ring-2 focus:ring-halo"
+          />
         </div>
+        <div className="flex gap-2 overflow-x-auto">
+          {(["all", "10", "11", "12"] as const).map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => setGrade(g)}
+              className={`shrink-0 px-3 py-2 rounded-pill font-mono text-xs font-bold border ${
+                grade === g
+                  ? "bg-ink text-paper-white border-ink"
+                  : "bg-paper-white text-ink border-border"
+              }`}
+            >
+              {g === "all" ? "Khối" : `K${g}`}
+            </button>
+          ))}
+        </div>
+        {programs.length > 0 && (
+          <select
+            value={program}
+            onChange={(e) => setProgram(e.target.value)}
+            className="min-h-[44px] px-3 rounded-card-sm border border-border bg-paper-white font-mono text-xs font-bold"
+          >
+            <option value="all">Mọi nhóm ca</option>
+            {programs.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {loading ? (
-        <div className="space-y-3" aria-busy="true" aria-label="Đang tải">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-24 rounded-card border border-border bg-veil animate-pulse"
-            />
-          ))}
-        </div>
-      ) : videos.length === 0 ? (
-        <div className="relative overflow-hidden rounded-card-lg border border-border bg-paper-white p-8 sm:p-10 text-center">
-          <div className="absolute -top-8 -right-8 w-40 h-40 rounded-full bg-halo/20 blur-2xl pointer-events-none" />
-          <div className="relative z-10 space-y-3 max-w-sm mx-auto">
-            <div className="w-14 h-14 mx-auto rounded-full bg-veil border border-border flex items-center justify-center">
-              <Video className="w-7 h-7 text-indigo" />
-            </div>
-            <h3 className="font-display font-extrabold text-lg text-ink">
-              {hasFilters ? "Không thấy bài phù hợp" : "Chưa có bài giảng"}
-            </h3>
-            <p className="font-sans text-sm text-ink-secondary leading-relaxed">
-              {hasFilters
-                ? "Thử xóa bộ lọc hoặc đổi từ khóa tìm kiếm."
-                : "Khi Thầy đăng record, danh sách sẽ hiện tại đây."}
-            </p>
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-pill bg-indigo text-paper-white font-mono text-xs font-bold border border-border hover:bg-royal"
-              >
-                Xóa bộ lọc
-              </button>
-            )}
-          </div>
+        <div className="h-64 rounded-card border border-border bg-veil animate-pulse" />
+      ) : allLessons.length === 0 ? (
+        <div className="rounded-card-lg border border-border bg-paper-white p-10 text-center">
+          <Video className="w-10 h-10 text-ink-muted mx-auto mb-3" />
+          <h3 className="font-display font-bold text-lg text-ink">Chưa có bài giảng</h3>
+          <p className="font-sans text-sm text-ink-secondary mt-1">
+            Khi Thầy đăng record, danh sách sẽ hiện ở menu bên trái.
+          </p>
         </div>
       ) : (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2 px-0.5">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-              {grouped.length} chương
-            </p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={expandAll}
-                className="font-mono text-[11px] font-bold text-indigo hover:underline"
-              >
-                Mở hết
-              </button>
-              <button
-                type="button"
-                onClick={collapseAll}
-                className="font-mono text-[11px] font-bold text-ink-muted hover:text-ink hover:underline"
-              >
-                Thu gọn
-              </button>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[28rem]">
+          {/* Menu trái */}
+          <aside
+            className={`lg:col-span-4 xl:col-span-3 ${
+              mobileShowDetail ? "hidden lg:flex" : "flex"
+            } flex-col rounded-card border border-border bg-paper-white overflow-hidden max-h-[70vh] lg:max-h-[calc(100vh-12rem)]`}
+          >
+            <div className="px-3 py-2.5 border-b border-border bg-veil shrink-0">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                Mục lục · {allLessons.length} bài
+              </p>
             </div>
-          </div>
-
-          {grouped.map((block) => {
-            const isOpen = openChapters.has(block.chapter);
-            const nLessons = block.lessons.length;
-            const nRecords = block.lessons.reduce(
-              (n, l) => n + l.items.length,
-              0
-            );
-
-            return (
-              <div
-                key={block.chapter}
-                className="rounded-card border border-border bg-paper-white overflow-hidden"
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleChapter(block.chapter)}
-                  aria-expanded={isOpen}
-                  className="w-full flex items-center gap-3 p-4 sm:px-5 text-left hover:bg-veil/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-halo"
-                >
-                  <span
-                    className={`w-9 h-9 shrink-0 rounded-full border border-border flex items-center justify-center transition-colors ${
-                      isOpen ? "bg-indigo text-paper-white border-indigo" : "bg-veil text-indigo"
-                    }`}
-                  >
-                    <BookOpen className="w-4 h-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-display font-extrabold text-base sm:text-lg text-ink leading-snug">
+            <nav className="flex-1 overflow-y-auto overscroll-contain">
+              {grouped.map((block) => (
+                <div key={block.chapter} className="border-b border-border-subtle last:border-0">
+                  <div className="sticky top-0 z-[1] px-3 py-2 bg-veil/95 backdrop-blur-sm border-b border-border-subtle">
+                    <p className="font-mono text-[10px] font-bold text-indigo uppercase tracking-wide truncate">
                       {block.chapter}
-                    </span>
-                    <span className="font-mono text-[11px] text-ink-muted">
-                      {nLessons} bài · {nRecords} record
-                    </span>
-                  </span>
-                  <ChevronDown
-                    className={`w-5 h-5 text-ink-muted shrink-0 transition-transform duration-200 ${
-                      isOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                {isOpen && (
-                  <ul className="border-t border-border divide-y divide-border-subtle">
+                    </p>
+                  </div>
+                  <ul>
                     {block.lessons.map((lesson, idx) => {
-                      const head = lesson.items[0];
-                      const multi = lesson.items.length > 1;
+                      const selected = lesson.key === selectedKey;
+                      const watched = lesson.items.some((i) => i.watched_today);
                       return (
-                        <li
-                          key={lesson.key}
-                          className="p-4 sm:px-5 sm:py-4 bg-paper-white hover:bg-veil/40 transition-colors"
-                        >
-                          <div className="flex gap-3 sm:gap-4">
-                            <span className="hidden sm:flex w-8 h-8 shrink-0 rounded-card-sm bg-veil border border-border items-center justify-center font-mono text-xs font-bold text-ink-muted">
+                        <li key={lesson.key}>
+                          <button
+                            type="button"
+                            onClick={() => selectLesson(lesson.key)}
+                            className={`w-full text-left px-3 py-3 flex gap-2 items-start border-l-[3px] transition-colors ${
+                              selected
+                                ? "bg-indigo/5 border-l-indigo"
+                                : "border-l-transparent hover:bg-veil/60"
+                            }`}
+                          >
+                            <span className="font-mono text-[10px] font-bold text-ink-muted w-5 shrink-0 pt-0.5">
                               {idx + 1}
                             </span>
-                            <div className="min-w-0 flex-1 space-y-3">
-                              <div className="space-y-1.5">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="sm:hidden font-mono text-[10px] font-bold text-ink-muted">
-                                    #{idx + 1}
-                                  </span>
-                                  {head.program && (
-                                    <MicroLabel dotColor="indigo">
-                                      {head.program}
-                                    </MicroLabel>
-                                  )}
-                                  {head.grade != null && (
-                                    <MicroLabel dotColor="halo">
-                                      Khối {head.grade}
-                                    </MicroLabel>
-                                  )}
-                                  {lesson.items.some((v) => v.watched_today) && (
-                                    <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-success">
-                                      <CheckCircle2 className="w-3 h-3" />
-                                      Đã xem hôm nay
-                                    </span>
-                                  )}
-                                </div>
-                                <h4 className="font-display font-bold text-[15px] sm:text-base text-ink leading-snug">
-                                  {lesson.title}
-                                </h4>
-                              </div>
-
-                              {(head.de_bai_url ||
-                                head.dap_an_url ||
-                                head.handout_url) && (
-                                <div className="flex flex-wrap gap-2">
-                                  <MaterialChip
-                                    href={head.de_bai_url}
-                                    label="Đề bài"
-                                    tone="soft"
-                                  />
-                                  <MaterialChip
-                                    href={head.dap_an_url}
-                                    label="Đáp án"
-                                    tone="soft"
-                                  />
-                                  <MaterialChip
-                                    href={head.handout_url}
-                                    label="Handout"
-                                    tone="soft"
-                                  />
-                                </div>
-                              )}
-
-                              <div
-                                className={`grid gap-2 ${
-                                  multi
-                                    ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-                                    : "grid-cols-1"
+                            <span className="min-w-0 flex-1">
+                              <span
+                                className={`block font-sans text-sm leading-snug line-clamp-2 ${
+                                  selected
+                                    ? "font-bold text-ink"
+                                    : "font-medium text-ink"
                                 }`}
                               >
-                                {lesson.items.map((v) => {
-                                  const yid =
-                                    v.youtube_id ||
-                                    extractYoutubeId(v.video_url) ||
-                                    "";
-                                  const thumb =
-                                    v.thumbnail_url || toThumbnailUrl(yid);
-                                  const partLabel = multi
-                                    ? `Phần ${v.record_part || 1}`
-                                    : "Xem video";
-
-                                  return (
-                                    <button
-                                      key={v.id}
-                                      type="button"
-                                      onClick={() =>
-                                        openPlayer(v, lesson.items)
-                                      }
-                                      className="group flex items-stretch gap-0 rounded-card-sm border border-border bg-veil overflow-hidden text-left hover:border-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo focus-visible:ring-offset-2 active:scale-[0.99] transition-all"
-                                    >
-                                      <div className="relative w-[7.5rem] sm:w-36 shrink-0 aspect-video bg-ink/5">
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img
-                                          src={thumb}
-                                          alt=""
-                                          className="w-full h-full object-cover opacity-95 group-hover:opacity-100"
-                                        />
-                                        <span className="absolute inset-0 flex items-center justify-center bg-ink/25 group-hover:bg-ink/35 transition-colors">
-                                          <span className="w-10 h-10 rounded-full bg-indigo text-paper-white border border-border flex items-center justify-center shadow-sm">
-                                            <Play className="w-4 h-4 fill-current ml-0.5" />
-                                          </span>
-                                        </span>
-                                      </div>
-                                      <div className="flex-1 min-w-0 flex flex-col justify-center px-3 py-2.5 gap-0.5">
-                                        <span className="font-mono text-[10px] font-bold uppercase tracking-wide text-indigo">
-                                          {partLabel}
-                                        </span>
-                                        <span className="font-sans text-sm font-semibold text-ink line-clamp-2 leading-snug">
-                                          {multi
-                                            ? `Record P${v.record_part || 1}`
-                                            : "Bấm để phát"}
-                                        </span>
-                                        {v.watched_today && (
-                                          <span className="font-mono text-[10px] text-ink-muted">
-                                            Đã xem
-                                          </span>
-                                        )}
-                                      </div>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          </div>
+                                {lesson.title}
+                              </span>
+                              <span className="font-mono text-[10px] text-ink-muted mt-0.5 block">
+                                {lesson.items.length > 1
+                                  ? `${lesson.items.length} phần`
+                                  : "1 record"}
+                                {watched ? " · đã xem" : ""}
+                              </span>
+                            </span>
+                            <ChevronRight
+                              className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                selected ? "text-indigo" : "text-ink-muted"
+                              }`}
+                            />
+                          </button>
                         </li>
                       );
                     })}
                   </ul>
-                )}
+                </div>
+              ))}
+            </nav>
+          </aside>
+
+          {/* Nội dung bài */}
+          <div
+            className={`lg:col-span-8 xl:col-span-9 ${
+              mobileShowDetail ? "flex" : "hidden lg:flex"
+            } flex-col rounded-card border border-border bg-paper-white overflow-hidden min-h-[24rem]`}
+          >
+            {selectedLesson && head ? (
+              <>
+                <div className="p-4 sm:p-5 border-b border-border space-y-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setMobileShowDetail(false)}
+                    className="lg:hidden inline-flex items-center gap-1.5 font-mono text-xs font-bold text-indigo"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    Mục lục
+                  </button>
+                  <div className="flex flex-wrap gap-1.5">
+                    <MicroLabel dotColor="indigo">{selectedLesson.chapter}</MicroLabel>
+                    {head.program && (
+                      <MicroLabel dotColor="halo">{head.program}</MicroLabel>
+                    )}
+                    {head.grade != null && (
+                      <span className="font-mono text-[10px] font-bold text-ink-muted">
+                        Khối {head.grade}
+                      </span>
+                    )}
+                    {selectedLesson.items.some((i) => i.watched_today) && (
+                      <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-success">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Đã xem hôm nay
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-display font-extrabold text-xl sm:text-2xl text-ink leading-tight">
+                    {selectedLesson.title}
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    <MaterialChip href={head.de_bai_url} label="Đề bài" />
+                    <MaterialChip href={head.dap_an_url} label="Đáp án" />
+                    <MaterialChip href={head.handout_url} label="Handout" />
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                    Record
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {selectedLesson.items.map((v) => {
+                      const yid =
+                        v.youtube_id || extractYoutubeId(v.video_url) || "";
+                      const thumb = v.thumbnail_url || toThumbnailUrl(yid);
+                      const multi = selectedLesson.items.length > 1;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => openPlayer(v, selectedLesson.items)}
+                          className="group flex gap-0 rounded-card-sm border border-border overflow-hidden text-left hover:border-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo bg-veil/40"
+                        >
+                          <div className="relative w-32 sm:w-40 shrink-0 aspect-video bg-ink/5">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={thumb}
+                              alt=""
+                              className="w-full h-full object-cover"
+                            />
+                            <span className="absolute inset-0 flex items-center justify-center bg-ink/30 group-hover:bg-ink/40">
+                              <span className="w-11 h-11 rounded-full bg-indigo text-paper-white border border-border flex items-center justify-center">
+                                <Play className="w-4 h-4 fill-current ml-0.5" />
+                              </span>
+                            </span>
+                          </div>
+                          <div className="flex-1 min-w-0 px-3 py-2.5 flex flex-col justify-center">
+                            <span className="font-mono text-[10px] font-bold uppercase text-indigo">
+                              {multi
+                                ? `Phần ${v.record_part || 1}`
+                                : "Xem video"}
+                            </span>
+                            <span className="font-sans text-sm font-semibold text-ink">
+                              Bấm để phát
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="flex-1 flex items-center justify-center p-8 text-center">
+                <div>
+                  <BookOpen className="w-8 h-8 text-ink-muted mx-auto mb-2" />
+                  <p className="font-sans text-sm text-ink-secondary">
+                    Chọn một bài ở menu bên trái.
+                  </p>
+                </div>
               </div>
-            );
-          })}
+            )}
+          </div>
         </div>
       )}
 
-      {/* Player */}
       {active && (
         <div
           className="fixed inset-0 z-[60] bg-ink/60 backdrop-blur-sm flex items-stretch sm:items-center justify-center p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={active.title}
         >
           <div className="portal-modal-sheet w-full max-w-3xl max-h-[100dvh] sm:max-h-[92vh] flex flex-col bg-paper-white sm:rounded-card-lg border-0 sm:border border-border shadow-editorial overflow-hidden">
-            <div className="p-3 sm:p-4 border-b border-border flex items-start justify-between gap-3 shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))] bg-paper-white">
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  {(active.chapter || active.topic) && (
-                    <MicroLabel dotColor="indigo">
-                      {active.chapter || active.topic}
-                    </MicroLabel>
-                  )}
-                  {active.grade != null && (
-                    <span className="font-mono text-[10px] font-bold text-ink-muted">
-                      Khối {active.grade}
-                    </span>
-                  )}
-                </div>
+            <div className="p-3 sm:p-4 border-b border-border flex items-start justify-between gap-3 shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))]">
+              <div className="min-w-0 flex-1 space-y-1">
+                {(active.chapter || active.topic) && (
+                  <MicroLabel dotColor="indigo">
+                    {active.chapter || active.topic}
+                  </MicroLabel>
+                )}
                 <h3 className="font-display font-extrabold text-base sm:text-xl text-ink leading-tight">
                   {active.title}
                 </h3>
@@ -616,38 +466,33 @@ export default function VideoLibrary({
               <button
                 type="button"
                 onClick={closePlayer}
-                className="touch-target w-11 h-11 rounded-card-sm border border-border flex items-center justify-center shrink-0 hover:bg-ink hover:text-paper-white transition-colors"
-                aria-label="Đóng video"
+                className="touch-target w-11 h-11 rounded-card-sm border border-border flex items-center justify-center shrink-0"
+                aria-label="Đóng"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-
             {activeSiblings.length > 1 && (
-              <div className="px-3 sm:px-4 py-2 border-b border-border bg-veil flex gap-2 overflow-x-auto">
-                {activeSiblings.map((s) => {
-                  const selected = s.id === active.id;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => {
-                        setActive(s);
-                        recordView(s.id);
-                      }}
-                      className={`shrink-0 min-h-[40px] px-3.5 rounded-pill font-mono text-xs font-bold border transition-colors ${
-                        selected
-                          ? "bg-indigo text-paper-white border-indigo"
-                          : "bg-paper-white text-ink border-border hover:border-indigo"
-                      }`}
-                    >
-                      Phần {s.record_part || "·"}
-                    </button>
-                  );
-                })}
+              <div className="px-3 py-2 border-b border-border bg-veil flex gap-2 overflow-x-auto">
+                {activeSiblings.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      setActive(s);
+                      recordView(s.id);
+                    }}
+                    className={`shrink-0 min-h-[40px] px-3.5 rounded-pill font-mono text-xs font-bold border ${
+                      s.id === active.id
+                        ? "bg-indigo text-paper-white border-indigo"
+                        : "bg-paper-white text-ink border-border"
+                    }`}
+                  >
+                    Phần {s.record_part || "·"}
+                  </button>
+                ))}
               </div>
             )}
-
             <div className="bg-ink aspect-video w-full shrink-0">
               <iframe
                 key={active.id}
@@ -660,18 +505,10 @@ export default function VideoLibrary({
                 allowFullScreen
               />
             </div>
-
-            <div className="p-3 sm:p-4 border-t border-border bg-paper-white flex flex-wrap gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="p-3 sm:p-4 border-t border-border flex flex-wrap gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <MaterialChip href={active.de_bai_url} label="Đề bài" />
               <MaterialChip href={active.dap_an_url} label="Đáp án" />
               <MaterialChip href={active.handout_url} label="Handout" />
-              {!active.de_bai_url &&
-                !active.dap_an_url &&
-                !active.handout_url && (
-                  <p className="font-sans text-xs text-ink-muted py-2">
-                    Chưa gắn đề / đáp án / handout cho bài này.
-                  </p>
-                )}
             </div>
           </div>
         </div>
