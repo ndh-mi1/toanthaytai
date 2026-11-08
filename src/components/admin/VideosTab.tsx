@@ -87,6 +87,9 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
     { rowNumber: number; message: string }[]
   >([]);
   const [importing, setImporting] = useState(false);
+  const [gradeFilter, setGradeFilter] = useState<"all" | "10" | "11" | "12">(
+    "all"
+  );
   const [expandedChapters, setExpandedChapters] = useState<Set<string>>(
     () => new Set()
   );
@@ -138,7 +141,16 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
 
   useBodyScrollLock(showForm || showImport || !!active);
 
-  const grouped = groupVideosByChapter(videos);
+  const filteredVideos = useMemo(() => {
+    if (gradeFilter === "all") return videos;
+    const g = Number(gradeFilter);
+    return videos.filter((v) => v.grade === g);
+  }, [videos, gradeFilter]);
+
+  const grouped = useMemo(
+    () => groupVideosByChapter(filteredVideos),
+    [filteredVideos]
+  );
 
   const existingChapters = useMemo(
     () =>
@@ -407,175 +419,211 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="font-mono text-[11px] font-bold text-ink-muted">
-            {grouped.length} module · {videos.length} record · bấm chương để xổ bài
-          </p>
-          {grouped.map((block) => {
-            const open = expandedChapters.has(block.chapter);
-            const recordCount = block.lessons.reduce(
-              (n, l) => n + l.items.length,
-              0
-            );
-            return (
-              <div
-                key={block.chapter}
-                className="rounded-card border border-border bg-paper-white overflow-hidden"
-              >
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
+            <p className="font-mono text-[11px] font-bold text-ink-muted">
+              {grouped.length} chương · {filteredVideos.length} record · Ôn tập
+              ở cuối
+            </p>
+            <div className="flex gap-2 overflow-x-auto">
+              {(["all", "10", "11", "12"] as const).map((g) => (
                 <button
+                  key={g}
                   type="button"
-                  onClick={() => toggleChapter(block.chapter)}
-                  className="w-full px-4 py-3 bg-veil/50 flex items-center gap-2.5 text-left hover:bg-veil transition-colors"
-                  aria-expanded={open}
+                  onClick={() => setGradeFilter(g)}
+                  className={`shrink-0 px-3 py-1.5 rounded-pill font-mono text-xs font-bold border ${
+                    gradeFilter === g
+                      ? "bg-ink text-paper-white border-ink"
+                      : "bg-paper-white text-ink border-border"
+                  }`}
                 >
-                  {open ? (
-                    <ChevronDown className="w-4 h-4 text-indigo shrink-0" />
-                  ) : (
-                    <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-display font-bold text-sm text-ink truncate">
-                      {block.chapter}
-                    </span>
-                    <span className="font-mono text-[10px] text-ink-muted">
-                      {block.lessons.length} bài · {recordCount} record
-                    </span>
-                  </span>
+                  {g === "all" ? "Khối" : `K${g}`}
                 </button>
-                {open && (
-                  <ul className="divide-y divide-border-subtle border-t border-border">
-                    {block.lessons.map((lesson) => {
-                      const head = lesson.items[0];
-                      return (
-                        <li key={lesson.key} className="p-3 sm:p-4 space-y-2">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="min-w-0 space-y-1">
-                              <div className="flex flex-wrap gap-1.5">
-                                {head.program && (
-                                  <MicroLabel dotColor="indigo">
-                                    {head.program}
-                                  </MicroLabel>
-                                )}
-                                {head.grade != null && (
-                                  <MicroLabel dotColor="halo">
-                                    K{head.grade}
-                                  </MicroLabel>
-                                )}
-                              </div>
-                              <p className="font-display font-bold text-sm text-ink leading-snug">
-                                {lesson.title}
-                              </p>
-                              <p className="font-mono text-[10px] text-ink-muted">
-                                {[
-                                  head.de_bai_url && "Đề",
-                                  head.dap_an_url && "Đáp án",
-                                  head.handout_url && "Handout",
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ") || "Chưa gắn tài liệu"}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="space-y-2">
-                            {lesson.items.map((v) => {
-                              const thumb =
-                                v.thumbnail_url ||
-                                toThumbnailUrl(
-                                  v.youtube_id ||
-                                    extractYoutubeId(v.video_url) ||
-                                    ""
-                                );
-                              const part =
-                                lesson.items.length > 1
-                                  ? `P${v.record_part || 1}`
-                                  : "RECORD";
-                              return (
-                                <div
-                                  key={v.id}
-                                  className="flex items-center gap-3 rounded-card-sm border border-border bg-veil/30 p-2"
-                                >
-                                  <button
-                                    type="button"
-                                    onClick={() => openPlayer(v, lesson.items)}
-                                    className="group relative w-28 sm:w-40 aspect-video rounded-sm border border-border overflow-hidden shrink-0 bg-ink/5 hover:border-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo"
-                                    title="Xem video"
-                                  >
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                      src={thumb}
-                                      alt=""
-                                      className="w-full h-full object-cover"
-                                    />
-                                    <span className="absolute inset-0 flex items-center justify-center bg-ink/25 group-hover:bg-ink/40 transition-colors">
-                                      <span className="w-10 h-10 rounded-full bg-indigo text-paper-white border border-border flex items-center justify-center">
-                                        <Play className="w-4 h-4 fill-current ml-0.5" />
-                                      </span>
+              ))}
+            </div>
+          </div>
+          {filteredVideos.length === 0 ? (
+            <div className="p-8 text-center bg-paper-white rounded-card border border-border">
+              <p className="font-sans text-sm text-ink-secondary">
+                Không có record cho khối đã chọn.
+              </p>
+            </div>
+          ) : (
+            grouped.map((block) => {
+              const open = expandedChapters.has(block.chapter);
+              const chRecords = block.lessons.reduce(
+                (n, l) => n + l.items.length,
+                0
+              );
+              return (
+                <div
+                  key={block.chapter}
+                  className="rounded-card border border-border bg-paper-white overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleChapter(block.chapter)}
+                    className="w-full px-4 py-3 bg-veil/50 flex items-center gap-2.5 text-left hover:bg-veil transition-colors"
+                    aria-expanded={open}
+                  >
+                    {open ? (
+                      <ChevronDown className="w-4 h-4 text-indigo shrink-0" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-display font-bold text-sm text-ink truncate">
+                        {block.chapter}
+                      </span>
+                      <span className="font-mono text-[10px] text-ink-muted">
+                        {block.lessons.length} bài · {chRecords} record
+                      </span>
+                    </span>
+                  </button>
+                  {open && (
+                    <ul className="divide-y divide-border-subtle border-t border-border">
+                      {block.lessons.map((lesson) => {
+                        const head = lesson.items[0];
+                        return (
+                          <li
+                            key={lesson.key}
+                            className="p-3 sm:p-4 space-y-2"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap gap-1.5">
+                                  {head.grade != null && (
+                                    <MicroLabel dotColor="halo">
+                                      K{head.grade}
+                                    </MicroLabel>
+                                  )}
+                                  {head.program && (
+                                    <span className="font-mono text-[10px] text-ink-muted">
+                                      {head.program}
                                     </span>
-                                  </button>
-                                  <div className="min-w-0 flex-1">
-                                    <p className="font-mono text-[11px] font-bold text-indigo">
-                                      {part}
-                                      {!v.is_published && (
-                                        <span className="ml-2 text-ink-muted font-normal">
-                                          · Ẩn
-                                        </span>
-                                      )}
-                                    </p>
-                                    <p className="font-mono text-[10px] text-ink-muted truncate">
-                                      {v.youtube_id} · {v.view_count || 0} xem
-                                    </p>
-                                    <button
-                                      type="button"
-                                      onClick={() => openPlayer(v, lesson.items)}
-                                      className="mt-1.5 inline-flex items-center gap-1 font-mono text-[11px] font-bold text-indigo hover:underline"
-                                    >
-                                      <Play className="w-3 h-3 fill-current" />
-                                      Xem video
-                                    </button>
-                                  </div>
-                                  <div className="flex items-center gap-1 shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={() => openEdit(v)}
-                                      className="p-2 rounded-card-sm border border-border hover:bg-paper-white"
-                                      title="Sửa"
-                                    >
-                                      <Pencil className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => togglePublished(v)}
-                                      className="p-2 rounded-card-sm border border-border hover:bg-paper-white"
-                                      title={v.is_published ? "Ẩn" : "Hiện"}
-                                    >
-                                      {v.is_published ? (
-                                        <Eye className="w-3.5 h-3.5 text-indigo" />
-                                      ) : (
-                                        <EyeOff className="w-3.5 h-3.5 text-ink-muted" />
-                                      )}
-                                    </button>
+                                  )}
+                                </div>
+                                <p className="font-display font-bold text-sm text-ink leading-snug">
+                                  {lesson.title}
+                                </p>
+                                <p className="font-mono text-[10px] text-ink-muted">
+                                  {[
+                                    head.de_bai_url && "Đề",
+                                    head.dap_an_url && "Đáp án",
+                                    head.handout_url && "Handout",
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ") || "Chưa gắn tài liệu"}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="space-y-2">
+                              {lesson.items.map((v) => {
+                                const thumb =
+                                  v.thumbnail_url ||
+                                  toThumbnailUrl(
+                                    v.youtube_id ||
+                                      extractYoutubeId(v.video_url) ||
+                                      ""
+                                  );
+                                const part =
+                                  lesson.items.length > 1
+                                    ? `P${v.record_part || 1}`
+                                    : "RECORD";
+                                return (
+                                  <div
+                                    key={v.id}
+                                    className="flex items-center gap-3 rounded-card-sm border border-border bg-veil/30 p-2"
+                                  >
                                     <button
                                       type="button"
                                       onClick={() =>
-                                        handleDelete(v.id, v.title)
+                                        openPlayer(v, lesson.items)
                                       }
-                                      className="p-2 rounded-card-sm border border-border hover:bg-red-50 text-red-700"
-                                      title="Xóa"
+                                      className="group relative w-28 sm:w-40 aspect-video rounded-sm border border-border overflow-hidden shrink-0 bg-ink/5 hover:border-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo"
+                                      title="Xem video"
                                     >
-                                      <Trash2 className="w-3.5 h-3.5" />
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img
+                                        src={thumb}
+                                        alt=""
+                                        className="w-full h-full object-cover"
+                                      />
+                                      <span className="absolute inset-0 flex items-center justify-center bg-ink/25 group-hover:bg-ink/40 transition-colors">
+                                        <span className="w-10 h-10 rounded-full bg-indigo text-paper-white border border-border flex items-center justify-center">
+                                          <Play className="w-4 h-4 fill-current ml-0.5" />
+                                        </span>
+                                      </span>
                                     </button>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="font-mono text-[11px] font-bold text-indigo">
+                                        {part}
+                                        {!v.is_published && (
+                                          <span className="ml-2 text-ink-muted font-normal">
+                                            · Ẩn
+                                          </span>
+                                        )}
+                                      </p>
+                                      <p className="font-mono text-[10px] text-ink-muted truncate">
+                                        {v.youtube_id} · {v.view_count || 0} xem
+                                      </p>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          openPlayer(v, lesson.items)
+                                        }
+                                        className="mt-1.5 inline-flex items-center gap-1 font-mono text-[11px] font-bold text-indigo hover:underline"
+                                      >
+                                        <Play className="w-3 h-3 fill-current" />
+                                        Xem video
+                                      </button>
+                                    </div>
+                                    <div className="flex items-center gap-1 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => openEdit(v)}
+                                        className="p-2 rounded-card-sm border border-border hover:bg-paper-white"
+                                        title="Sửa"
+                                      >
+                                        <Pencil className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => togglePublished(v)}
+                                        className="p-2 rounded-card-sm border border-border hover:bg-paper-white"
+                                        title={
+                                          v.is_published ? "Ẩn" : "Hiện"
+                                        }
+                                      >
+                                        {v.is_published ? (
+                                          <Eye className="w-3.5 h-3.5 text-indigo" />
+                                        ) : (
+                                          <EyeOff className="w-3.5 h-3.5 text-ink-muted" />
+                                        )}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleDelete(v.id, v.title)
+                                        }
+                                        className="p-2 rounded-card-sm border border-border hover:bg-red-50 text-red-700"
+                                        title="Xóa"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
                                   </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
+                                );
+                              })}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
       )}
 
@@ -865,7 +913,11 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
               <ol className="font-sans text-xs text-ink-secondary space-y-1.5 list-decimal list-inside leading-relaxed">
                 <li>Google Sheet → File → Tải về → Excel (.xlsx)</li>
                 <li>Upload file bên dưới (giữ hyperlink RECORD / Đề / Đáp án)</li>
-                <li>Xem trước → Chỉ thêm video mới (bỏ qua youtube_id đã import)</li>
+                <li>
+                  Sheet đại (có CHƯƠNG) hoặc sheet ÔN TẬP (không cần CHƯƠNG) — lọc
+                  theo khối 10/11/12; ôn tập hiện cuối
+                </li>
+                <li>Xem trước → thêm mới + đồng bộ đề/đáp án theo youtube_id</li>
               </ol>
 
               <div className="flex flex-wrap gap-2">

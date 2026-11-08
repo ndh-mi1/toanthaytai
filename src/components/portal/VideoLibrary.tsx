@@ -106,10 +106,8 @@ export default function VideoLibrary({
   onClearDeepLink,
 }: VideoLibraryProps) {
   const [videos, setVideos] = useState<PortalVideo[]>([]);
-  const [programs, setPrograms] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
-  const [program, setProgram] = useState<string>("all");
   const [grade, setGrade] = useState<"all" | "10" | "11" | "12">("all");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
@@ -133,20 +131,18 @@ export default function VideoLibrary({
     try {
       const params = new URLSearchParams();
       if (grade !== "all") params.set("grade", grade);
-      if (program !== "all") params.set("program", program);
       if (q.trim()) params.set("q", q.trim());
       const res = await fetch(`/api/videos?${params.toString()}`);
       const data = await res.json();
       if (res.ok) {
         setVideos(data.videos || []);
-        setPrograms(data.programs || []);
       }
     } catch (err) {
       console.error("VideoLibrary load:", err);
     } finally {
       setLoading(false);
     }
-  }, [grade, program, q]);
+  }, [grade, q]);
 
   useEffect(() => {
     const t = setTimeout(load, q ? 280 : 0);
@@ -175,6 +171,15 @@ export default function VideoLibrary({
     [allLessons, selectedKey]
   );
 
+  const expandChapter = (chapter: string) => {
+    setExpandedChapters((prev) => {
+      if (prev.has(chapter)) return prev;
+      const next = new Set(prev);
+      next.add(chapter);
+      return next;
+    });
+  };
+
   // Chọn bài đầu khi có data / giữ selection nếu còn
   useEffect(() => {
     if (allLessons.length === 0) {
@@ -184,24 +189,14 @@ export default function VideoLibrary({
     if (!selectedKey || !allLessons.some((l) => l.key === selectedKey)) {
       const first = allLessons[0];
       setSelectedKey(first.key);
-      setExpandedChapters((prev) => {
-        if (prev.has(first.chapter)) return prev;
-        const next = new Set(prev);
-        next.add(first.chapter);
-        return next;
-      });
+      expandChapter(first.chapter);
     }
   }, [allLessons, selectedKey]);
 
-  // Mở module chứa bài đang chọn
+  // Mở chương chứa bài đang chọn
   useEffect(() => {
     if (!selectedLesson) return;
-    setExpandedChapters((prev) => {
-      if (prev.has(selectedLesson.chapter)) return prev;
-      const next = new Set(prev);
-      next.add(selectedLesson.chapter);
-      return next;
-    });
+    expandChapter(selectedLesson.chapter);
   }, [selectedLesson]);
 
   async function recordView(id: string) {
@@ -242,7 +237,7 @@ export default function VideoLibrary({
     if (lesson) {
       setSelectedKey(lesson.key);
       setMobileShowDetail(true);
-      setExpandedChapters((prev) => new Set(prev).add(lesson.chapter));
+      expandChapter(lesson.chapter);
       openPlayer(found, lesson.items);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -299,20 +294,6 @@ export default function VideoLibrary({
             </button>
           ))}
         </div>
-        {programs.length > 0 && (
-          <select
-            value={program}
-            onChange={(e) => setProgram(e.target.value)}
-            className="min-h-[44px] px-3 rounded-card-sm border border-border bg-paper-white font-mono text-xs font-bold"
-          >
-            <option value="all">Mọi nhóm ca</option>
-            {programs.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        )}
       </div>
 
       {loading ? (
@@ -327,7 +308,7 @@ export default function VideoLibrary({
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[28rem]">
-          {/* Menu trái — module (chương) xổ xuống */}
+          {/* Menu trái — chương xổ xuống */}
           <aside
             className={`lg:col-span-4 xl:col-span-3 ${
               mobileShowDetail ? "hidden lg:flex" : "flex"
@@ -335,7 +316,7 @@ export default function VideoLibrary({
           >
             <div className="px-3 py-2.5 border-b border-border bg-veil shrink-0">
               <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-                Mục lục · {grouped.length} module · {allLessons.length} bài
+                Mục lục · {grouped.length} chương · {allLessons.length} bài
               </p>
             </div>
             <nav className="flex-1 overflow-y-auto overscroll-contain">
@@ -344,18 +325,18 @@ export default function VideoLibrary({
                 return (
                   <div
                     key={block.chapter}
-                    className="border-b border-border-subtle last:border-0"
+                    className="border-b border-border last:border-0"
                   >
                     <button
                       type="button"
                       onClick={() => toggleChapter(block.chapter)}
-                      className="w-full sticky top-0 z-[1] px-3 py-3 bg-veil/95 backdrop-blur-sm border-b border-border-subtle flex items-center gap-2 text-left hover:bg-veil"
+                      className="w-full sticky top-0 z-[1] px-3 py-2.5 bg-veil/95 backdrop-blur-sm border-b border-border-subtle flex items-center gap-2 text-left hover:bg-veil"
                       aria-expanded={open}
                     >
                       {open ? (
-                        <ChevronDown className="w-4 h-4 text-indigo shrink-0" />
+                        <ChevronDown className="w-3.5 h-3.5 text-indigo shrink-0" />
                       ) : (
-                        <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
+                        <ChevronRight className="w-3.5 h-3.5 text-ink-muted shrink-0" />
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="block font-mono text-[10px] font-bold text-indigo uppercase tracking-wide truncate">
@@ -378,7 +359,7 @@ export default function VideoLibrary({
                               <button
                                 type="button"
                                 onClick={() => selectLesson(lesson.key)}
-                                className={`w-full text-left px-3 py-3 flex gap-2 items-start border-l-[3px] transition-colors ${
+                                className={`w-full text-left px-3 pl-7 py-3 flex gap-2 items-start border-l-[3px] transition-colors ${
                                   selected
                                     ? "bg-indigo/5 border-l-indigo"
                                     : "border-l-transparent hover:bg-veil/60"
@@ -433,16 +414,18 @@ export default function VideoLibrary({
                     <ArrowLeft className="w-4 h-4" />
                     Mục lục
                   </button>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1.5 items-center">
                     <MicroLabel dotColor="indigo">
                       {selectedLesson.chapter}
                     </MicroLabel>
-                    {head.program && (
-                      <MicroLabel dotColor="halo">{head.program}</MicroLabel>
-                    )}
                     {head.grade != null && (
                       <span className="font-mono text-[10px] font-bold text-ink-muted">
                         Khối {head.grade}
+                      </span>
+                    )}
+                    {head.program && (
+                      <span className="font-mono text-[10px] text-ink-muted">
+                        {head.program}
                       </span>
                     )}
                     {selectedLesson.items.some((i) => i.watched_today) && (

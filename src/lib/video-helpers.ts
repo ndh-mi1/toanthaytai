@@ -56,7 +56,7 @@ export interface VideoImportError {
 export interface VideoImportParseResult {
   rows: VideoImportRow[];
   errors: VideoImportError[];
-  format: "teacher_sheet" | "flat" | "unknown";
+  format: "teacher_sheet" | "ontap_sheet" | "flat" | "unknown";
 }
 
 type CellVal = { text: string; url: string | null };
@@ -210,6 +210,23 @@ export function inferGradeFromProgram(program: string | null | undefined): numbe
   return m ? (Number(m[1]) as 10 | 11 | 12) : null;
 }
 
+/** Sheet / chương ôn tập (đưa xuống cuối mục lục theo khối) */
+export function isOntapLabel(raw: string | null | undefined): boolean {
+  return /on\s*tap/i.test(stripDiacritics(String(raw || "")));
+}
+
+export function isOntapChapter(chapter: string | null | undefined): boolean {
+  return isOntapLabel(chapter);
+}
+
+/** Tên chương chuẩn từ tab Sheet ôn tập */
+export function ontapChapterFromSheetName(sheetName: string | null | undefined): string {
+  const raw = String(sheetName || "").replace(/_/g, " ").trim();
+  if (!raw) return "ÔN TẬP";
+  // Bỏ tiền tố loại "Sheet1" nếu có; giữ nguyên nếu đã là ÔN TẬP…
+  return raw || "ÔN TẬP";
+}
+
 function looksLikeUrl(s: string): boolean {
   return /^https?:\/\//i.test(s.trim()) || /^www\./i.test(s.trim());
 }
@@ -276,6 +293,38 @@ type ColMap = {
   recordCols: number[];
 };
 
+function expandRecordCols(
+  texts: string[],
+  recordCols: number[],
+  handout: number,
+  reserved: number[]
+): number[] {
+  const reservedSet = new Set(reserved.filter((i) => i >= 0));
+  const cols = [...recordCols];
+  if (cols.length === 0) {
+    const anchors = [reserved[3], reserved[2], reserved[1]].filter(
+      (i) => typeof i === "number" && i >= 0
+    ) as number[];
+    const from = anchors.length ? Math.max(...anchors) + 1 : 0;
+    const end = handout >= 0 ? handout : texts.length;
+    for (let c = from; c < end; c++) {
+      if (reservedSet.has(c)) continue;
+      cols.push(c);
+    }
+  } else {
+    const lastNamed = Math.max(...cols);
+    const stop = handout >= 0 ? handout : texts.length;
+    for (let c = lastNamed + 1; c < stop; c++) {
+      if (!texts[c] || texts[c].startsWith("record")) {
+        if (!cols.includes(c)) cols.push(c);
+      } else {
+        break;
+      }
+    }
+  }
+  return cols;
+}
+
 function detectTeacherColumns(header: CellVal[]): ColMap | null {
   const texts = header.map((h) => normKey(h.text));
   let chapter = -1;
@@ -298,33 +347,86 @@ function detectTeacherColumns(header: CellVal[]): ColMap | null {
   // Sheet thầy: có chương + tiêu đề; RECORD có thể chỉ 1 cột header rồi trải ngang
   if (chapter < 0 || title < 0) return null;
 
-  if (recordCols.length === 0) {
-    // Cột giữa đáp án và handout (hoặc sau đề bài) coi là RECORD
-    const start =
-      dapAn >= 0 ? dapAn + 1 : deBai >= 0 ? deBai + 1 : title + 1;
-    const end = handout >= 0 ? handout : texts.length;
-    for (let c = start; c < end; c++) {
-      if (c === chapter || c === title || c === deBai || c === dapAn || c === handout) {
-        continue;
-      }
-      recordCols.push(c);
+  const expanded = expandRecordCols(
+    texts,
+    recordCols,
+    handout,
+    [chapter, title, deBai, dapAn, handout]
+  );
+  if (expanded.length === 0) return null;
+
+  return { chapter, title, deBai, dapAn, handout, recordCols: expanded };
+}
+
+/**
+ * Form sheet Ôn tập (thường không có CHƯƠNG HỌC):
+ * STT | TIÊU ĐỀ / NỘI DUNG | ĐỀ BÀI | ĐÁP ÁN | RECORD… | HANDOUT
+ * hoặc CHUYÊN ĐỀ | TIÊU ĐỀ | …
+ * Toàn sheet → 1 chương «ÔN TẬP…» gắn khối, hiện cuối mục lục.
+ */
+function detectOntapColumns(header: CellVal[]): ColMap | null {
+  const texts = header.map((h) => normKey(h.text));
+  let chapter = -1; // chuyên đề (tuỳ chọn — gộp vào title nếu có)
+  let title = -1;
+  let deBai = -1;
+  let dapAn = -1;
+  let handout = -1;
+  const recordCols: number[] = [];
+
+  texts.forEach((t, i) => {
+    if (!t || t === "stt" || t === "tt") return;
+    if (
+      t.includes("chuyen de") ||
+      t.includes("chuong") ||
+      t === "chu de" ||
+      t.includes("chu de")
+    ) {
+      if (chapter < 0) chapter = i;
+    } else if (
+      t.includes("tieu de") ||
+      t === "title" ||
+      t.includes("noi dung") ||
+      t.includes("bai hoc") ||
+      t === "bai" ||
+      t.includes("ten bai")
+    ) {
+      if (title < 0) title = i;
+    } else if (t.includes("de bai") || t === "de") {
+      deBai = i;
+    } else if (t.includes("dap an")) {
+      dapAn = i;
+    } else if (t.includes("handout") || t.includes("hand out") || t.includes("tai lieu")) {
+      handout = i;
+    } else if (t === "record" || t.startsWith("record") || t.includes("video")) {
+      recordCols.push(i);
     }
-  } else {
-    // Mở rộng cột trống bên phải header RECORD (merge P2/P3)
-    const lastNamed = Math.max(...recordCols);
-    const stop = handout >= 0 ? handout : texts.length;
-    for (let c = lastNamed + 1; c < stop; c++) {
-      if (!texts[c] || texts[c].startsWith("record")) {
-        if (!recordCols.includes(c)) recordCols.push(c);
-      } else {
-        break;
-      }
-    }
+  });
+
+  // Cần tiêu đề + ít nhất một cột tài liệu/RECORD kiểu Sheet (tránh nuốt flat title|youtube_url)
+  if (title < 0) return null;
+  if (deBai < 0 && dapAn < 0 && handout < 0 && recordCols.length === 0) {
+    return null;
   }
 
-  if (recordCols.length === 0) return null;
+  const expanded = expandRecordCols(
+    texts,
+    recordCols,
+    handout,
+    [chapter, title, deBai, dapAn, handout]
+  );
+  if (expanded.length === 0) return null;
 
-  return { chapter, title, deBai, dapAn, handout, recordCols };
+  return { chapter, title, deBai, dapAn, handout, recordCols: expanded };
+}
+
+function findHeaderRow(
+  matrix: CellVal[][],
+  detect: (header: CellVal[]) => ColMap | null
+): number {
+  for (let r = 0; r < Math.min(matrix.length, 15); r++) {
+    if (detect(matrix[r])) return r;
+  }
+  return -1;
 }
 
 function findTeacherHeaderRow(matrix: CellVal[][]): number {
@@ -403,16 +505,8 @@ function parseTeacherSheetMatrix(
       if (!href) continue;
 
       const youtube_id = extractYoutubeId(href);
-      if (!youtube_id) {
-        // Link Drive/khác trong cột RECORD — bỏ qua, không lỗi cứng
-        if (!/record/i.test(cell.text)) {
-          errors.push({
-            rowNumber,
-            message: `RECORD không phải YouTube: ${href.slice(0, 60)}`,
-          });
-        }
-        continue;
-      }
+      // Nhãn «RECORD» / link Drive / thiếu YouTube → bỏ qua im lặng
+      if (!youtube_id) continue;
 
       partEmit += 1;
       order += 1;
@@ -439,19 +533,111 @@ function parseTeacherSheetMatrix(
         rowNumber,
       });
     }
+  }
 
-    // Hàng có tiêu đề nhưng không có RECORD hợp lệ
-    if (
-      partEmit === 0 &&
-      titleCell &&
-      cols.recordCols.some((c) => {
-        const cell = line[c];
-        return cell && (cell.text || cell.url);
-      })
-    ) {
-      errors.push({
+  return {
+    rows,
+    errors,
+    format: rows.length > 0 ? "teacher_sheet" : "unknown",
+  };
+}
+
+/**
+ * Sheet Ôn tập → 1 chương (tên sheet), gắn khối, hiện cuối danh mục khối.
+ */
+function parseOntapSheetMatrix(
+  matrix: CellVal[][],
+  program: string | null
+): VideoImportParseResult {
+  const errors: VideoImportError[] = [];
+  const rows: VideoImportRow[] = [];
+  const headerIdx = findHeaderRow(matrix, detectOntapColumns);
+  if (headerIdx < 0) {
+    return { rows: [], errors: [], format: "unknown" };
+  }
+
+  const cols = detectOntapColumns(matrix[headerIdx])!;
+  const chapterLabel = ontapChapterFromSheetName(program);
+  const gradeFromProgram = inferGradeFromProgram(program);
+  let lastChuyenDe = "";
+  let lastTitle = "";
+  let lastDeBai: string | null = null;
+  let lastDapAn: string | null = null;
+  let lastHandout: string | null = null;
+  let order = 0;
+
+  for (let r = headerIdx + 1; r < matrix.length; r++) {
+    const line = matrix[r] || [];
+    const rowNumber = r + 1;
+
+    const chuyenDeCell =
+      cols.chapter >= 0 ? line[cols.chapter]?.text?.trim() || "" : "";
+    const titleCell = line[cols.title]?.text?.trim() || "";
+    if (chuyenDeCell) lastChuyenDe = chuyenDeCell;
+    if (titleCell) lastTitle = titleCell;
+
+    const deBaiCell: string | null =
+      cols.deBai >= 0
+        ? cellHref(line[cols.deBai]?.text || "", line[cols.deBai]?.url || null)
+        : null;
+    const dapAnCell: string | null =
+      cols.dapAn >= 0
+        ? cellHref(line[cols.dapAn]?.text || "", line[cols.dapAn]?.url || null)
+        : null;
+    const handoutCell: string | null =
+      cols.handout >= 0
+        ? cellHref(line[cols.handout]?.text || "", line[cols.handout]?.url || null)
+        : null;
+
+    if (titleCell) {
+      lastDeBai = deBaiCell;
+      lastDapAn = dapAnCell;
+      lastHandout = handoutCell;
+    } else {
+      if (deBaiCell) lastDeBai = deBaiCell;
+      if (dapAnCell) lastDapAn = dapAnCell;
+      if (handoutCell) lastHandout = handoutCell;
+    }
+
+    if (!lastTitle) continue;
+
+    const lessonTitle = lastChuyenDe
+      ? `${lastChuyenDe} — ${lastTitle}`
+      : lastTitle;
+
+    let partEmit = 0;
+    for (let ri = 0; ri < cols.recordCols.length; ri++) {
+      const c = cols.recordCols[ri];
+      const cell = line[c];
+      if (!cell) continue;
+      const href = cellHref(cell.text, cell.url);
+      if (!href) continue;
+      const youtube_id = extractYoutubeId(href);
+      if (!youtube_id) continue;
+
+      partEmit += 1;
+      order += 1;
+      rows.push({
+        title: lessonTitle,
+        youtube_url: toWatchUrl(youtube_id),
+        youtube_id,
+        grade: gradeFromProgram,
+        topic: chapterLabel,
+        chapter: chapterLabel,
+        de_bai_url: lastDeBai,
+        dap_an_url: lastDapAn,
+        handout_url: lastHandout,
+        record_part: recordPartFromLabel(cell.text, partEmit),
+        program: program || chapterLabel,
+        order_index: order,
+        description: lastChuyenDe
+          ? `Ôn tập · ${lastChuyenDe}`
+          : partEmit > 1
+            ? `RECORD P${partEmit}`
+            : "Ôn tập",
+        is_published: true,
+        is_featured: false,
         rowNumber,
-        message: `«${lastTitle}»: có nhãn RECORD nhưng thiếu link YouTube (xuất Sheet kèm hyperlink hoặc dán URL).`,
       });
     }
   }
@@ -459,7 +645,7 @@ function parseTeacherSheetMatrix(
   return {
     rows,
     errors,
-    format: rows.length > 0 ? "teacher_sheet" : "unknown",
+    format: rows.length > 0 ? "ontap_sheet" : "unknown",
   };
 }
 
@@ -582,9 +768,23 @@ export function parseVideoCellMatrix(
     };
   }
 
+  // Ưu tiên form Ôn tập khi tên sheet/tab là ÔN TẬP…
+  if (isOntapLabel(program)) {
+    const ontap = parseOntapSheetMatrix(matrix, program);
+    if (ontap.format === "ontap_sheet" && ontap.rows.length > 0) {
+      return ontap;
+    }
+  }
+
   const teacher = parseTeacherSheetMatrix(matrix, program);
   if (teacher.format === "teacher_sheet" && teacher.rows.length > 0) {
     return teacher;
+  }
+
+  // Sheet không có CHƯƠNG nhưng có TIÊU ĐỀ + RECORD → coi như ôn tập
+  const ontapFallback = parseOntapSheetMatrix(matrix, program);
+  if (ontapFallback.format === "ontap_sheet" && ontapFallback.rows.length > 0) {
+    return ontapFallback;
   }
 
   // Flat: hàng đầu = header
@@ -754,18 +954,49 @@ export function buildVideoTemplateWorkbook(): XLSX.WorkBook {
   ];
   XLSX.utils.book_append_sheet(wb, ws, "LOP_12T1-2");
 
+  // Sheet Ôn tập — không cần cột CHƯƠNG; cả tab = 1 chương, gắn khối, hiện cuối
+  const ontap = [
+    ["BỘ RECORD ÔN TẬP HỌC KÌ I — KHỐI 12", "", "", "", "", ""],
+    ["STT", "TIÊU ĐỀ BÀI / NỘI DUNG", "ĐỀ BÀI", "ĐÁP ÁN", "RECORD", "HANDOUT"],
+    [
+      "1",
+      "Ôn tập đạo hàm",
+      "https://drive.google.com/file/d/ot-de-1/view",
+      "https://drive.google.com/file/d/ot-da-1/view",
+      "https://youtu.be/dQw4w9WgXcQ",
+      "https://drive.google.com/file/d/ot-ho-1/view",
+    ],
+    [
+      "2",
+      "Ôn tập nguyên hàm",
+      "https://drive.google.com/file/d/ot-de-2/view",
+      "https://drive.google.com/file/d/ot-da-2/view",
+      "https://www.youtube.com/watch?v=oHg5SJYRHA0",
+      "https://drive.google.com/file/d/ot-ho-2/view",
+    ],
+  ];
+  const wsOt = XLSX.utils.aoa_to_sheet(ontap);
+  wsOt["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+  wsOt["!cols"] = [
+    { wch: 6 },
+    { wch: 36 },
+    { wch: 28 },
+    { wch: 28 },
+    { wch: 36 },
+    { wch: 28 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsOt, "ON_TAP_HK1_K12");
+
   const guide = XLSX.utils.aoa_to_sheet([
     ["HƯỚNG DẪN — Form Video giống Sheet Record thầy"],
     [""],
-    ["1. Mỗi tab Sheet = một nhóm ca (vd LỚP 12T1-2, LỚP 12T3-4, ÔN TẬP HỌC KÌ I)."],
-    ["2. Hàng tiêu đề bảng: CHƯƠNG HỌC | TIÊU ĐỀ BÀI HỌC | ĐỀ BÀI | ĐÁP ÁN | RECORD… | HANDOUT."],
-    ["3. Cột CHƯƠNG có thể gộp ô (merge) — hệ thống tự điền xuống các dòng dưới."],
-    ["4. Một bài có thể nhiều RECORD (P1/P2/P3) ở các cột cạnh nhau hoặc nhiều dòng cùng tiêu đề."],
-    ["5. Ô RECORD / ĐỀ BÀI / ĐÁP ÁN / HANDOUT: dán URL thật (YouTube cho RECORD; Drive/PDF cho tài liệu)."],
-    ["6. Khi xuất Google Sheet → Excel, giữ hyperlink; hoặc thay chữ «RECORD» bằng link watch/youtu.be."],
-    ["7. Admin → Video → Upload Excel / dán TSV → Đồng bộ theo youtube_id để cập nhật lại."],
-    ["8. Khối (10/11/12) suy từ tên tab có số khối; Portal lọc theo chương + nhóm ca."],
-    ["9. Hệ thống chỉ nhúng iframe YouTube cho RECORD — không host file video."],
+    ["1. Portal / Admin chia theo KHỐI 10·11·12 (không chia theo tên sheet ca)."],
+    ["2. Sheet chương trình đại: CHƯƠNG HỌC | TIÊU ĐỀ | ĐỀ BÀI | ĐÁP ÁN | RECORD… | HANDOUT."],
+    ["3. Sheet ÔN TẬP: STT | TIÊU ĐỀ / NỘI DUNG | ĐỀ BÀI | ĐÁP ÁN | RECORD | HANDOUT (không bắt buộc cột chương)."],
+    ["4. Tab tên có «ÔN TẬP» + số khối (vd ON_TAP_HK1_K12) → 1 chương ôn tập, luôn hiện cuối khối đó."],
+    ["5. Cột CHƯƠNG (sheet đại) có thể gộp ô — hệ thống tự điền xuống."],
+    ["6. RECORD = YouTube; Đề/Đáp án/Handout = Drive/PDF. Xuất Excel giữ hyperlink."],
+    ["7. Admin → Bài giảng → Import Excel → thêm mới + đồng bộ tài liệu theo youtube_id."],
   ]);
   guide["!cols"] = [{ wch: 100 }];
   XLSX.utils.book_append_sheet(wb, guide, "Huong_dan");
@@ -773,7 +1004,36 @@ export function buildVideoTemplateWorkbook(): XLSX.WorkBook {
   return wb;
 }
 
-/** Nhóm video theo chương → bài (cùng title+program+chapter) */
+export type VideoLessonGroup<T> = {
+  key: string;
+  title: string;
+  items: T[];
+};
+
+export type VideoChapterGroup<T> = {
+  chapter: string;
+  lessons: VideoLessonGroup<T>[];
+};
+
+export type VideoProgramGroup<T> = {
+  program: string;
+  chapters: VideoChapterGroup<T>[];
+};
+
+function normalizeProgramLabel(program: string | null | undefined): string {
+  const t = (program || "").trim();
+  return t || "Chưa gán nhóm ca";
+}
+
+function normalizeChapterLabel(
+  chapter: string | null | undefined,
+  topic: string | null | undefined
+): string {
+  const t = (chapter || topic || "").trim();
+  return t || "Chưa phân chương";
+}
+
+/** Nhóm video theo chương → bài; chương Ôn tập luôn xếp cuối */
 export function groupVideosByChapter<
   T extends {
     chapter?: string | null;
@@ -783,27 +1043,64 @@ export function groupVideosByChapter<
     order_index?: number;
     record_part?: number | null;
   }
->(videos: T[]): { chapter: string; lessons: { key: string; title: string; items: T[] }[] }[] {
+>(videos: T[]): VideoChapterGroup<T>[] {
   const chapterMap = new Map<string, Map<string, T[]>>();
 
   for (const v of videos) {
-    const chapter = (v.chapter || v.topic || "Chưa phân chương").trim() || "Chưa phân chương";
-    const lessonKey = `${v.program || ""}::${v.title}`;
+    const chapter = normalizeChapterLabel(v.chapter, v.topic);
+    const lessonKey = v.title;
     if (!chapterMap.has(chapter)) chapterMap.set(chapter, new Map());
     const lessons = chapterMap.get(chapter)!;
     if (!lessons.has(lessonKey)) lessons.set(lessonKey, []);
     lessons.get(lessonKey)!.push(v);
   }
 
-  return Array.from(chapterMap.entries()).map(([chapter, lessons]) => ({
-    chapter,
-    lessons: Array.from(lessons.entries()).map(([key, items]) => {
-      items.sort(
-        (a, b) =>
-          (a.record_part || 0) - (b.record_part || 0) ||
-          (a.order_index || 0) - (b.order_index || 0)
-      );
-      return { key, title: items[0].title, items };
-    }),
-  }));
+  return Array.from(chapterMap.entries())
+    .map(([chapter, lessons]) => ({
+      chapter,
+      lessons: Array.from(lessons.entries()).map(([key, items]) => {
+        items.sort(
+          (a, b) =>
+            (a.record_part || 0) - (b.record_part || 0) ||
+            (a.order_index || 0) - (b.order_index || 0)
+        );
+        return { key, title: items[0].title, items };
+      }),
+    }))
+    .sort((a, b) => {
+      const ao = isOntapChapter(a.chapter) ? 1 : 0;
+      const bo = isOntapChapter(b.chapter) ? 1 : 0;
+      if (ao !== bo) return ao - bo;
+      return a.chapter.localeCompare(b.chapter, "vi");
+    });
+}
+
+/**
+ * Nhóm theo Sheet/nhóm ca (program) → chương → bài.
+ * Ví dụ: LỚP 12T1-2 / LỚP 12T3-4 / ÔN TẬP HỌC KÌ I.
+ */
+export function groupVideosByProgramAndChapter<
+  T extends {
+    chapter?: string | null;
+    topic?: string | null;
+    title: string;
+    program?: string | null;
+    order_index?: number;
+    record_part?: number | null;
+  }
+>(videos: T[]): VideoProgramGroup<T>[] {
+  const programMap = new Map<string, T[]>();
+
+  for (const v of videos) {
+    const program = normalizeProgramLabel(v.program);
+    if (!programMap.has(program)) programMap.set(program, []);
+    programMap.get(program)!.push(v);
+  }
+
+  return Array.from(programMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b, "vi"))
+    .map(([program, items]) => ({
+      program,
+      chapters: groupVideosByChapter(items),
+    }));
 }

@@ -5,6 +5,7 @@ import {
   extractYoutubeId,
   groupVideosByChapter,
   inferGradeFromProgram,
+  isOntapChapter,
   parseVideoImportTsv,
   toEmbedUrl,
   toThumbnailUrl,
@@ -43,6 +44,9 @@ assert(
 );
 assert(inferGradeFromProgram("LỚP 12T1-2") === 12, "grade from program");
 assert(inferGradeFromProgram("ÔN TẬP") === null, "no grade in program");
+assert(inferGradeFromProgram("ON_TAP_HK1_K12") === 12, "grade from ontap tab");
+assert(isOntapChapter("ÔN TẬP HỌC KÌ I") === true, "ontap chapter detect");
+assert(isOntapChapter("HÀM SỐ VÀ ĐỒ THỊ") === false, "normal chapter");
 
 console.log("\n3. parseVideoImportTsv flat");
 const tsv = [
@@ -82,7 +86,7 @@ assert(
   "multi RECORD same lesson"
 );
 
-console.log("\n5. groupVideosByChapter");
+console.log("\n5. groupVideosByChapter (ôn tập cuối)");
 const groups = groupVideosByChapter([
   {
     title: "Bài 1",
@@ -101,11 +105,37 @@ const groups = groupVideosByChapter([
     chapter: "Chương B",
     order_index: 3,
   },
+  {
+    title: "Đề HK1",
+    chapter: "ÔN TẬP HỌC KÌ I",
+    order_index: 4,
+  },
 ]);
-assert(groups.length === 2, "2 chapters");
+assert(groups.length === 3, "3 chapters");
 assert(groups[0].lessons[0].items.length === 2, "Bài 1 has 2 parts");
+assert(
+  groups[groups.length - 1].chapter.includes("ÔN TẬP"),
+  "ontap chapter last"
+);
 
-console.log("\n6. Empty / header only");
+console.log("\n6. Ôn tập sheet TSV");
+const ontap = parseVideoImportTsv(
+  [
+    "STT\tTIÊU ĐỀ BÀI / NỘI DUNG\tĐỀ BÀI\tĐÁP ÁN\tRECORD\tHANDOUT",
+    "1\tÔn đạo hàm\thttps://drive.google.com/a\thttps://drive.google.com/b\thttps://youtu.be/aaaaaaaaaaa\thttps://drive.google.com/c",
+    "2\tÔn nguyên hàm\thttps://drive.google.com/d\thttps://drive.google.com/e\thttps://youtu.be/bbbbbbbbbbb\thttps://drive.google.com/f",
+  ].join("\n"),
+  "ON_TAP_HK1_K12"
+);
+assert(ontap.format === "ontap_sheet", `format ontap (got ${ontap.format})`);
+assert(ontap.rows.length === 2, `2 ontap records (got ${ontap.rows.length})`);
+assert(ontap.rows.every((r) => r.grade === 12), "ontap grade 12 from tab");
+assert(
+  ontap.rows.every((r) => isOntapChapter(r.chapter)),
+  "ontap chapter from sheet name"
+);
+
+console.log("\n7. Empty / header only");
 const empty = parseVideoImportTsv("title\tyoutube_url\n");
 assert(empty.rows.length === 0, "no data rows");
 
