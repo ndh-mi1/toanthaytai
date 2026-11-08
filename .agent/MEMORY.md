@@ -408,15 +408,16 @@
 ---
 
 ### ADR-34: Kho Video bài giảng dùng chung (YouTube iframe + import Sheet) — Tuần 7
-- **Trạng thái:** Đã chốt (Accepted) — 2026-10-16 · **Cập nhật form Sheet thầy 2026-11-08** · **Supersede phạm vi theo lớp của ADR-07**
+- **Trạng thái:** Đã chốt (Accepted) — 2026-10-16 · **Form Sheet 2026-11-08** · **UX + comment 2026-11-09** · **Supersede phạm vi theo lớp của ADR-07**
 - **Quyết định:**
   1. **Dùng chung toàn trung tâm:** Bảng `videos` **không** gắn `class_id`. Mọi user đã đăng nhập xem video `is_published=true`; Admin/TA CRUD.
   2. **RECORD = YouTube only:** Lưu `video_url` + `youtube_id`; phát iframe. Không self-host video. Thumbnail `i.ytimg.com`.
   3. **Khớp Sheet thầy «BỘ RECORD»:** mỗi dòng RECORD → 1 row `videos`. Cột: `chapter` (CHƯƠNG HỌC), `title` (TIÊU ĐỀ BÀI HỌC), `de_bai_url` / `dap_an_url` / `handout_url` (Drive/PDF…), `record_part` (P1/P2/P3), `program` (tên tab Sheet, vd `LỚP 12T1-2`). `topic` ≈ `chapter` để lọc. `grade` suy từ tên tab.
-  4. **Import:** ưu tiên Excel xuất từ Google Sheet (đọc hyperlink); parser nhận header CHƯƠNG/TIÊU ĐỀ/ĐỀ BÀI/ĐÁP ÁN/RECORD/HANDOUT + forward-fill chương; nhiều cột RECORD hoặc nhiều dòng cùng bài. Fallback flat `title|youtube_url`. Mẫu `/api/videos/template`. Đồng bộ theo `youtube_id` (mặc định upsert).
-  5. **Portal:** nhóm theo chương → bài; hiện link Đề/Đáp án/Handout; nhiều RECORD cạnh nhau. Lọc khối / nhóm ca / chương.
-  6. **Migration:** `20261016_videos_shared_library.sql` + `20261108_videos_sheet_lessons.sql`.
-- **Lý do:** Sheet vận hành thật của thầy (Đại 12T1-2…) có chương, tài liệu và nhiều phần record — app phải import/hiển thị đúng logic đó.
+  4. **Import:** Excel hyperlink; parser CHƯƠNG/TIÊU ĐỀ/ĐỀ/ĐÁP ÁN/RECORD/HANDOUT + forward-fill; **reset forward-fill khi sang bài mới** (không kế thừa link trống). Sheet **ÔN TẬP** → 1 chương, luôn xếp cuối khối. Dedupe theo `youtube_id` (thêm mới + đồng bộ tài liệu). Bỏ cảnh báo thiếu RECORD. Mẫu `/api/videos/template`.
+  5. **Portal / Admin UX:** mục lục theo **khối 10/11/12** + accordion chương (ôn tập cuối); header HS «XEM RECORD BÀI GIẢNG»; tab Soon khác vẫn hiện (Coming soon) nhưng **không** sticky header (tránh đè nội dung). Player: video bên phải; cột trái Đề/Đáp án/Handout (+ Soon nếu thiếu link); **bình luận** dưới tài liệu.
+  6. **Comments:** bảng `video_comments` + API `GET/POST /api/videos/[id]/comments` (migration `20261109_video_comments.sql`).
+  7. **Migration:** `20261016_videos_shared_library.sql` + `20261108_videos_sheet_lessons.sql` + `20261109_video_comments.sql`.
+- **Lý do:** Sheet vận hành thật + trải nghiệm xem record/tài liệu/hỏi đáp trên Portal.
 - **Giữ từ ADR-07:** Không upload/host video trên Supabase Storage.
 
 ### ADR-35: Bàn điều khiển ca (Class Command Board) + mã HS `student_code`

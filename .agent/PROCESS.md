@@ -89,14 +89,15 @@ flowchart TD
 - [x] Chấm server-side (3 loại câu + barem Bộ GD&ĐT); khóa `submitted_at` — không làm lại.
 - API: `GET/POST /api/exams`, `POST .../start`, `PATCH .../autosave`, `POST .../submit`.
 
-### 4.4. Kho Video bài giảng dùng chung (Tuần 7 — ADR-34) — 🟢 ĐÃ ĐÓNG (2026-10-16) · form Sheet 2026-11-08
+### 4.4. Kho Video bài giảng dùng chung (Tuần 7 — ADR-34) — 🟢 ĐÃ ĐÓNG (2026-10-16) · Sheet 2026-11-08 · UX/comment 2026-11-09
 - [x] Schema `videos` không `class_id`; metadata `grade` / `topic` / `is_published` / `is_featured` / `youtube_id`.
 - [x] Form Sheet thầy: `chapter`, `de_bai_url`, `dap_an_url`, `handout_url`, `record_part`, `program` (+ migration `20261108_videos_sheet_lessons.sql`).
-- [x] Admin/TA: tab Video — CRUD, import Excel hyperlink / TSV, mẫu giống Sheet RECORD, upsert theo `youtube_id`.
+- [x] Admin/TA: tab Video — CRUD, import Excel hyperlink / TSV, mẫu RECORD, upsert theo `youtube_id`; sheet Ôn tập; xem thử player.
 - [x] Học sinh đã đăng nhập xem mọi video published (không cần enrollment lớp).
-- [x] Portal: nhóm chương → bài; link Đề/Đáp án/Handout; nhiều RECORD; lọc khối/nhóm ca/chương; iframe YouTube.
+- [x] Portal: lọc khối + accordion chương (ôn tập cuối); «XEM RECORD BÀI GIẢNG»; player trái tài liệu + comment / phải video.
+- [x] `video_comments` + `/api/videos/[id]/comments` (+ migration `20261109_video_comments.sql`).
 - [x] `scripts/verify_videos.ts` trong `test:audit`.
-- **Người dùng:** chạy `20261016_videos_shared_library.sql` + `20261108_videos_sheet_lessons.sql` trên Supabase.
+- **Người dùng:** chạy `20261016` + `20261108` + `20261109_video_comments.sql` trên Supabase (comments đã chạy OK 2026-11-09).
 
 ### 4.5. Dashboard Phân tích học lực & Leo Rank (Tuần 8 — ADR-32)
 - [ ] Tab Admin **«Phân tích»**: filter Khối × Mức × Lớp; KPI tổng; bảng xếp hạng cohort.

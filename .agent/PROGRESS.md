@@ -2,8 +2,8 @@
 
 > **Dự án:** Hệ thống Quản lý Lớp học Thêm Multi-Class (7-8 lớp × ~50 học sinh)  
 > **Lộ trình:** 8 tuần phát triển  
-> **Trạng thái hiện tại:** **Tuần 1→7 HOÀN THÀNH.** Ops ADR-35 Phase 1–2 ĐÓNG. Video khớp Sheet thầy (ADR-34 cập nhật). **Kế tiếp: Tuần 8 Analytics (ADR-32).**  
-> **Cập nhật lần cuối:** 2026-11-08 (Phiên 20: Video form Sheet RECORD)
+> **Trạng thái hiện tại:** **Tuần 1→7 HOÀN THÀNH.** ADR-34 UX+comment đóng 2026-11-09. Ops ADR-35 Phase 1–2 ĐÓNG. **Kế tiếp: Tuần 8 Analytics (ADR-32).**  
+> **Cập nhật lần cuối:** 2026-11-09 (Phiên 21: Video UX/comment + dọn data/TK + login/portal)
 
 ---
 
@@ -19,7 +19,7 @@
 | **Bổ sung 2** | **Import Word/PDF:** Nạp trực tiếp đề thi từ file Word (.docx) & PDF (.pdf) (ADR-20) | 🟢 **Hoàn thành** | Soft crop `box_2d`; HITL chính (ADR-22/25) |
 | **Bổ sung 3** | **Đăng ký tư vấn Landing → Admin/TA** | 🟢 **Hoàn thành** | Bảng `consultation_leads` + tab Đăng ký (ADR-26) |
 | **Tuần 6** | **Kiểm tra trên lớp:** Giờ thi server-side, autosave jsonb, tự thu bài | 🟢 **Hoàn thành** | ADR-04; API exams + Admin/Portal UI |
-| **Tuần 7** | **Kho Video dùng chung:** YouTube iframe + import Sheet | 🟢 **Hoàn thành** | ADR-34 (supersede theo lớp của ADR-07) |
+| **Tuần 7** | **Kho Video dùng chung:** YouTube iframe + import Sheet | 🟢 **Hoàn thành** | ADR-34 · Sheet + ôn tập · player/comment · migration `20261109` |
 | **Tuần 8** | **Dashboard Phân tích & Leo Rank** | 🟡 *Plan đã chốt* | ADR-32: composite 20/40/40; BXH `grade×level`; mạnh/yếu/trend |
 | **Ops** | **Bàn điều khiển ca + Import Sheet** | 🟢 Phase 1–2 | ADR-35; branch `cursor/class-command-board` (cần merge `main` / deploy) |
 
@@ -115,13 +115,14 @@
 - [x] Chấm điểm server-side (barem Bộ GD&ĐT / reuse `gradeHomeworkSubmission`).
 - [x] Khóa bài thi sau khi nộp (`submitted_at`; unique exam+student; không làm lại).
 
-### Tuần 7: Kho Video bài giảng dùng chung (ADR-34) — 🟢 ĐÓNG 2026-10-16
+### Tuần 7: Kho Video bài giảng dùng chung (ADR-34) — 🟢 ĐÓNG 2026-10-16 · UX 2026-11-09
 - [x] Migration bỏ `class_id`; thêm `youtube_id`, `grade`, `topic`, `is_published`, `is_featured`, `video_views`.
 - [x] Helpers + Excel mẫu + parse TSV/Sheet; API CRUD + import + template + view.
-- [x] Admin tab **Video bài giảng** (`VideosTab`): CRUD, import wizard, preview iframe.
-- [x] Portal `VideoLibrary`: lọc, card thumbnail, player mobile, bottom nav, deep-link `?video=`.
+- [x] Admin tab **Bài giảng** (`VideosTab`): CRUD, import Sheet/ôn tập, dedupe `youtube_id`, xem thử player.
+- [x] Portal `VideoLibrary`: khối + accordion chương; «XEM RECORD BÀI GIẢNG»; player tài liệu trái + comment; deep-link `?video=`.
+- [x] `video_comments` + API comments; migration `20261109_video_comments.sql` (**đã chạy**).
 - [x] `verify_videos.ts` + ADR-34 / PROCESS DoD.
-- [ ] **Người dùng chạy** `supabase/migrations/20261016_videos_shared_library.sql` trên Supabase.
+- [x] **Người dùng chạy** `20261016` + `20261108` + `20261109` (comments OK 2026-11-09).
 
 ### Tuần 8: Dashboard Phân tích học lực & Leo Rank (ADR-32) — PLAN ĐÃ CHỐT 2026-10-08
 - [ ] Helper `analytics-helpers.ts`: composite, nhãn mạnh/yếu, trend 4 tuần, rank cohort.
@@ -537,7 +538,28 @@
   - Parser Sheet thầy (hyperlink Excel + forward-fill chương + multi RECORD); mẫu template mới; Portal nhóm chương→bài.
   - ADR-34 / PROCESS §4.4 / `verify_videos` 26 PASS.
 - **Người dùng cần:** chạy SQL migration mới trên Supabase; xuất Sheet → Excel rồi Import (giữ link).
-- **Trạng thái:** 🟡 chờ commit/push + migration production.
+- **Trạng thái:** 🟢 Đóng (tiếp tục polish Phiên 21).
 - **Phiên sau:** Tuần 8 Analytics (ADR-32) hoặc pilot import Sheet Record thật.
+
+### Phiên 21: Video UX + Comment + Dọn môi trường + Login/Portal — Kết phiên
+- **Thời gian:** 2026-11-09
+- **Mục tiêu:**
+  1. Hoàn thiện player Portal (tài liệu trái + bình luận) và copy Admin/HS.
+  2. Nhóm mục lục theo khối + chương ôn tập cuối; fix import (dedupe, không kế thừa link trống).
+  3. Dọn data test / tài khoản cũ; siết login + bỏ sticky header Portal.
+- **Việc đã hoàn thành:**
+  - **Video:** `video_comments` + `GET/POST /api/videos/[id]/comments`; player trái Đề/Đáp án/Handout + comment, phải iframe; Admin xem thử cùng layout tài liệu.
+  - **UX copy:** Portal «XEM RECORD BÀI GIẢNG»; bỏ mô tả Import Excel / «Ôn tập ở cuối» trên Admin header; tab Soon **giữ UI** (không xóa tab).
+  - **Import/parser:** sheet Ôn tập; chương ôn tập xếp cuối; sync materials theo `youtube_id`; Soon chip khi thiếu link.
+  - **Ops data:** wipe 68 user cũ (giữ `tai.nguyenduc` + `huy.nguyendinh`); wipe data Lớp (4) / BTVN / Thi / Điểm danh / Leads; scripts `create-accounts`, `wipe-old-users`, `wipe-soon-domain-data`.
+  - **Login:** bỏ chữ thừa (role / đuôi email / quên MK); siết tỉ lệ card.
+  - **Portal:** bỏ `sticky` header (tránh nền trong suốt đè nội dung khi cuộn) — Admin vốn không sticky.
+- **Commit `main` (đã push):** `fcaf029` → `e089260` (comments/player, wipe scripts, restore Soon tabs, login, sticky fix).
+- **Tài khoản sống:** Admin `tai.nguyenduc` / `Hbcbt5RK` · HS `huy.nguyendinh` / `7heSLmx2` (xem `TAI_KHOAN_TEST.md`).
+- **Trạng thái:** 🟢 **Kết phiên** · Tuần 7 UX+comment ĐÓNG trên `main`.
+- **Phiên sau (ưu tiên):**
+  1. **Tuần 8 Analytics** (ADR-32).
+  2. Pilot import Sheet Record thật + smoke comment trên production.
+  3. Merge/deploy ADR-35 Command Board nếu production còn thiếu; cron ADR-06.
 
 
