@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   ExternalLink,
   FileText,
@@ -91,6 +92,9 @@ export default function VideoLibrary({
   const [grade, setGrade] = useState<"all" | "10" | "11" | "12">("all");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
+  const [expandedChapters, setExpandedChapters] = useState<Set<string>>(
+    () => new Set()
+  );
   const [active, setActive] = useState<PortalVideo | null>(null);
   const [activeSiblings, setActiveSiblings] = useState<PortalVideo[]>([]);
 
@@ -98,6 +102,9 @@ export default function VideoLibrary({
 
   useEffect(() => {
     onPlayerOpenChange?.(!!active);
+    return () => {
+      onPlayerOpenChange?.(false);
+    };
   }, [active, onPlayerOpenChange]);
 
   const load = useCallback(async () => {
@@ -154,9 +161,27 @@ export default function VideoLibrary({
       return;
     }
     if (!selectedKey || !allLessons.some((l) => l.key === selectedKey)) {
-      setSelectedKey(allLessons[0].key);
+      const first = allLessons[0];
+      setSelectedKey(first.key);
+      setExpandedChapters((prev) => {
+        if (prev.has(first.chapter)) return prev;
+        const next = new Set(prev);
+        next.add(first.chapter);
+        return next;
+      });
     }
   }, [allLessons, selectedKey]);
+
+  // Mở module chứa bài đang chọn
+  useEffect(() => {
+    if (!selectedLesson) return;
+    setExpandedChapters((prev) => {
+      if (prev.has(selectedLesson.chapter)) return prev;
+      const next = new Set(prev);
+      next.add(selectedLesson.chapter);
+      return next;
+    });
+  }, [selectedLesson]);
 
   async function recordView(id: string) {
     try {
@@ -196,6 +221,7 @@ export default function VideoLibrary({
     if (lesson) {
       setSelectedKey(lesson.key);
       setMobileShowDetail(true);
+      setExpandedChapters((prev) => new Set(prev).add(lesson.chapter));
       openPlayer(found, lesson.items);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -206,6 +232,15 @@ export default function VideoLibrary({
     setMobileShowDetail(true);
   };
 
+  const toggleChapter = (chapter: string) => {
+    setExpandedChapters((prev) => {
+      const next = new Set(prev);
+      if (next.has(chapter)) next.delete(chapter);
+      else next.add(chapter);
+      return next;
+    });
+  };
+
   const head = selectedLesson?.items[0];
 
   return (
@@ -213,7 +248,6 @@ export default function VideoLibrary({
       <PortalSectionHeader
         label="Học trên video"
         title="Bài giảng"
-        description="Chọn bài ở menu trái → xem RECORD và mở đề / đáp án / handout."
         dotColor="indigo"
       />
 
@@ -272,7 +306,7 @@ export default function VideoLibrary({
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[28rem]">
-          {/* Menu trái */}
+          {/* Menu trái — module (chương) xổ xuống */}
           <aside
             className={`lg:col-span-4 xl:col-span-3 ${
               mobileShowDetail ? "hidden lg:flex" : "flex"
@@ -280,64 +314,84 @@ export default function VideoLibrary({
           >
             <div className="px-3 py-2.5 border-b border-border bg-veil shrink-0">
               <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-                Mục lục · {allLessons.length} bài
+                Mục lục · {grouped.length} module · {allLessons.length} bài
               </p>
             </div>
             <nav className="flex-1 overflow-y-auto overscroll-contain">
-              {grouped.map((block) => (
-                <div key={block.chapter} className="border-b border-border-subtle last:border-0">
-                  <div className="sticky top-0 z-[1] px-3 py-2 bg-veil/95 backdrop-blur-sm border-b border-border-subtle">
-                    <p className="font-mono text-[10px] font-bold text-indigo uppercase tracking-wide truncate">
-                      {block.chapter}
-                    </p>
-                  </div>
-                  <ul>
-                    {block.lessons.map((lesson, idx) => {
-                      const selected = lesson.key === selectedKey;
-                      const watched = lesson.items.some((i) => i.watched_today);
-                      return (
-                        <li key={lesson.key}>
-                          <button
-                            type="button"
-                            onClick={() => selectLesson(lesson.key)}
-                            className={`w-full text-left px-3 py-3 flex gap-2 items-start border-l-[3px] transition-colors ${
-                              selected
-                                ? "bg-indigo/5 border-l-indigo"
-                                : "border-l-transparent hover:bg-veil/60"
-                            }`}
-                          >
-                            <span className="font-mono text-[10px] font-bold text-ink-muted w-5 shrink-0 pt-0.5">
-                              {idx + 1}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span
-                                className={`block font-sans text-sm leading-snug line-clamp-2 ${
+              {grouped.map((block) => {
+                const open = expandedChapters.has(block.chapter);
+                return (
+                  <div
+                    key={block.chapter}
+                    className="border-b border-border-subtle last:border-0"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleChapter(block.chapter)}
+                      className="w-full sticky top-0 z-[1] px-3 py-3 bg-veil/95 backdrop-blur-sm border-b border-border-subtle flex items-center gap-2 text-left hover:bg-veil"
+                      aria-expanded={open}
+                    >
+                      {open ? (
+                        <ChevronDown className="w-4 h-4 text-indigo shrink-0" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-mono text-[10px] font-bold text-indigo uppercase tracking-wide truncate">
+                          {block.chapter}
+                        </span>
+                        <span className="font-mono text-[10px] text-ink-muted">
+                          {block.lessons.length} bài
+                        </span>
+                      </span>
+                    </button>
+                    {open && (
+                      <ul>
+                        {block.lessons.map((lesson, idx) => {
+                          const selected = lesson.key === selectedKey;
+                          const watched = lesson.items.some(
+                            (i) => i.watched_today
+                          );
+                          return (
+                            <li key={lesson.key}>
+                              <button
+                                type="button"
+                                onClick={() => selectLesson(lesson.key)}
+                                className={`w-full text-left px-3 py-3 flex gap-2 items-start border-l-[3px] transition-colors ${
                                   selected
-                                    ? "font-bold text-ink"
-                                    : "font-medium text-ink"
+                                    ? "bg-indigo/5 border-l-indigo"
+                                    : "border-l-transparent hover:bg-veil/60"
                                 }`}
                               >
-                                {lesson.title}
-                              </span>
-                              <span className="font-mono text-[10px] text-ink-muted mt-0.5 block">
-                                {lesson.items.length > 1
-                                  ? `${lesson.items.length} phần`
-                                  : "1 record"}
-                                {watched ? " · đã xem" : ""}
-                              </span>
-                            </span>
-                            <ChevronRight
-                              className={`w-4 h-4 shrink-0 mt-0.5 ${
-                                selected ? "text-indigo" : "text-ink-muted"
-                              }`}
-                            />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
+                                <span className="font-mono text-[10px] font-bold text-ink-muted w-5 shrink-0 pt-0.5">
+                                  {idx + 1}
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span
+                                    className={`block font-sans text-sm leading-snug line-clamp-2 ${
+                                      selected
+                                        ? "font-bold text-ink"
+                                        : "font-medium text-ink"
+                                    }`}
+                                  >
+                                    {lesson.title}
+                                  </span>
+                                  <span className="font-mono text-[10px] text-ink-muted mt-0.5 block">
+                                    {lesson.items.length > 1
+                                      ? `${lesson.items.length} phần`
+                                      : "1 record"}
+                                    {watched ? " · đã xem" : ""}
+                                  </span>
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
             </nav>
           </aside>
 
@@ -359,7 +413,9 @@ export default function VideoLibrary({
                     Mục lục
                   </button>
                   <div className="flex flex-wrap gap-1.5">
-                    <MicroLabel dotColor="indigo">{selectedLesson.chapter}</MicroLabel>
+                    <MicroLabel dotColor="indigo">
+                      {selectedLesson.chapter}
+                    </MicroLabel>
                     {head.program && (
                       <MicroLabel dotColor="halo">{head.program}</MicroLabel>
                     )}
@@ -385,11 +441,11 @@ export default function VideoLibrary({
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+                <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                     Record
                   </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-4">
                     {selectedLesson.items.map((v) => {
                       const yid =
                         v.youtube_id || extractYoutubeId(v.video_url) || "";
@@ -400,30 +456,25 @@ export default function VideoLibrary({
                           key={v.id}
                           type="button"
                           onClick={() => openPlayer(v, selectedLesson.items)}
-                          className="group flex gap-0 rounded-card-sm border border-border overflow-hidden text-left hover:border-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo bg-veil/40"
+                          className="group rounded-card border border-border overflow-hidden text-left hover:border-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo bg-veil/30"
                         >
-                          <div className="relative w-32 sm:w-40 shrink-0 aspect-video bg-ink/5">
+                          <div className="relative w-full aspect-video bg-ink/5">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={thumb}
                               alt=""
                               className="w-full h-full object-cover"
                             />
-                            <span className="absolute inset-0 flex items-center justify-center bg-ink/30 group-hover:bg-ink/40">
-                              <span className="w-11 h-11 rounded-full bg-indigo text-paper-white border border-border flex items-center justify-center">
-                                <Play className="w-4 h-4 fill-current ml-0.5" />
+                            <span className="absolute inset-0 flex items-center justify-center bg-ink/25 group-hover:bg-ink/40 transition-colors">
+                              <span className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-indigo text-paper-white border border-border flex items-center justify-center shadow-editorial">
+                                <Play className="w-6 h-6 fill-current ml-0.5" />
                               </span>
                             </span>
-                          </div>
-                          <div className="flex-1 min-w-0 px-3 py-2.5 flex flex-col justify-center">
-                            <span className="font-mono text-[10px] font-bold uppercase text-indigo">
-                              {multi
-                                ? `Phần ${v.record_part || 1}`
-                                : "Xem video"}
-                            </span>
-                            <span className="font-sans text-sm font-semibold text-ink">
-                              Bấm để phát
-                            </span>
+                            {multi && (
+                              <span className="absolute top-3 left-3 px-2.5 py-1 rounded-pill bg-ink/80 text-paper-white font-mono text-[11px] font-bold">
+                                Phần {v.record_part || 1}
+                              </span>
+                            )}
                           </div>
                         </button>
                       );
@@ -447,11 +498,11 @@ export default function VideoLibrary({
 
       {active && (
         <div
-          className="fixed inset-0 z-[60] bg-ink/60 backdrop-blur-sm flex items-stretch sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[60] bg-ink/60 backdrop-blur-sm flex items-stretch sm:items-center justify-center p-0 sm:p-3"
           role="dialog"
           aria-modal="true"
         >
-          <div className="portal-modal-sheet w-full max-w-3xl max-h-[100dvh] sm:max-h-[92vh] flex flex-col bg-paper-white sm:rounded-card-lg border-0 sm:border border-border shadow-editorial overflow-hidden">
+          <div className="portal-modal-sheet w-full max-w-6xl max-h-[100dvh] sm:max-h-[96vh] flex flex-col bg-paper-white sm:rounded-card-lg border-0 sm:border border-border shadow-editorial overflow-hidden">
             <div className="p-3 sm:p-4 border-b border-border flex items-start justify-between gap-3 shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))]">
               <div className="min-w-0 flex-1 space-y-1">
                 {(active.chapter || active.topic) && (
@@ -493,19 +544,19 @@ export default function VideoLibrary({
                 ))}
               </div>
             )}
-            <div className="bg-ink aspect-video w-full shrink-0">
+            <div className="bg-ink w-full shrink-0 aspect-video sm:min-h-[min(70vh,720px)] sm:aspect-auto sm:flex-1">
               <iframe
                 key={active.id}
                 title={active.title}
                 src={`${toEmbedUrl(
                   active.youtube_id || extractYoutubeId(active.video_url) || ""
                 )}?playsinline=1&rel=0`}
-                className="w-full h-full"
+                className="w-full h-full min-h-[220px]"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />
             </div>
-            <div className="p-3 sm:p-4 border-t border-border flex flex-wrap gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="p-3 sm:p-4 border-t border-border flex flex-wrap gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0">
               <MaterialChip href={active.de_bai_url} label="Đề bài" />
               <MaterialChip href={active.dap_an_url} label="Đáp án" />
               <MaterialChip href={active.handout_url} label="Handout" />

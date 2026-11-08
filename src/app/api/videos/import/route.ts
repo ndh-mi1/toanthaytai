@@ -112,14 +112,54 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    if (rows.length === 0 && !preview) {
+      return NextResponse.json(
+        { error: "Không có dòng hợp lệ để import.", errors, format },
+        { status: 400 }
+      );
+    }
+
+    // Nhận diện youtube_id đã có trong DB → bỏ qua, chỉ thêm bản mới
+    const youtubeIds = Array.from(
+      new Set(rows.map((r) => r.youtube_id).filter(Boolean))
+    );
+    const existingIds = new Set<string>();
+    const CHUNK = 200;
+    for (let i = 0; i < youtubeIds.length; i += CHUNK) {
+      const chunk = youtubeIds.slice(i, i + CHUNK);
+      const { data: existingRows, error: existErr } = await adminSupabase
+        .from("videos")
+        .select("youtube_id")
+        .in("youtube_id", chunk);
+      if (existErr) {
+        console.error("Import existing lookup:", existErr);
+        return NextResponse.json(
+          { error: "Không kiểm tra được video đã import: " + existErr.message },
+          { status: 500 }
+        );
+      }
+      for (const row of existingRows || []) {
+        if (row.youtube_id) existingIds.add(row.youtube_id);
+      }
+    }
+
+    const rowsWithStatus = rows.map((row) => ({
+      ...row,
+      already_imported: existingIds.has(row.youtube_id),
+    }));
+    const alreadyCount = rowsWithStatus.filter((r) => r.already_imported).length;
+    const newCount = rowsWithStatus.length - alreadyCount;
+
     if (preview) {
       return NextResponse.json({
         preview: true,
         format,
-        rows,
+        rows: rowsWithStatus,
         errors,
         valid_count: rows.length,
         error_count: errors.length,
+        already_imported_count: alreadyCount,
+        new_count: newCount,
       });
     }
 
@@ -131,60 +171,51 @@ export async function POST(req: NextRequest) {
     }
 
     let inserted = 0;
-    let updated = 0;
+    let skipped = 0;
     const importErrors: { rowNumber: number; message: string }[] = [...errors];
 
-    if (mode === "upsert") {
-      for (const row of rows) {
-        const payload = rowPayload(row, user.id);
-        const { data: existing } = await adminSupabase
+    const toInsert = rows.filter((row) => {
+      if (existingIds.has(row.youtube_id)) {
+        skipped += 1;
+        return false;
+      }
+      return true;
+    });
+
+    // mode insert|upsert đều chỉ thêm mới (không update / không nhân bản)
+    void mode;
+    if (toInsert.length > 0) {
+      const payloads = toInsert.map((row) => rowPayload(row, user.id));
+      const BATCH = 50;
+      for (let i = 0; i < payloads.length; i += BATCH) {
+        const batch = payloads.slice(i, i + BATCH);
+        const { data, error } = await adminSupabase
           .from("videos")
-          .select("id")
-          .eq("youtube_id", row.youtube_id)
-          .maybeSingle();
-
-        if (existing?.id) {
-          const { error } = await adminSupabase
-            .from("videos")
-            .update(payload)
-            .eq("id", existing.id);
-          if (error) {
-            importErrors.push({ rowNumber: row.rowNumber, message: error.message });
-          } else {
-            updated += 1;
-          }
-        } else {
-          const { error } = await adminSupabase.from("videos").insert(payload);
-          if (error) {
-            importErrors.push({ rowNumber: row.rowNumber, message: error.message });
-          } else {
-            inserted += 1;
-          }
+          .insert(batch)
+          .select("id");
+        if (error) {
+          console.error("Import insert batch:", error);
+          return NextResponse.json(
+            {
+              error: "Import thất bại: " + error.message,
+              inserted,
+              skipped,
+              errors: importErrors,
+            },
+            { status: 500 }
+          );
         }
+        inserted += data?.length || 0;
       }
-    } else {
-      const payloads = rows.map((row) => rowPayload(row, user.id));
-      const { data, error } = await adminSupabase
-        .from("videos")
-        .insert(payloads)
-        .select("id");
-
-      if (error) {
-        console.error("Import insert batch:", error);
-        return NextResponse.json(
-          { error: "Import thất bại: " + error.message, errors: importErrors },
-          { status: 500 }
-        );
-      }
-      inserted = data?.length || 0;
     }
 
     return NextResponse.json({
       success: true,
-      mode,
+      mode: "skip_existing",
       format,
       inserted,
-      updated,
+      updated: 0,
+      skipped,
       valid_count: rows.length,
       errors: importErrors,
     });

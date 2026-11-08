@@ -76,11 +76,15 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
   const [submitting, setSubmitting] = useState(false);
 
   const [showImport, setShowImport] = useState(false);
-  const [previewRows, setPreviewRows] = useState<VideoImportRow[]>([]);
+  const [previewRows, setPreviewRows] = useState<
+    (VideoImportRow & { already_imported?: boolean })[]
+  >([]);
   const [previewErrors, setPreviewErrors] = useState<
     { rowNumber: number; message: string }[]
   >([]);
   const [importing, setImporting] = useState(false);
+  const previewNewCount = previewRows.filter((r) => !r.already_imported).length;
+  const previewSkipCount = previewRows.filter((r) => r.already_imported).length;
 
   const loadVideos = useCallback(async () => {
     setLoading(true);
@@ -239,7 +243,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
       if (!res.ok) throw new Error(data.error || "Import thất bại");
       setMsg({
         type: "success",
-        text: `Đồng bộ xong: +${data.inserted || 0} mới · cập nhật ${data.updated || 0}.`,
+        text: `Import xong: +${data.inserted || 0} mới · bỏ qua ${data.skipped || 0} đã có.`,
       });
       setShowImport(false);
       setPreviewRows([]);
@@ -647,7 +651,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
               <ol className="font-sans text-xs text-ink-secondary space-y-1.5 list-decimal list-inside leading-relaxed">
                 <li>Google Sheet → File → Tải về → Excel (.xlsx)</li>
                 <li>Upload file bên dưới (giữ hyperlink RECORD / Đề / Đáp án)</li>
-                <li>Xem trước → Đồng bộ theo youtube_id (không nhân đôi)</li>
+                <li>Xem trước → Chỉ thêm video mới (bỏ qua youtube_id đã import)</li>
               </ol>
 
               <div className="flex flex-wrap gap-2">
@@ -679,6 +683,10 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                 <div className="space-y-2">
                   <p className="font-mono text-xs font-bold text-ink">
                     Hợp lệ: {previewRows.length}
+                    {previewNewCount > 0 ? ` · Mới: ${previewNewCount}` : ""}
+                    {previewSkipCount > 0
+                      ? ` · Đã có: ${previewSkipCount}`
+                      : ""}
                     {previewErrors.length > 0
                       ? ` · Cảnh báo: ${previewErrors.length}`
                       : ""}
@@ -697,6 +705,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                       <table className="w-full text-left font-mono text-[11px]">
                         <thead className="bg-veil sticky top-0">
                           <tr>
+                            <th className="p-2">TT</th>
                             <th className="p-2">Chương</th>
                             <th className="p-2">Bài</th>
                             <th className="p-2">P</th>
@@ -707,8 +716,13 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                           {previewRows.map((r, i) => (
                             <tr
                               key={`${r.youtube_id}-${i}`}
-                              className="border-t border-border-subtle"
+                              className={`border-t border-border-subtle ${
+                                r.already_imported ? "opacity-55 bg-veil/40" : ""
+                              }`}
                             >
+                              <td className="p-2 whitespace-nowrap">
+                                {r.already_imported ? "Đã có" : "Mới"}
+                              </td>
                               <td className="p-2 truncate max-w-[120px]">
                                 {r.chapter || "—"}
                               </td>
@@ -738,13 +752,15 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                 </button>
                 <button
                   type="button"
-                  disabled={importing || previewRows.length === 0}
+                  disabled={importing || previewNewCount === 0}
                   onClick={confirmImport}
                   className="flex-1 py-3 rounded-card-sm bg-indigo text-paper-white border border-border font-mono text-xs font-bold disabled:opacity-50"
                 >
                   {importing
-                    ? "Đang đồng bộ…"
-                    : `Đồng bộ (${previewRows.length})`}
+                    ? "Đang import…"
+                    : previewNewCount === 0
+                      ? "Không có bản mới"
+                      : `Thêm ${previewNewCount} mới`}
                 </button>
               </div>
             </div>
