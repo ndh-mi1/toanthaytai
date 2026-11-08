@@ -523,7 +523,7 @@ export default function VideoLibrary({
           role="dialog"
           aria-modal="true"
         >
-          <div className="portal-modal-sheet w-full max-w-6xl max-h-[100dvh] sm:max-h-[96vh] flex flex-col bg-paper-white sm:rounded-card-lg border-0 sm:border border-border shadow-editorial overflow-hidden">
+          <div className="portal-modal-sheet w-full max-w-5xl max-h-[100dvh] sm:max-h-[92vh] flex flex-col bg-paper-white sm:rounded-card-lg border-0 sm:border border-border shadow-editorial overflow-hidden">
             <div className="p-3 sm:p-4 border-b border-border flex items-start justify-between gap-3 shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))]">
               <div className="min-w-0 flex-1 space-y-1">
                 {(active.chapter || active.topic) && (
@@ -545,7 +545,7 @@ export default function VideoLibrary({
               </button>
             </div>
             {activeSiblings.length > 1 && (
-              <div className="px-3 py-2 border-b border-border bg-veil flex gap-2 overflow-x-auto">
+              <div className="px-3 py-2 border-b border-border bg-veil flex gap-2 overflow-x-auto shrink-0">
                 {activeSiblings.map((s) => (
                   <button
                     key={s.id}
@@ -565,7 +565,7 @@ export default function VideoLibrary({
                 ))}
               </div>
             )}
-            <div className="relative w-full bg-ink aspect-video shrink-0">
+            <div className="relative w-full bg-ink aspect-video max-h-[min(52vh,480px)] shrink-0">
               <iframe
                 key={active.id}
                 title={active.title}
@@ -577,7 +577,7 @@ export default function VideoLibrary({
                 allowFullScreen
               />
             </div>
-            <div className="p-3 sm:p-4 border-t border-border flex flex-wrap gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0">
+            <div className="p-3 sm:p-4 border-t border-border flex flex-wrap gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 bg-paper-white">
               <MaterialChip href={active.de_bai_url} label="Đề bài" />
               <MaterialChip href={active.dap_an_url} label="Đáp án" />
               <MaterialChip href={active.handout_url} label="Handout" />

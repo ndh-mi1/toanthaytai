@@ -131,15 +131,40 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const formatted = list.map((v) => ({
-      ...v,
-      youtube_id: v.youtube_id || extractYoutubeId(v.video_url) || "",
-      thumbnail_url: toThumbnailUrl(
-        v.youtube_id || extractYoutubeId(v.video_url) || ""
-      ),
-      view_count: viewCounts[v.id] || 0,
-      watched_today: watchedToday.has(v.id),
-    }));
+    const isStaff = role === "admin" || role === "ta";
+    const formatted = list.map((v) => {
+      const base = {
+        id: v.id,
+        title: v.title,
+        video_url: v.video_url,
+        youtube_id: v.youtube_id || extractYoutubeId(v.video_url) || "",
+        description: v.description,
+        grade: v.grade,
+        topic: v.topic,
+        chapter: v.chapter,
+        de_bai_url: v.de_bai_url,
+        dap_an_url: v.dap_an_url,
+        handout_url: v.handout_url,
+        record_part: v.record_part,
+        program: v.program,
+        order_index: v.order_index,
+        is_featured: v.is_featured,
+        thumbnail_url: toThumbnailUrl(
+          v.youtube_id || extractYoutubeId(v.video_url) || ""
+        ),
+        watched_today: watchedToday.has(v.id),
+      };
+      // Học sinh chỉ xem — không trả field quản trị
+      if (!isStaff) return base;
+      return {
+        ...base,
+        is_published: v.is_published,
+        created_by: v.created_by,
+        created_at: v.created_at,
+        updated_at: v.updated_at,
+        view_count: viewCounts[v.id] || 0,
+      };
+    });
 
     const chapters = Array.from(
       new Set(

@@ -41,7 +41,9 @@ export async function GET(
 
     const { data, error } = await adminSupabase
       .from("videos")
-      .select("*")
+      .select(
+        "id, title, video_url, youtube_id, description, grade, topic, chapter, de_bai_url, dap_an_url, handout_url, record_part, program, order_index, is_published, is_featured, created_by, created_at, updated_at"
+      )
       .eq("id", params.id)
       .maybeSingle();
 
@@ -49,8 +51,20 @@ export async function GET(
       return NextResponse.json({ error: "Không tìm thấy video." }, { status: 404 });
     }
 
-    if (!data.is_published && role !== "admin" && role !== "ta") {
+    const isStaff = role === "admin" || role === "ta";
+    if (!data.is_published && !isStaff) {
       return NextResponse.json({ error: "Video chưa được đăng." }, { status: 404 });
+    }
+
+    if (!isStaff) {
+      const {
+        is_published: _p,
+        created_by: _c,
+        created_at: _ca,
+        updated_at: _ua,
+        ...publicVideo
+      } = data;
+      return NextResponse.json({ video: publicVideo });
     }
 
     return NextResponse.json({ video: data });

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   CheckCircle,
@@ -92,6 +92,8 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
   );
   const [active, setActive] = useState<VideoRow | null>(null);
   const [activeSiblings, setActiveSiblings] = useState<VideoRow[]>([]);
+  /** Chọn chương có sẵn hoặc nhập chương mới */
+  const [chapterMode, setChapterMode] = useState<"existing" | "new">("new");
   const previewNewCount = previewRows.filter((r) => !r.already_imported).length;
   const previewSkipCount = previewRows.filter((r) => r.already_imported).length;
 
@@ -138,19 +140,47 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
 
   const grouped = groupVideosByChapter(videos);
 
+  const existingChapters = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          videos
+            .map((v) => (v.chapter || v.topic || "").trim())
+            .filter(Boolean)
+        )
+      ).sort((a, b) => a.localeCompare(b, "vi")),
+    [videos]
+  );
+
+  const existingPrograms = useMemo(
+    () =>
+      Array.from(
+        new Set(videos.map((v) => (v.program || "").trim()).filter(Boolean))
+      ).sort((a, b) => a.localeCompare(b, "vi")),
+    [videos]
+  );
+
   const openCreate = () => {
     setEditingId(null);
-    setForm(emptyForm);
+    const firstChapter = existingChapters[0] || "";
+    const firstProgram = existingPrograms[0] || "";
+    setForm({
+      ...emptyForm,
+      chapter: firstChapter,
+      program: firstProgram,
+    });
+    setChapterMode(firstChapter ? "existing" : "new");
     setShowForm(true);
   };
 
   const openEdit = (v: VideoRow) => {
     setEditingId(v.id);
+    const chapter = v.chapter || v.topic || "";
     setForm({
       title: v.title,
       video_url: v.video_url,
       grade: v.grade ? (String(v.grade) as "10" | "11" | "12") : "",
-      chapter: v.chapter || v.topic || "",
+      chapter,
       de_bai_url: v.de_bai_url || "",
       dap_an_url: v.dap_an_url || "",
       handout_url: v.handout_url || "",
@@ -158,6 +188,9 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
       program: v.program || "",
       is_published: v.is_published,
     });
+    setChapterMode(
+      chapter && existingChapters.includes(chapter) ? "existing" : "new"
+    );
     setShowForm(true);
   };
 
@@ -166,7 +199,13 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
     setSubmitting(true);
     setMsg(null);
     try {
-      const chapter = form.chapter.trim() || null;
+      const chapter = form.chapter.trim();
+      if (!chapter) {
+        throw new Error("Chọn hoặc nhập Chương học.");
+      }
+      if (!form.title.trim() || !form.video_url.trim()) {
+        throw new Error("Thiếu tiêu đề bài hoặc link RECORD.");
+      }
       const payload = {
         title: form.title.trim(),
         video_url: form.video_url.trim(),
@@ -540,14 +579,19 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
         </div>
       )}
 
-      {/* Form sửa / thêm 1 record */}
+      {/* Form sửa / thêm 1 record — khớp cột Excel mẫu */}
       {showForm && (
         <div className="fixed inset-0 z-50 bg-ink/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-lg bg-paper-white rounded-t-card-lg sm:rounded-card-lg border border-border shadow-editorial max-h-[92dvh] overflow-y-auto">
-            <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between sticky top-0 bg-paper-white">
-              <h3 className="font-display font-bold text-lg text-ink">
-                {editingId ? "Sửa record" : "Thêm 1 record"}
-              </h3>
+          <div className="w-full max-w-xl bg-paper-white rounded-t-card-lg sm:rounded-card-lg border border-border shadow-editorial max-h-[92dvh] overflow-y-auto">
+            <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between sticky top-0 bg-paper-white z-10">
+              <div>
+                <h3 className="font-display font-bold text-lg text-ink">
+                  {editingId ? "Sửa record" : "Thêm 1 record"}
+                </h3>
+                <p className="font-mono text-[10px] text-ink-muted mt-0.5">
+                  Cột giống Excel: Chương · Tiêu đề · Đề · Đáp án · RECORD · Handout
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
@@ -557,21 +601,133 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
               </button>
             </div>
             <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4">
+              {/* CHƯƠNG HỌC */}
+              <div className="space-y-2">
+                <label className="font-mono text-xs font-bold uppercase text-ink">
+                  Chương học *
+                </label>
+                <div className="inline-flex p-1 rounded-pill border border-border bg-veil gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChapterMode("existing");
+                      if (
+                        existingChapters.length > 0 &&
+                        !existingChapters.includes(form.chapter)
+                      ) {
+                        setForm((f) => ({
+                          ...f,
+                          chapter: existingChapters[0],
+                        }));
+                      }
+                    }}
+                    disabled={existingChapters.length === 0}
+                    className={`px-3 py-1.5 rounded-pill font-mono text-[11px] font-bold disabled:opacity-40 ${
+                      chapterMode === "existing"
+                        ? "bg-ink text-paper-white"
+                        : "text-ink"
+                    }`}
+                  >
+                    Chọn có sẵn
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChapterMode("new");
+                      if (existingChapters.includes(form.chapter)) {
+                        setForm((f) => ({ ...f, chapter: "" }));
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-pill font-mono text-[11px] font-bold ${
+                      chapterMode === "new"
+                        ? "bg-ink text-paper-white"
+                        : "text-ink"
+                    }`}
+                  >
+                    Thêm chương mới
+                  </button>
+                </div>
+                {chapterMode === "existing" ? (
+                  <select
+                    required
+                    value={form.chapter}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, chapter: e.target.value }))
+                    }
+                    className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-sans text-sm"
+                  >
+                    <option value="" disabled>
+                      — Chọn chương —
+                    </option>
+                    {existingChapters.map((ch) => (
+                      <option key={ch} value={ch}>
+                        {ch}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    required
+                    value={form.chapter}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, chapter: e.target.value }))
+                    }
+                    className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-sans text-sm"
+                    placeholder="Vd: HÀM SỐ VÀ ĐỒ THỊ"
+                  />
+                )}
+              </div>
+
+              {/* TIÊU ĐỀ BÀI HỌC */}
               <div className="space-y-1.5">
                 <label className="font-mono text-xs font-bold uppercase text-ink">
-                  Tiêu đề bài *
+                  Tiêu đề bài học *
                 </label>
                 <input
                   required
                   value={form.title}
-                  onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, title: e.target.value }))
+                  }
                   className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-sans text-sm"
-                  placeholder="1. ĐƠN ĐIỆU CỰC TRỊ…"
+                  placeholder="1. ĐƠN ĐIỆU CỰC TRỊ HÀM SỐ"
                 />
               </div>
+
+              {/* ĐỀ BÀI · ĐÁP ÁN */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="font-mono text-xs font-bold uppercase text-ink">
+                    Đề bài
+                  </label>
+                  <input
+                    value={form.de_bai_url}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, de_bai_url: e.target.value }))
+                    }
+                    className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-xs"
+                    placeholder="https://drive.google.com/…"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-mono text-xs font-bold uppercase text-ink">
+                    Đáp án
+                  </label>
+                  <input
+                    value={form.dap_an_url}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, dap_an_url: e.target.value }))
+                    }
+                    className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-xs"
+                    placeholder="https://drive.google.com/…"
+                  />
+                </div>
+              </div>
+
+              {/* RECORD */}
               <div className="space-y-1.5">
                 <label className="font-mono text-xs font-bold uppercase text-ink">
-                  Link YouTube (RECORD) *
+                  Record (YouTube) *
                 </label>
                 <input
                   required
@@ -580,21 +736,59 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                     setForm((f) => ({ ...f, video_url: e.target.value }))
                   }
                   className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-sm"
-                  placeholder="https://youtu.be/…"
+                  placeholder="https://youtu.be/… hoặc watch?v=…"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
+
+              {/* HANDOUT */}
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs font-bold uppercase text-ink">
+                  Handout
+                </label>
+                <input
+                  value={form.handout_url}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, handout_url: e.target.value }))
+                  }
+                  className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-xs"
+                  placeholder="https://drive.google.com/…"
+                />
+              </div>
+
+              {/* Nhóm ca (tab Sheet) · Phần P · Khối */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5 sm:col-span-1">
                   <label className="font-mono text-xs font-bold uppercase text-ink">
-                    Chương
+                    Nhóm ca
                   </label>
                   <input
-                    value={form.chapter}
+                    list="program-suggestions"
+                    value={form.program}
                     onChange={(e) =>
-                      setForm((f) => ({ ...f, chapter: e.target.value }))
+                      setForm((f) => ({ ...f, program: e.target.value }))
                     }
                     className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-sans text-sm"
-                    placeholder="HÀM SỐ VÀ ĐỒ THỊ"
+                    placeholder="LỚP 12T1-2"
+                  />
+                  <datalist id="program-suggestions">
+                    {existingPrograms.map((p) => (
+                      <option key={p} value={p} />
+                    ))}
+                  </datalist>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-mono text-xs font-bold uppercase text-ink">
+                    Phần (P)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={form.record_part}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, record_part: e.target.value }))
+                    }
+                    className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-sm"
+                    placeholder="1"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -618,65 +812,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                   </select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="font-mono text-xs font-bold uppercase text-ink">
-                    Nhóm ca
-                  </label>
-                  <input
-                    value={form.program}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, program: e.target.value }))
-                    }
-                    className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-sans text-sm"
-                    placeholder="LỚP 12T1-2"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="font-mono text-xs font-bold uppercase text-ink">
-                    Phần (P)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={form.record_part}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, record_part: e.target.value }))
-                    }
-                    className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-sm"
-                    placeholder="1"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <p className="font-mono text-[10px] font-bold uppercase text-ink-muted">
-                  Tài liệu (tuỳ chọn)
-                </p>
-                <input
-                  value={form.de_bai_url}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, de_bai_url: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 rounded-card-sm border border-border bg-veil font-mono text-xs"
-                  placeholder="Đề bài URL"
-                />
-                <input
-                  value={form.dap_an_url}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, dap_an_url: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 rounded-card-sm border border-border bg-veil font-mono text-xs"
-                  placeholder="Đáp án URL"
-                />
-                <input
-                  value={form.handout_url}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, handout_url: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 rounded-card-sm border border-border bg-veil font-mono text-xs"
-                  placeholder="Handout URL"
-                />
-              </div>
+
               <label className="inline-flex items-center gap-2 font-mono text-xs font-bold">
                 <input
                   type="checkbox"
@@ -687,6 +823,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                 />
                 Học sinh được xem
               </label>
+
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
@@ -853,7 +990,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-6xl max-h-[100dvh] sm:max-h-[96vh] flex flex-col bg-paper-white sm:rounded-card-lg border-0 sm:border border-border shadow-editorial overflow-hidden">
+          <div className="w-full max-w-5xl max-h-[100dvh] sm:max-h-[92vh] flex flex-col bg-paper-white sm:rounded-card-lg border-0 sm:border border-border shadow-editorial overflow-hidden">
             <div className="p-3 sm:p-4 border-b border-border flex items-start justify-between gap-3 shrink-0">
               <div className="min-w-0 flex-1 space-y-1">
                 {(active.chapter || active.topic) && (
@@ -881,7 +1018,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
               </button>
             </div>
             {activeSiblings.length > 1 && (
-              <div className="px-3 py-2 border-b border-border bg-veil flex gap-2 overflow-x-auto">
+              <div className="px-3 py-2 border-b border-border bg-veil flex gap-2 overflow-x-auto shrink-0">
                 {activeSiblings.map((s) => (
                   <button
                     key={s.id}
@@ -898,7 +1035,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                 ))}
               </div>
             )}
-            <div className="relative w-full bg-ink aspect-video shrink-0">
+            <div className="relative w-full bg-ink aspect-video max-h-[min(52vh,480px)] shrink-0">
               <iframe
                 key={active.id}
                 title={active.title}
@@ -910,7 +1047,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                 allowFullScreen
               />
             </div>
-            <div className="p-3 sm:p-4 border-t border-border flex flex-wrap gap-2 shrink-0">
+            <div className="p-3 sm:p-4 border-t border-border flex flex-wrap gap-2 shrink-0 bg-paper-white">
               {(
                 [
                   { href: active.de_bai_url, label: "Đề bài" },
