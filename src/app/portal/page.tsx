@@ -914,8 +914,8 @@ export default function StudentPortalPage() {
   return (
     <div className="min-h-screen bg-paper flex flex-col justify-between p-3 sm:p-8 portal-safe-bottom">
       <div className="max-w-7xl mx-auto w-full" id="portal-home">
-        <div className="sticky top-0 z-40 -mx-3 sm:mx-0 px-3 sm:px-0 py-3 sm:py-0 mb-0 sm:mb-0 bg-paper/95 backdrop-blur-md sm:bg-transparent sm:backdrop-blur-none border-b border-border sm:border-0">
-          <div className="flex items-center justify-between gap-3 pb-0 sm:pb-4 sm:border-b sm:border-border-subtle">
+        <div className="mb-1">
+          <div className="flex items-center justify-between gap-3 pb-4 border-b border-border-subtle">
             <div className="flex items-center gap-2.5 min-w-0">
               <BrandLogo size="sm" href="/" />
               <button
