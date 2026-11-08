@@ -1492,7 +1492,9 @@ export default function AdminDashboardPage() {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get("tab") as AdminTab | null;
     const classId = params.get("class_id");
-    if (tab && ADMIN_TABS.includes(tab)) setActiveTab(tab);
+    // Chỉ mở tab đang live (Bài giảng); tab khác ẩn khỏi UI
+    if (tab && LIVE_ADMIN_TABS.includes(tab)) setActiveTab(tab);
+    else setActiveTab("videos");
     if (classId) {
       if (tab === "attendance" || !tab) {
         setAttendanceClassFilter(classId);
@@ -1661,47 +1663,6 @@ export default function AdminDashboardPage() {
               <Video className="w-4 h-4 shrink-0" />
               <span>Bài giảng ({videosCount})</span>
             </button>
-            {(
-              [
-                { tab: "classes" as const, label: "Lớp", icon: BookOpen },
-                { tab: "assignments" as const, label: "Bài tập", icon: FileText },
-                { tab: "exams" as const, label: "Kiểm tra", icon: ClipboardList },
-                { tab: "attendance" as const, label: "Điểm danh", icon: Radio },
-                { tab: "users" as const, label: "Tài khoản", icon: Users },
-                {
-                  tab: "leads" as const,
-                  label: "Đăng ký tư vấn",
-                  icon: PhoneCall,
-                },
-              ] as const
-            ).map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.tab;
-              return (
-                <button
-                  key={item.tab}
-                  type="button"
-                  onClick={() => selectTab(item.tab)}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
-                    active
-                      ? "bg-indigo text-paper-white border border-border shadow-sm"
-                      : "text-ink hover:text-indigo opacity-70"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.label}</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold border ${
-                      active
-                        ? "bg-paper-white/15 text-paper-white border-paper-white/30"
-                        : "bg-veil text-ink-muted border-border"
-                    }`}
-                  >
-                    Soon
-                  </span>
-                </button>
-              );
-            })}
           </div>
 
           <Link
@@ -1712,42 +1673,6 @@ export default function AdminDashboardPage() {
             <span>Trang chủ</span>
           </Link>
         </div>
-
-        {!isAdminTabLive(activeTab) && (
-          <div className="mt-8">
-            <div className="relative overflow-hidden rounded-card-lg border border-border bg-paper-white p-10 sm:p-14 text-center">
-              <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full bg-halo/20 blur-2xl pointer-events-none" />
-              <div className="relative z-10 space-y-3 max-w-md mx-auto">
-                <MicroLabel dotColor="indigo">Coming soon</MicroLabel>
-                <h2 className="font-display font-black text-2xl sm:text-3xl text-ink tracking-tight">
-                  {activeTab === "classes"
-                    ? "Lớp"
-                    : activeTab === "assignments"
-                      ? "Bài tập"
-                      : activeTab === "exams"
-                        ? "Kiểm tra"
-                        : activeTab === "attendance"
-                          ? "Điểm danh"
-                          : activeTab === "users"
-                            ? "Tài khoản"
-                            : "Đăng ký tư vấn"}
-                </h2>
-                <p className="font-sans text-sm text-ink-secondary leading-relaxed">
-                  Tab này tạm ẩn để tập trung vận hành <strong>Bài giảng</strong>.
-                  Sẽ mở lại khi sẵn sàng.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => selectTab("videos")}
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-pill bg-indigo text-paper-white font-mono text-xs font-bold border border-border hover:bg-royal"
-                >
-                  <Video className="w-4 h-4" />
-                  Về Bài giảng
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {activeTab === "classes" && isAdminTabLive("classes") && (
           <div className="mt-8 space-y-6">
