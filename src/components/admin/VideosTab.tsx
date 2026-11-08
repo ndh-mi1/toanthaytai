@@ -271,7 +271,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
       if (!res.ok) throw new Error(data.error || "Import thất bại");
       setMsg({
         type: "success",
-        text: `Import xong: +${data.inserted || 0} mới · bỏ qua ${data.skipped || 0} đã có.`,
+        text: `Import xong: +${data.inserted || 0} mới · đồng bộ ${data.updated || 0} đã có (đề/đáp án/handout).`,
       });
       setShowImport(false);
       setPreviewRows([]);
@@ -829,15 +829,17 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                 </button>
                 <button
                   type="button"
-                  disabled={importing || previewNewCount === 0}
+                  disabled={importing || previewRows.length === 0}
                   onClick={confirmImport}
                   className="flex-1 py-3 rounded-card-sm bg-indigo text-paper-white border border-border font-mono text-xs font-bold disabled:opacity-50"
                 >
                   {importing
                     ? "Đang import…"
                     : previewNewCount === 0
-                      ? "Không có bản mới"
-                      : `Thêm ${previewNewCount} mới`}
+                      ? `Đồng bộ ${previewSkipCount} (đề/đáp án)`
+                      : previewSkipCount > 0
+                        ? `+${previewNewCount} mới · đồng bộ ${previewSkipCount}`
+                        : `Thêm ${previewNewCount} mới`}
                 </button>
               </div>
             </div>
@@ -896,48 +898,54 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                 ))}
               </div>
             )}
-            <div className="bg-ink w-full shrink-0 aspect-video sm:min-h-[min(70vh,720px)] sm:aspect-auto sm:flex-1">
+            <div className="relative w-full bg-ink aspect-video shrink-0">
               <iframe
                 key={active.id}
                 title={active.title}
                 src={`${toEmbedUrl(
                   active.youtube_id || extractYoutubeId(active.video_url) || ""
                 )}?playsinline=1&rel=0`}
-                className="w-full h-full min-h-[220px]"
+                className="absolute inset-0 h-full w-full border-0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />
             </div>
             <div className="p-3 sm:p-4 border-t border-border flex flex-wrap gap-2 shrink-0">
-              {active.de_bai_url && (
-                <a
-                  href={active.de_bai_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[11px] font-bold text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo"
-                >
-                  Đề bài
-                </a>
-              )}
-              {active.dap_an_url && (
-                <a
-                  href={active.dap_an_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[11px] font-bold text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo"
-                >
-                  Đáp án
-                </a>
-              )}
-              {active.handout_url && (
-                <a
-                  href={active.handout_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[11px] font-bold text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo"
-                >
-                  Handout
-                </a>
+              {(
+                [
+                  { href: active.de_bai_url, label: "Đề bài" },
+                  { href: active.dap_an_url, label: "Đáp án" },
+                  { href: active.handout_url, label: "Handout" },
+                ] as const
+              ).map((item) =>
+                item.href ? (
+                  <a
+                    key={item.label}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[11px] font-bold text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo"
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => {
+                      window.alert(
+                        `${item.label} đang cập nhật. Thầy sẽ bổ sung link sớm.`
+                      );
+                    }}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border border-border bg-veil/60 font-mono text-[11px] font-bold text-ink-muted"
+                    title="Đang cập nhật"
+                  >
+                    {item.label}
+                    <span className="text-[9px] uppercase tracking-wide opacity-80">
+                      Soon
+                    </span>
+                  </button>
+                )
               )}
             </div>
           </div>

@@ -119,17 +119,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Nhận diện youtube_id đã có trong DB → bỏ qua, chỉ thêm bản mới
+    // Nhận diện youtube_id đã có → không nhân bản; vẫn đồng bộ Đề/Đáp án/Handout
     const youtubeIds = Array.from(
       new Set(rows.map((r) => r.youtube_id).filter(Boolean))
     );
-    const existingIds = new Set<string>();
+    const existingByYoutube = new Map<string, string>();
     const CHUNK = 200;
     for (let i = 0; i < youtubeIds.length; i += CHUNK) {
       const chunk = youtubeIds.slice(i, i + CHUNK);
       const { data: existingRows, error: existErr } = await adminSupabase
         .from("videos")
-        .select("youtube_id")
+        .select("id, youtube_id")
         .in("youtube_id", chunk);
       if (existErr) {
         console.error("Import existing lookup:", existErr);
@@ -139,13 +139,13 @@ export async function POST(req: NextRequest) {
         );
       }
       for (const row of existingRows || []) {
-        if (row.youtube_id) existingIds.add(row.youtube_id);
+        if (row.youtube_id) existingByYoutube.set(row.youtube_id, row.id);
       }
     }
 
     const rowsWithStatus = rows.map((row) => ({
       ...row,
-      already_imported: existingIds.has(row.youtube_id),
+      already_imported: existingByYoutube.has(row.youtube_id),
     }));
     const alreadyCount = rowsWithStatus.filter((r) => r.already_imported).length;
     const newCount = rowsWithStatus.length - alreadyCount;
@@ -171,50 +171,61 @@ export async function POST(req: NextRequest) {
     }
 
     let inserted = 0;
+    let updated = 0;
     let skipped = 0;
     const importErrors: { rowNumber: number; message: string }[] = [...errors];
-
-    const toInsert = rows.filter((row) => {
-      if (existingIds.has(row.youtube_id)) {
-        skipped += 1;
-        return false;
-      }
-      return true;
-    });
-
-    // mode insert|upsert đều chỉ thêm mới (không update / không nhân bản)
     void mode;
-    if (toInsert.length > 0) {
-      const payloads = toInsert.map((row) => rowPayload(row, user.id));
-      const BATCH = 50;
-      for (let i = 0; i < payloads.length; i += BATCH) {
-        const batch = payloads.slice(i, i + BATCH);
-        const { data, error } = await adminSupabase
+
+    for (const row of rows) {
+      const existingId = existingByYoutube.get(row.youtube_id);
+      if (existingId) {
+        // Đồng bộ metadata / tài liệu — không tạo bản ghi mới
+        const { error } = await adminSupabase
           .from("videos")
-          .insert(batch)
-          .select("id");
+          .update({
+            title: row.title,
+            description: row.description,
+            grade: row.grade,
+            topic: row.topic || row.chapter,
+            chapter: row.chapter,
+            de_bai_url: row.de_bai_url,
+            dap_an_url: row.dap_an_url,
+            handout_url: row.handout_url,
+            record_part: row.record_part,
+            program: row.program,
+            order_index: row.order_index,
+            is_published: row.is_published,
+            is_featured: row.is_featured,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", existingId);
         if (error) {
-          console.error("Import insert batch:", error);
-          return NextResponse.json(
-            {
-              error: "Import thất bại: " + error.message,
-              inserted,
-              skipped,
-              errors: importErrors,
-            },
-            { status: 500 }
-          );
+          importErrors.push({ rowNumber: row.rowNumber, message: error.message });
+        } else {
+          updated += 1;
         }
-        inserted += data?.length || 0;
+        skipped += 1; // không insert trùng
+        continue;
+      }
+
+      const { error } = await adminSupabase
+        .from("videos")
+        .insert(rowPayload(row, user.id));
+      if (error) {
+        importErrors.push({ rowNumber: row.rowNumber, message: error.message });
+      } else {
+        inserted += 1;
+        // tránh trùng trong cùng file nếu youtube lặp
+        existingByYoutube.set(row.youtube_id, "pending");
       }
     }
 
     return NextResponse.json({
       success: true,
-      mode: "skip_existing",
+      mode: "insert_new_sync_existing",
       format,
       inserted,
-      updated: 0,
+      updated,
       skipped,
       valid_count: rows.length,
       errors: importErrors,

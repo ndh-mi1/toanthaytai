@@ -376,13 +376,21 @@ function parseTeacherSheetMatrix(
         ? cellHref(line[cols.handout]?.text || "", line[cols.handout]?.url || null)
         : null;
 
-    if (deBaiCell) lastDeBai = deBaiCell;
-    if (dapAnCell) lastDapAn = dapAnCell;
-    if (handoutCell) lastHandout = handoutCell;
+    // Bài mới (có tiêu đề): không kế thừa link Đề/Đáp án/Handout từ bài trước.
+    // Chỉ kế thừa khi là dòng RECORD tiếp theo của cùng bài (P2/P3…).
+    if (titleCell) {
+      lastDeBai = deBaiCell;
+      lastDapAn = dapAnCell;
+      lastHandout = handoutCell;
+    } else {
+      if (deBaiCell) lastDeBai = deBaiCell;
+      if (dapAnCell) lastDapAn = dapAnCell;
+      if (handoutCell) lastHandout = handoutCell;
+    }
 
-    const deBai: string | null = deBaiCell || lastDeBai;
-    const dapAn: string | null = dapAnCell || lastDapAn;
-    const handout: string | null = handoutCell || lastHandout;
+    const deBai: string | null = lastDeBai;
+    const dapAn: string | null = lastDapAn;
+    const handout: string | null = lastHandout;
 
     if (!lastTitle && !lastChapter) continue;
 

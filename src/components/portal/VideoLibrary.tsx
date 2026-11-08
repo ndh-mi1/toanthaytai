@@ -64,13 +64,34 @@ function MaterialChip({
   href: string | null | undefined;
   label: string;
 }) {
-  if (!href) return null;
+  const base =
+    "inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border font-mono text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo";
+
+  if (!href) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          window.alert(`${label} đang cập nhật. Thầy sẽ bổ sung link sớm.`);
+        }}
+        className={`${base} border-border bg-veil/60 text-ink-muted`}
+        title="Đang cập nhật"
+      >
+        <FileText className="w-3.5 h-3.5" />
+        {label}
+        <span className="font-mono text-[9px] uppercase tracking-wide opacity-80">
+          Soon
+        </span>
+      </button>
+    );
+  }
+
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[11px] font-bold text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo"
+      className={`${base} border-border bg-veil text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo`}
     >
       <FileText className="w-3.5 h-3.5" />
       {label}
@@ -544,14 +565,14 @@ export default function VideoLibrary({
                 ))}
               </div>
             )}
-            <div className="bg-ink w-full shrink-0 aspect-video sm:min-h-[min(70vh,720px)] sm:aspect-auto sm:flex-1">
+            <div className="relative w-full bg-ink aspect-video shrink-0">
               <iframe
                 key={active.id}
                 title={active.title}
                 src={`${toEmbedUrl(
                   active.youtube_id || extractYoutubeId(active.video_url) || ""
                 )}?playsinline=1&rel=0`}
-                className="w-full h-full min-h-[220px]"
+                className="absolute inset-0 h-full w-full border-0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />
