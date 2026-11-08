@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
   CheckCircle,
+  ChevronDown,
+  ChevronRight,
   Download,
   Eye,
   EyeOff,
@@ -83,8 +85,20 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
     { rowNumber: number; message: string }[]
   >([]);
   const [importing, setImporting] = useState(false);
+  const [expandedChapters, setExpandedChapters] = useState<Set<string>>(
+    () => new Set()
+  );
   const previewNewCount = previewRows.filter((r) => !r.already_imported).length;
   const previewSkipCount = previewRows.filter((r) => r.already_imported).length;
+
+  const toggleChapter = (chapter: string) => {
+    setExpandedChapters((prev) => {
+      const next = new Set(prev);
+      if (next.has(chapter)) next.delete(chapter);
+      else next.add(chapter);
+      return next;
+    });
+  };
 
   const loadVideos = useCallback(async () => {
     setLoading(true);
@@ -339,127 +353,156 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
           </button>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <p className="font-mono text-[11px] font-bold text-ink-muted">
-            {grouped.length} chương · {videos.length} record
+            {grouped.length} module · {videos.length} record · bấm chương để xổ bài
           </p>
-          {grouped.map((block) => (
-            <div
-              key={block.chapter}
-              className="rounded-card border border-border bg-paper-white overflow-hidden"
-            >
-              <div className="px-4 py-3 border-b border-border bg-veil/50 flex items-center justify-between gap-2">
-                <h3 className="font-display font-bold text-sm text-ink">
-                  {block.chapter}
-                </h3>
-                <span className="font-mono text-[10px] text-ink-muted">
-                  {block.lessons.length} bài
-                </span>
-              </div>
-              <ul className="divide-y divide-border-subtle">
-                {block.lessons.map((lesson) => {
-                  const head = lesson.items[0];
-                  return (
-                    <li key={lesson.key} className="p-3 sm:p-4 space-y-2">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap gap-1.5">
-                            {head.program && (
-                              <MicroLabel dotColor="indigo">{head.program}</MicroLabel>
-                            )}
-                            {head.grade != null && (
-                              <MicroLabel dotColor="halo">K{head.grade}</MicroLabel>
-                            )}
-                          </div>
-                          <p className="font-display font-bold text-sm text-ink leading-snug">
-                            {lesson.title}
-                          </p>
-                          <p className="font-mono text-[10px] text-ink-muted">
-                            {[
-                              head.de_bai_url && "Đề",
-                              head.dap_an_url && "Đáp án",
-                              head.handout_url && "Handout",
-                            ]
-                              .filter(Boolean)
-                              .join(" · ") || "Chưa gắn tài liệu"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        {lesson.items.map((v) => {
-                          const thumb =
-                            v.thumbnail_url ||
-                            toThumbnailUrl(
-                              v.youtube_id || extractYoutubeId(v.video_url) || ""
-                            );
-                          const part =
-                            lesson.items.length > 1
-                              ? `P${v.record_part || 1}`
-                              : "RECORD";
-                          return (
-                            <div
-                              key={v.id}
-                              className="flex items-center gap-3 rounded-card-sm border border-border bg-veil/30 p-2"
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={thumb}
-                                alt=""
-                                className="w-20 h-12 object-cover rounded-sm border border-border shrink-0"
-                              />
-                              <div className="min-w-0 flex-1">
-                                <p className="font-mono text-[11px] font-bold text-indigo">
-                                  {part}
-                                  {!v.is_published && (
-                                    <span className="ml-2 text-ink-muted font-normal">
-                                      · Ẩn
-                                    </span>
-                                  )}
-                                </p>
-                                <p className="font-mono text-[10px] text-ink-muted truncate">
-                                  {v.youtube_id} · {v.view_count || 0} xem
-                                </p>
+          {grouped.map((block) => {
+            const open = expandedChapters.has(block.chapter);
+            const recordCount = block.lessons.reduce(
+              (n, l) => n + l.items.length,
+              0
+            );
+            return (
+              <div
+                key={block.chapter}
+                className="rounded-card border border-border bg-paper-white overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleChapter(block.chapter)}
+                  className="w-full px-4 py-3 bg-veil/50 flex items-center gap-2.5 text-left hover:bg-veil transition-colors"
+                  aria-expanded={open}
+                >
+                  {open ? (
+                    <ChevronDown className="w-4 h-4 text-indigo shrink-0" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-display font-bold text-sm text-ink truncate">
+                      {block.chapter}
+                    </span>
+                    <span className="font-mono text-[10px] text-ink-muted">
+                      {block.lessons.length} bài · {recordCount} record
+                    </span>
+                  </span>
+                </button>
+                {open && (
+                  <ul className="divide-y divide-border-subtle border-t border-border">
+                    {block.lessons.map((lesson) => {
+                      const head = lesson.items[0];
+                      return (
+                        <li key={lesson.key} className="p-3 sm:p-4 space-y-2">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap gap-1.5">
+                                {head.program && (
+                                  <MicroLabel dotColor="indigo">
+                                    {head.program}
+                                  </MicroLabel>
+                                )}
+                                {head.grade != null && (
+                                  <MicroLabel dotColor="halo">
+                                    K{head.grade}
+                                  </MicroLabel>
+                                )}
                               </div>
-                              <div className="flex items-center gap-1 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => openEdit(v)}
-                                  className="p-2 rounded-card-sm border border-border hover:bg-paper-white"
-                                  title="Sửa"
-                                >
-                                  <Pencil className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => togglePublished(v)}
-                                  className="p-2 rounded-card-sm border border-border hover:bg-paper-white"
-                                  title={v.is_published ? "Ẩn" : "Hiện"}
-                                >
-                                  {v.is_published ? (
-                                    <Eye className="w-3.5 h-3.5 text-indigo" />
-                                  ) : (
-                                    <EyeOff className="w-3.5 h-3.5 text-ink-muted" />
-                                  )}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(v.id, v.title)}
-                                  className="p-2 rounded-card-sm border border-border hover:bg-red-50 text-red-700"
-                                  title="Xóa"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
+                              <p className="font-display font-bold text-sm text-ink leading-snug">
+                                {lesson.title}
+                              </p>
+                              <p className="font-mono text-[10px] text-ink-muted">
+                                {[
+                                  head.de_bai_url && "Đề",
+                                  head.dap_an_url && "Đáp án",
+                                  head.handout_url && "Handout",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ") || "Chưa gắn tài liệu"}
+                              </p>
                             </div>
-                          );
-                        })}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+                          </div>
+                          <div className="space-y-2">
+                            {lesson.items.map((v) => {
+                              const thumb =
+                                v.thumbnail_url ||
+                                toThumbnailUrl(
+                                  v.youtube_id ||
+                                    extractYoutubeId(v.video_url) ||
+                                    ""
+                                );
+                              const part =
+                                lesson.items.length > 1
+                                  ? `P${v.record_part || 1}`
+                                  : "RECORD";
+                              return (
+                                <div
+                                  key={v.id}
+                                  className="flex items-center gap-3 rounded-card-sm border border-border bg-veil/30 p-2"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={thumb}
+                                    alt=""
+                                    className="w-28 sm:w-36 aspect-video object-cover rounded-sm border border-border shrink-0"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="font-mono text-[11px] font-bold text-indigo">
+                                      {part}
+                                      {!v.is_published && (
+                                        <span className="ml-2 text-ink-muted font-normal">
+                                          · Ẩn
+                                        </span>
+                                      )}
+                                    </p>
+                                    <p className="font-mono text-[10px] text-ink-muted truncate">
+                                      {v.youtube_id} · {v.view_count || 0} xem
+                                    </p>
+                                  </div>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => openEdit(v)}
+                                      className="p-2 rounded-card-sm border border-border hover:bg-paper-white"
+                                      title="Sửa"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => togglePublished(v)}
+                                      className="p-2 rounded-card-sm border border-border hover:bg-paper-white"
+                                      title={v.is_published ? "Ẩn" : "Hiện"}
+                                    >
+                                      {v.is_published ? (
+                                        <Eye className="w-3.5 h-3.5 text-indigo" />
+                                      ) : (
+                                        <EyeOff className="w-3.5 h-3.5 text-ink-muted" />
+                                      )}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleDelete(v.id, v.title)
+                                      }
+                                      className="p-2 rounded-card-sm border border-border hover:bg-red-50 text-red-700"
+                                      title="Xóa"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 

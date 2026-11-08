@@ -72,6 +72,19 @@ const SECTION_TO_TAB: Record<string, PortalTab> = {
   "portal-classes": "classes",
 };
 
+/** Chỉ tab Bài giảng đang mở; tab khác = Coming soon */
+const LIVE_PORTAL_TABS: PortalTab[] = ["videos"];
+const isPortalTabLive = (tab: PortalTab) => LIVE_PORTAL_TABS.includes(tab);
+
+const PORTAL_TAB_LABEL: Record<PortalTab, string> = {
+  home: "Trang chủ",
+  attendance: "Điểm danh",
+  videos: "Bài giảng",
+  homework: "Bài tập",
+  exams: "Kiểm tra",
+  classes: "Lớp",
+};
+
 interface UserProfile {
   id: string;
   username: string;
@@ -163,7 +176,7 @@ export default function StudentPortalPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [deepLinkVideoId, setDeepLinkVideoId] = useState<string | null>(null);
-  const [portalTab, setPortalTab] = useState<PortalTab>("home");
+  const [portalTab, setPortalTab] = useState<PortalTab>("videos");
   const [examStats, setExamStats] = useState({ total: 0, open: 0 });
   const [videoPlayerOpen, setVideoPlayerOpen] = useState(false);
 
@@ -907,7 +920,7 @@ export default function StudentPortalPage() {
               <BrandLogo size="sm" href="/" />
               <button
                 type="button"
-                onClick={() => selectPortalTab("home")}
+                onClick={() => selectPortalTab("videos")}
                 className="min-w-0 text-left"
               >
                 <div className="flex items-center gap-2 flex-wrap">
@@ -932,16 +945,16 @@ export default function StudentPortalPage() {
             </button>
           </div>
 
-          {/* Desktop tab bar */}
+          {/* Desktop tab bar — Bài giảng trước, tab khác Soon */}
           <nav
             className="hidden sm:flex items-center gap-1 pt-3 pb-1 overflow-x-auto"
             aria-label="Tab nhiệm vụ"
           >
             {(
               [
+                { tab: "videos" as const, label: "Bài giảng", icon: Video },
                 { tab: "home" as const, label: "Trang chủ", icon: Home },
                 { tab: "attendance" as const, label: "Điểm danh", icon: MapPin },
-                { tab: "videos" as const, label: "Bài giảng", icon: Video },
                 { tab: "homework" as const, label: "Bài tập", icon: FileCheck2 },
                 { tab: "exams" as const, label: "Kiểm tra", icon: ClipboardCheck },
                 { tab: "classes" as const, label: "Lớp", icon: BookOpen },
@@ -949,6 +962,7 @@ export default function StudentPortalPage() {
             ).map((item) => {
               const Icon = item.icon;
               const active = portalTab === item.tab;
+              const soon = !isPortalTabLive(item.tab);
               return (
                 <button
                   key={item.tab}
@@ -957,18 +971,57 @@ export default function StudentPortalPage() {
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-pill font-mono text-xs font-bold border whitespace-nowrap transition-colors ${
                     active
                       ? "bg-ink text-paper-white border-ink"
-                      : "bg-paper-white text-ink border-border hover:border-indigo hover:text-indigo"
+                      : soon
+                        ? "bg-paper-white text-ink border-border opacity-70 hover:border-indigo hover:text-indigo"
+                        : "bg-paper-white text-ink border-border hover:border-indigo hover:text-indigo"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {item.label}
+                  {soon && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold border ${
+                        active
+                          ? "bg-paper-white/15 text-paper-white border-paper-white/30"
+                          : "bg-veil text-ink-muted border-border"
+                      }`}
+                    >
+                      Soon
+                    </span>
+                  )}
                 </button>
               );
             })}
           </nav>
         </div>
 
-        {portalTab === "home" && (
+        {!isPortalTabLive(portalTab) && (
+          <div className="mt-5 sm:mt-8 mb-10">
+            <div className="relative overflow-hidden rounded-card-lg border border-border bg-paper-white p-10 sm:p-14 text-center">
+              <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full bg-halo/20 blur-2xl pointer-events-none" />
+              <div className="relative z-10 space-y-3 max-w-md mx-auto">
+                <MicroLabel dotColor="indigo">Coming soon</MicroLabel>
+                <h2 className="font-display font-black text-2xl sm:text-3xl text-ink tracking-tight">
+                  {PORTAL_TAB_LABEL[portalTab]}
+                </h2>
+                <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+                  Tab này tạm ẩn để tập trung vào <strong>Bài giảng</strong>.
+                  Sẽ mở lại khi sẵn sàng.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => selectPortalTab("videos")}
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-pill bg-indigo text-paper-white font-mono text-xs font-bold border border-border hover:bg-royal"
+                >
+                  <Video className="w-4 h-4" />
+                  Về Bài giảng
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {portalTab === "home" && isPortalTabLive("home") && (
         <>
         <div className="mt-5 sm:mt-8 mb-6 sm:mb-8">
           {activeNow ? (
@@ -1192,7 +1245,7 @@ export default function StudentPortalPage() {
         {/* ======================================================== */}
         {/* SECTION: ĐIỂM DANH GPS ĐỘNG (TUẦN 3 - ADR-02, ADR-14)    */}
         {/* ======================================================== */}
-        {portalTab === "attendance" && (
+        {portalTab === "attendance" && isPortalTabLive("attendance") && (
         <div id="portal-attendance" className="mt-5 sm:mt-8">
         {activeAttendanceSessions.length > 0 ? (
           <div className="space-y-4 mb-10 sm:mb-12">
@@ -1424,7 +1477,7 @@ export default function StudentPortalPage() {
         <div
           id="portal-exams"
           className={
-            portalTab === "exams"
+            portalTab === "exams" && isPortalTabLive("exams")
               ? "mt-5 sm:mt-8 mb-10 sm:mb-12"
               : "hidden"
           }
@@ -1439,7 +1492,7 @@ export default function StudentPortalPage() {
           />
         </div>
 
-        {portalTab === "videos" && (
+        {portalTab === "videos" && isPortalTabLive("videos") && (
         <div id="portal-videos" className="mt-5 sm:mt-8 mb-10 sm:mb-12">
           <VideoLibrary
             initialVideoId={deepLinkVideoId}
@@ -1456,7 +1509,7 @@ export default function StudentPortalPage() {
         </div>
         )}
 
-        {portalTab === "homework" && (
+        {portalTab === "homework" && isPortalTabLive("homework") && (
         <div id="portal-homework" className="space-y-4 mt-5 sm:mt-8 mb-10 sm:mb-12">
           <PortalSectionHeader
             label="Bài tập"
@@ -1687,7 +1740,7 @@ export default function StudentPortalPage() {
         {/* ======================================================== */}
         {/* SECTION: DANH SÁCH LỚP HỌC CỦA TÔI                       */}
         {/* ======================================================== */}
-        {portalTab === "classes" && (
+        {portalTab === "classes" && isPortalTabLive("classes") && (
         <div id="portal-classes" className="space-y-4 mt-5 sm:mt-8 mb-10 sm:mb-12">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display font-extrabold text-lg sm:text-xl text-ink flex items-center gap-2 min-w-0">
@@ -2702,39 +2755,45 @@ export default function StudentPortalPage() {
           <div className="grid grid-cols-5 max-w-lg mx-auto">
             {(
               [
+                { tab: "videos" as const, label: "Bài giảng", icon: Video },
                 {
                   tab: "attendance" as const,
                   label: "Điểm danh",
                   icon: MapPin,
-                  badge: activeAttendanceSessions.some((s) => !s.has_checked_in),
                 },
-                { tab: "videos" as const, label: "Bài giảng", icon: Video },
                 { tab: "exams" as const, label: "Kiểm tra", icon: ClipboardCheck },
                 {
                   tab: "homework" as const,
                   label: "Bài tập",
                   icon: FileCheck2,
-                  badge: pendingCount > 0,
                 },
                 { tab: "classes" as const, label: "Lớp", icon: BookOpen },
               ] as const
             ).map((item) => {
               const Icon = item.icon;
-              const hasBadge = "badge" in item && item.badge;
               const active = portalTab === item.tab;
+              const soon = !isPortalTabLive(item.tab);
               return (
                 <button
                   key={item.tab}
                   type="button"
                   onClick={() => selectPortalTab(item.tab)}
-                  className={`relative flex flex-col items-center justify-center gap-0.5 py-2.5 min-h-[56px] transition-colors ${
-                    active ? "text-indigo" : "text-ink-muted active:text-indigo"
+                  className={`relative flex flex-col items-center justify-center gap-0.5 py-2 min-h-[56px] transition-colors ${
+                    active
+                      ? "text-indigo"
+                      : soon
+                        ? "text-ink-muted/70 active:text-indigo"
+                        : "text-ink-muted active:text-indigo"
                   }`}
                 >
                   <Icon className="w-5 h-5" strokeWidth={active ? 2.5 : 2} />
-                  <span className="font-mono text-[10px] font-bold">{item.label}</span>
-                  {hasBadge && (
-                    <span className="absolute top-1.5 right-[28%] w-2 h-2 rounded-full bg-indigo ring-2 ring-paper-white" />
+                  <span className="font-mono text-[10px] font-bold leading-tight">
+                    {item.label}
+                  </span>
+                  {soon && (
+                    <span className="font-mono text-[8px] font-bold uppercase tracking-wide text-ink-muted">
+                      Soon
+                    </span>
                   )}
                 </button>
               );

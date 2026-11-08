@@ -1661,90 +1661,47 @@ export default function AdminDashboardPage() {
               <Video className="w-4 h-4 shrink-0" />
               <span>Bài giảng ({videosCount})</span>
             </button>
-            <button
-              onClick={() => selectTab("classes")}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
-                activeTab === "classes"
-                  ? "bg-indigo text-paper-white border border-border shadow-sm"
-                  : "text-ink hover:text-indigo opacity-70"
-              }`}
-            >
-              <BookOpen className="w-4 h-4 shrink-0" />
-              <span>Lớp</span>
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-veil text-ink-muted border border-border">
-                Soon
-              </span>
-            </button>
-            <button
-              onClick={() => selectTab("assignments")}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
-                activeTab === "assignments"
-                  ? "bg-indigo text-paper-white border border-border shadow-sm"
-                  : "text-ink hover:text-indigo opacity-70"
-              }`}
-            >
-              <FileText className="w-4 h-4 shrink-0" />
-              <span>Bài tập</span>
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-veil text-ink-muted border border-border">
-                Soon
-              </span>
-            </button>
-            <button
-              onClick={() => selectTab("exams")}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
-                activeTab === "exams"
-                  ? "bg-indigo text-paper-white border border-border shadow-sm"
-                  : "text-ink hover:text-indigo opacity-70"
-              }`}
-            >
-              <ClipboardList className="w-4 h-4 shrink-0" />
-              <span>Kiểm tra</span>
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-veil text-ink-muted border border-border">
-                Soon
-              </span>
-            </button>
-            <button
-              onClick={() => selectTab("attendance")}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
-                activeTab === "attendance"
-                  ? "bg-indigo text-paper-white border border-border shadow-sm"
-                  : "text-ink hover:text-indigo opacity-70"
-              }`}
-            >
-              <Radio className="w-4 h-4 shrink-0" />
-              <span>Điểm danh</span>
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-veil text-ink-muted border border-border">
-                Soon
-              </span>
-            </button>
-            <button
-              onClick={() => selectTab("users")}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
-                activeTab === "users"
-                  ? "bg-indigo text-paper-white border border-border shadow-sm"
-                  : "text-ink hover:text-indigo opacity-70"
-              }`}
-            >
-              <Users className="w-4 h-4 shrink-0" />
-              <span>Tài khoản</span>
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-veil text-ink-muted border border-border">
-                Soon
-              </span>
-            </button>
-            <button
-              onClick={() => selectTab("leads")}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
-                activeTab === "leads"
-                  ? "bg-indigo text-paper-white border border-border shadow-sm"
-                  : "text-ink hover:text-indigo opacity-70"
-              }`}
-            >
-              <PhoneCall className="w-4 h-4 shrink-0" />
-              <span>Đăng ký tư vấn</span>
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-veil text-ink-muted border border-border">
-                Soon
-              </span>
-            </button>
+            {(
+              [
+                { tab: "classes" as const, label: "Lớp", icon: BookOpen },
+                { tab: "assignments" as const, label: "Bài tập", icon: FileText },
+                { tab: "exams" as const, label: "Kiểm tra", icon: ClipboardList },
+                { tab: "attendance" as const, label: "Điểm danh", icon: Radio },
+                { tab: "users" as const, label: "Tài khoản", icon: Users },
+                {
+                  tab: "leads" as const,
+                  label: "Đăng ký tư vấn",
+                  icon: PhoneCall,
+                },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.tab;
+              return (
+                <button
+                  key={item.tab}
+                  type="button"
+                  onClick={() => selectTab(item.tab)}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
+                    active
+                      ? "bg-indigo text-paper-white border border-border shadow-sm"
+                      : "text-ink hover:text-indigo opacity-70"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold border ${
+                      active
+                        ? "bg-paper-white/15 text-paper-white border-paper-white/30"
+                        : "bg-veil text-ink-muted border-border"
+                    }`}
+                  >
+                    Soon
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           <Link
