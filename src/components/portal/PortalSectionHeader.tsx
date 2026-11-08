@@ -4,7 +4,7 @@ import React from "react";
 import { MicroLabel } from "@/components/ui/MicroLabel";
 
 interface PortalSectionHeaderProps {
-  label: string;
+  label?: string;
   title: string;
   description?: string;
   dotColor?: "orange" | "lime" | "indigo" | "halo" | "dark" | "gray";
@@ -24,8 +24,8 @@ export function PortalSectionHeader({
       <div className="absolute top-0 right-0 w-28 h-28 bg-halo/15 rounded-full blur-2xl pointer-events-none" />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
         <div className="space-y-1.5 min-w-0">
-          <MicroLabel dotColor={dotColor}>{label}</MicroLabel>
-          <h2 className="font-display font-black text-xl sm:text-2xl text-ink tracking-tight">
+          {label ? <MicroLabel dotColor={dotColor}>{label}</MicroLabel> : null}
+          <h2 className="font-display font-black text-xl sm:text-2xl md:text-3xl text-ink tracking-tight">
             {title}
           </h2>
           {description && (

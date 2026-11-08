@@ -9,8 +9,10 @@ import {
   ChevronRight,
   ExternalLink,
   FileText,
+  MessageSquare,
   Play,
   Search,
+  Send,
   Video,
   X,
 } from "lucide-react";
@@ -60,12 +62,15 @@ type LessonRef = {
 function MaterialChip({
   href,
   label,
+  fullWidth,
 }: {
   href: string | null | undefined;
   label: string;
+  fullWidth?: boolean;
 }) {
-  const base =
-    "inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border font-mono text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo";
+  const base = `inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border font-mono text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo ${
+    fullWidth ? "w-full justify-between" : ""
+  }`;
 
   if (!href) {
     return (
@@ -77,8 +82,10 @@ function MaterialChip({
         className={`${base} border-border bg-veil/60 text-ink-muted`}
         title="Đang cập nhật"
       >
-        <FileText className="w-3.5 h-3.5" />
-        {label}
+        <span className="inline-flex items-center gap-1.5">
+          <FileText className="w-3.5 h-3.5" />
+          {label}
+        </span>
         <span className="font-mono text-[9px] uppercase tracking-wide opacity-80">
           Soon
         </span>
@@ -93,12 +100,22 @@ function MaterialChip({
       rel="noopener noreferrer"
       className={`${base} border-border bg-veil text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo`}
     >
-      <FileText className="w-3.5 h-3.5" />
-      {label}
+      <span className="inline-flex items-center gap-1.5">
+        <FileText className="w-3.5 h-3.5" />
+        {label}
+      </span>
       <ExternalLink className="w-3 h-3 opacity-50" />
     </a>
   );
 }
+
+type VideoComment = {
+  id: string;
+  body: string;
+  created_at: string;
+  author_name: string;
+  is_mine?: boolean;
+};
 
 export default function VideoLibrary({
   initialVideoId,
@@ -116,8 +133,43 @@ export default function VideoLibrary({
   );
   const [active, setActive] = useState<PortalVideo | null>(null);
   const [activeSiblings, setActiveSiblings] = useState<PortalVideo[]>([]);
+  const [comments, setComments] = useState<VideoComment[]>([]);
+  const [commentText, setCommentText] = useState("");
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentSending, setCommentSending] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
 
   useBodyScrollLock(!!active);
+
+  const loadComments = useCallback(async (videoId: string) => {
+    setCommentsLoading(true);
+    setCommentError(null);
+    try {
+      const res = await fetch(`/api/videos/${videoId}/comments`);
+      const data = await res.json();
+      if (res.ok) {
+        setComments(data.comments || []);
+      } else {
+        setComments([]);
+        setCommentError(data.error || "Không tải được bình luận.");
+      }
+    } catch {
+      setComments([]);
+      setCommentError("Không tải được bình luận.");
+    } finally {
+      setCommentsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!active?.id) {
+      setComments([]);
+      setCommentText("");
+      setCommentError(null);
+      return;
+    }
+    loadComments(active.id);
+  }, [active?.id, loadComments]);
 
   useEffect(() => {
     onPlayerOpenChange?.(!!active);
@@ -216,7 +268,31 @@ export default function VideoLibrary({
   const closePlayer = () => {
     setActive(null);
     setActiveSiblings([]);
+    setCommentText("");
     onClearDeepLink?.();
+  };
+
+  const sendComment = async () => {
+    if (!active || !commentText.trim() || commentSending) return;
+    setCommentSending(true);
+    setCommentError(null);
+    try {
+      const res = await fetch(`/api/videos/${active.id}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: commentText.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gửi thất bại");
+      if (data.comment) {
+        setComments((prev) => [...prev, data.comment]);
+      }
+      setCommentText("");
+    } catch (err: any) {
+      setCommentError(err.message || "Gửi thất bại");
+    } finally {
+      setCommentSending(false);
+    }
   };
 
   useEffect(() => {
@@ -261,11 +337,7 @@ export default function VideoLibrary({
 
   return (
     <section className="scroll-mt-4">
-      <PortalSectionHeader
-        label="Học trên video"
-        title="Bài giảng"
-        dotColor="indigo"
-      />
+      <PortalSectionHeader title="XEM RECORD BÀI GIẢNG" dotColor="indigo" />
 
       <div className="mb-4 flex flex-col sm:flex-row gap-2 sm:items-center">
         <div className="relative flex-1">
@@ -506,7 +578,7 @@ export default function VideoLibrary({
           role="dialog"
           aria-modal="true"
         >
-          <div className="portal-modal-sheet w-full max-w-5xl max-h-[100dvh] sm:max-h-[92vh] flex flex-col bg-paper-white sm:rounded-card-lg border-0 sm:border border-border shadow-editorial overflow-hidden">
+          <div className="portal-modal-sheet w-full max-w-6xl max-h-[100dvh] sm:max-h-[92vh] flex flex-col bg-paper-white sm:rounded-card-lg border-0 sm:border border-border shadow-editorial overflow-hidden">
             <div className="p-3 sm:p-4 border-b border-border flex items-start justify-between gap-3 shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))]">
               <div className="min-w-0 flex-1 space-y-1">
                 {(active.chapter || active.topic) && (
@@ -548,22 +620,127 @@ export default function VideoLibrary({
                 ))}
               </div>
             )}
-            <div className="relative w-full bg-ink aspect-video max-h-[min(52vh,480px)] shrink-0">
-              <iframe
-                key={active.id}
-                title={active.title}
-                src={`${toEmbedUrl(
-                  active.youtube_id || extractYoutubeId(active.video_url) || ""
-                )}?playsinline=1&rel=0`}
-                className="absolute inset-0 h-full w-full border-0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              />
-            </div>
-            <div className="p-3 sm:p-4 border-t border-border flex flex-wrap gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 bg-paper-white">
-              <MaterialChip href={active.de_bai_url} label="Đề bài" />
-              <MaterialChip href={active.dap_an_url} label="Đáp án" />
-              <MaterialChip href={active.handout_url} label="Handout" />
+
+            <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+              {/* Trái: tài liệu + comment */}
+              <aside className="order-2 lg:order-1 w-full lg:w-[17.5rem] xl:w-72 shrink-0 border-t lg:border-t-0 lg:border-r border-border bg-paper-white flex flex-col max-h-[42vh] lg:max-h-none">
+                <div className="p-3 space-y-2 border-b border-border shrink-0">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                    Tài liệu
+                  </p>
+                  <div className="flex flex-col gap-2">
+                    <MaterialChip
+                      href={active.de_bai_url}
+                      label="Đề bài"
+                      fullWidth
+                    />
+                    <MaterialChip
+                      href={active.dap_an_url}
+                      label="Đáp án"
+                      fullWidth
+                    />
+                    <MaterialChip
+                      href={active.handout_url}
+                      label="Handout"
+                      fullWidth
+                    />
+                  </div>
+                </div>
+
+                <div className="flex-1 min-h-0 flex flex-col p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted mb-2 inline-flex items-center gap-1.5">
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    Bình luận
+                  </p>
+                  <div className="flex-1 min-h-0 overflow-y-auto space-y-2 mb-2">
+                    {commentsLoading ? (
+                      <p className="font-mono text-[11px] text-ink-muted">
+                        Đang tải…
+                      </p>
+                    ) : comments.length === 0 ? (
+                      <p className="font-sans text-xs text-ink-muted leading-relaxed">
+                        Chưa có bình luận. Hãy hỏi thầy / bạn học tại đây.
+                      </p>
+                    ) : (
+                      comments.map((c) => (
+                        <div
+                          key={c.id}
+                          className={`rounded-card-sm border px-2.5 py-2 ${
+                            c.is_mine
+                              ? "border-indigo/40 bg-indigo/5"
+                              : "border-border bg-veil/40"
+                          }`}
+                        >
+                          <div className="flex items-baseline justify-between gap-2 mb-0.5">
+                            <span className="font-mono text-[10px] font-bold text-indigo truncate">
+                              {c.author_name}
+                            </span>
+                            <span className="font-mono text-[9px] text-ink-muted shrink-0">
+                              {new Date(c.created_at).toLocaleString("vi-VN", {
+                                day: "2-digit",
+                                month: "2-digit",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          </div>
+                          <p className="font-sans text-xs text-ink leading-snug whitespace-pre-wrap break-words">
+                            {c.body}
+                          </p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  {commentError && (
+                    <p className="font-mono text-[10px] text-red-600 mb-1.5">
+                      {commentError}
+                    </p>
+                  )}
+                  <div className="flex gap-2 shrink-0">
+                    <input
+                      type="text"
+                      value={commentText}
+                      onChange={(e) => setCommentText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          sendComment();
+                        }
+                      }}
+                      maxLength={1000}
+                      placeholder="Viết bình luận…"
+                      className="flex-1 min-h-[40px] px-3 rounded-pill border border-border bg-veil font-sans text-xs focus:outline-none focus:ring-2 focus:ring-halo"
+                    />
+                    <button
+                      type="button"
+                      onClick={sendComment}
+                      disabled={commentSending || !commentText.trim()}
+                      className="touch-target w-10 h-10 rounded-full bg-indigo text-paper-white border border-border flex items-center justify-center disabled:opacity-50 shrink-0"
+                      aria-label="Gửi bình luận"
+                    >
+                      <Send className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </aside>
+
+              {/* Phải: khung phát */}
+              <div className="order-1 lg:order-2 flex-1 min-w-0 min-h-0 bg-ink flex items-center justify-center p-0 sm:p-2">
+                <div className="relative w-full aspect-video max-h-full bg-ink">
+                  <iframe
+                    key={active.id}
+                    title={active.title}
+                    src={`${toEmbedUrl(
+                      active.youtube_id ||
+                        extractYoutubeId(active.video_url) ||
+                        ""
+                    )}?playsinline=1&rel=0`}
+                    className="absolute inset-0 h-full w-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -346,7 +346,6 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
       <AdminSectionHeader
         label="Video bài giảng"
         title="Kho Record"
-        description="Import Excel xuất từ Sheet thầy (chương · đề · đáp án · RECORD · handout). Học sinh xem theo chương trên Portal."
         dotColor="indigo"
         actions={
           <>
@@ -421,8 +420,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
         <div className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
             <p className="font-mono text-[11px] font-bold text-ink-muted">
-              {grouped.length} chương · {filteredVideos.length} record · Ôn tập
-              ở cuối
+              {grouped.length} chương · {filteredVideos.length} record
             </p>
             <div className="flex gap-2 overflow-x-auto">
               {(["all", "10", "11", "12"] as const).map((g) => (
@@ -1042,7 +1040,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-5xl max-h-[100dvh] sm:max-h-[92vh] flex flex-col bg-paper-white sm:rounded-card-lg border-0 sm:border border-border shadow-editorial overflow-hidden">
+          <div className="w-full max-w-6xl max-h-[100dvh] sm:max-h-[92vh] flex flex-col bg-paper-white sm:rounded-card-lg border-0 sm:border border-border shadow-editorial overflow-hidden">
             <div className="p-3 sm:p-4 border-b border-border flex items-start justify-between gap-3 shrink-0">
               <div className="min-w-0 flex-1 space-y-1">
                 {(active.chapter || active.topic) && (
@@ -1087,55 +1085,66 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                 ))}
               </div>
             )}
-            <div className="relative w-full bg-ink aspect-video max-h-[min(52vh,480px)] shrink-0">
-              <iframe
-                key={active.id}
-                title={active.title}
-                src={`${toEmbedUrl(
-                  active.youtube_id || extractYoutubeId(active.video_url) || ""
-                )}?playsinline=1&rel=0`}
-                className="absolute inset-0 h-full w-full border-0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              />
-            </div>
-            <div className="p-3 sm:p-4 border-t border-border flex flex-wrap gap-2 shrink-0 bg-paper-white">
-              {(
-                [
-                  { href: active.de_bai_url, label: "Đề bài" },
-                  { href: active.dap_an_url, label: "Đáp án" },
-                  { href: active.handout_url, label: "Handout" },
-                ] as const
-              ).map((item) =>
-                item.href ? (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[11px] font-bold text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo"
-                  >
-                    {item.label}
-                  </a>
-                ) : (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => {
-                      window.alert(
-                        `${item.label} đang cập nhật. Thầy sẽ bổ sung link sớm.`
-                      );
-                    }}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border border-border bg-veil/60 font-mono text-[11px] font-bold text-ink-muted"
-                    title="Đang cập nhật"
-                  >
-                    {item.label}
-                    <span className="text-[9px] uppercase tracking-wide opacity-80">
-                      Soon
-                    </span>
-                  </button>
-                )
-              )}
+            <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+              <aside className="order-2 lg:order-1 w-full lg:w-[17.5rem] shrink-0 border-t lg:border-t-0 lg:border-r border-border p-3 space-y-2 bg-paper-white">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                  Tài liệu
+                </p>
+                <div className="flex flex-col gap-2">
+                  {(
+                    [
+                      { href: active.de_bai_url, label: "Đề bài" },
+                      { href: active.dap_an_url, label: "Đáp án" },
+                      { href: active.handout_url, label: "Handout" },
+                    ] as const
+                  ).map((item) =>
+                    item.href ? (
+                      <a
+                        key={item.label}
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-between gap-1.5 min-h-[40px] w-full px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[11px] font-bold text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo"
+                      >
+                        {item.label}
+                      </a>
+                    ) : (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => {
+                          window.alert(
+                            `${item.label} đang cập nhật. Thầy sẽ bổ sung link sớm.`
+                          );
+                        }}
+                        className="inline-flex items-center justify-between gap-1.5 min-h-[40px] w-full px-3 py-2 rounded-pill border border-border bg-veil/60 font-mono text-[11px] font-bold text-ink-muted"
+                        title="Đang cập nhật"
+                      >
+                        {item.label}
+                        <span className="text-[9px] uppercase tracking-wide opacity-80">
+                          Soon
+                        </span>
+                      </button>
+                    )
+                  )}
+                </div>
+              </aside>
+              <div className="order-1 lg:order-2 flex-1 min-w-0 min-h-0 bg-ink flex items-center justify-center p-0 sm:p-2">
+                <div className="relative w-full aspect-video max-h-full bg-ink">
+                  <iframe
+                    key={active.id}
+                    title={active.title}
+                    src={`${toEmbedUrl(
+                      active.youtube_id ||
+                        extractYoutubeId(active.video_url) ||
+                        ""
+                    )}?playsinline=1&rel=0`}
+                    className="absolute inset-0 h-full w-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>

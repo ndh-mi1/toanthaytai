@@ -6,7 +6,7 @@ import { MicroLabel } from "@/components/ui/MicroLabel";
 interface AdminSectionHeaderProps {
   label: string;
   title: string;
-  description: string;
+  description?: string;
   dotColor?: "orange" | "lime" | "indigo" | "halo" | "dark" | "gray";
   actions?: React.ReactNode;
 }
@@ -30,9 +30,11 @@ export function AdminSectionHeader({
           <h1 className="font-display font-black text-2xl sm:text-4xl text-ink tracking-tight">
             {title}
           </h1>
-          <p className="font-sans text-sm text-ink-secondary max-w-xl leading-relaxed">
-            {description}
-          </p>
+          {description ? (
+            <p className="font-sans text-sm text-ink-secondary max-w-xl leading-relaxed">
+              {description}
+            </p>
+          ) : null}
         </div>
         {actions && (
           <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>

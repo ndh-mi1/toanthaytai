@@ -34,16 +34,16 @@ const adminSupabase = createClient(supabaseUrl, serviceRoleKey, {
 
 const newAccounts = [
   {
-    username: "admin",
-    full_name: "Thầy Tài (Admin)",
+    username: "tai.nguyenduc",
+    full_name: "Nguyễn Đức Tài",
     role: "admin",
     password: "ThayTai@2026#admin",
     phone: "0961223680",
-    email: "admin@lophoc.internal",
+    email: "tai.nguyenduc@lophoc.internal",
   },
   {
     username: "duc.nguyenminh",
-    full_name: "Nguyễn Minh Đức (Trợ Giảng)",
+    full_name: "Nguyễn Minh Đức",
     role: "ta",
     password: "ThayTai@2026#ta",
     phone: "0988776655",
@@ -51,7 +51,7 @@ const newAccounts = [
   },
   {
     username: "huy.nguyendinh",
-    full_name: "Nguyễn Đình Huy (Học Sinh)",
+    full_name: "Nguyễn Đình Huy",
     role: "student",
     password: "ThayTai@2026#student",
     phone: "0912345678",
@@ -69,6 +69,7 @@ async function seed() {
     "ta.minhduc@gmail.com",
     "hocsinh.test@gmail.com",
     "admin@lophoc.internal",
+    "tai.nguyenduc@lophoc.internal",
     "duc.nguyenminh@lophoc.internal",
     "huy.nguyendinh@lophoc.internal",
   ];
