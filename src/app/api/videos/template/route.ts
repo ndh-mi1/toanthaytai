@@ -1,44 +1,28 @@
 import { NextResponse } from "next/server";
 import * as XLSX from "xlsx";
-import * as fs from "fs";
-import * as path from "path";
 import { buildVideoTemplateWorkbook } from "@/lib/video-helpers";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 /**
  * GET /api/videos/template
- * Tải Excel mẫu import video (Form + Hướng dẫn).
+ * Tải Excel mẫu import video — trả buffer trong memory (không ghi đĩa; Vercel EROFS).
  */
 export async function GET() {
   try {
     const wb = buildVideoTemplateWorkbook();
-    const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
-
-    const templateDirPath = path.resolve(process.cwd(), "public", "templates");
-    if (!fs.existsSync(templateDirPath)) {
-      fs.mkdirSync(templateDirPath, { recursive: true });
-    }
-    const templateFilePath = path.resolve(
-      templateDirPath,
-      "mau-video-bai-giang-thay-tai.xlsx"
-    );
-    fs.writeFileSync(templateFilePath, buffer);
-
-    const headers = new Headers();
-    headers.set(
-      "Content-Type",
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    );
-    headers.set(
-      "Content-Disposition",
-      'attachment; filename="mau-video-bai-giang-thay-tai.xlsx"'
-    );
-    headers.set("Cache-Control", "no-store, max-age=0");
+    const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
 
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
-      headers,
+      headers: {
+        "Content-Type":
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition":
+          'attachment; filename="mau-video-bai-giang-thay-tai.xlsx"',
+        "Cache-Control": "no-store, max-age=0",
+      },
     });
   } catch (err: any) {
     console.error("GET /api/videos/template:", err);
