@@ -363,28 +363,26 @@ function parseTeacherSheetMatrix(
     if (chapterCell) lastChapter = chapterCell;
     if (titleCell) lastTitle = titleCell;
 
-    const deBai =
-      cellHref(line[cols.deBai]?.text || "", line[cols.deBai]?.url || null) ||
-      lastDeBai;
-    const dapAn =
-      cellHref(line[cols.dapAn]?.text || "", line[cols.dapAn]?.url || null) ||
-      lastDapAn;
-    const handout =
-      cellHref(line[cols.handout]?.text || "", line[cols.handout]?.url || null) ||
-      lastHandout;
+    const deBaiCell: string | null =
+      cols.deBai >= 0
+        ? cellHref(line[cols.deBai]?.text || "", line[cols.deBai]?.url || null)
+        : null;
+    const dapAnCell: string | null =
+      cols.dapAn >= 0
+        ? cellHref(line[cols.dapAn]?.text || "", line[cols.dapAn]?.url || null)
+        : null;
+    const handoutCell: string | null =
+      cols.handout >= 0
+        ? cellHref(line[cols.handout]?.text || "", line[cols.handout]?.url || null)
+        : null;
 
-    if (cols.deBai >= 0 && cellHref(line[cols.deBai]?.text || "", line[cols.deBai]?.url || null)) {
-      lastDeBai = deBai;
-    }
-    if (cols.dapAn >= 0 && cellHref(line[cols.dapAn]?.text || "", line[cols.dapAn]?.url || null)) {
-      lastDapAn = dapAn;
-    }
-    if (
-      cols.handout >= 0 &&
-      cellHref(line[cols.handout]?.text || "", line[cols.handout]?.url || null)
-    ) {
-      lastHandout = handout;
-    }
+    if (deBaiCell) lastDeBai = deBaiCell;
+    if (dapAnCell) lastDapAn = dapAnCell;
+    if (handoutCell) lastHandout = handoutCell;
+
+    const deBai: string | null = deBaiCell || lastDeBai;
+    const dapAn: string | null = dapAnCell || lastDapAn;
+    const handout: string | null = handoutCell || lastHandout;
 
     if (!lastTitle && !lastChapter) continue;
 
