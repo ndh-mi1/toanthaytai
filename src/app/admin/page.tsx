@@ -213,16 +213,20 @@ export default function AdminDashboardPage() {
     | "leads";
 
   const ADMIN_TABS: AdminTab[] = [
+    "videos",
     "classes",
     "assignments",
     "exams",
     "attendance",
-    "videos",
     "users",
     "leads",
   ];
 
-  const [activeTab, setActiveTab] = useState<AdminTab>("classes");
+  /** Chỉ tab Bài giảng đang mở vận hành; tab khác = Coming soon */
+  const LIVE_ADMIN_TABS: AdminTab[] = ["videos"];
+  const isAdminTabLive = (tab: AdminTab) => LIVE_ADMIN_TABS.includes(tab);
+
+  const [activeTab, setActiveTab] = useState<AdminTab>("videos");
   const [examsCount, setExamsCount] = useState(0);
   const [videosCount, setVideosCount] = useState(0);
 
@@ -1647,59 +1651,6 @@ export default function AdminDashboardPage() {
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
           <div className="inline-flex flex-wrap p-1 rounded-pill bg-veil border border-border gap-0.5">
             <button
-              onClick={() => selectTab("classes")}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
-                activeTab === "classes"
-                  ? "bg-indigo text-paper-white border border-border shadow-sm"
-                  : "text-ink hover:text-indigo"
-              }`}
-            >
-              <BookOpen className="w-4 h-4 shrink-0" />
-              <span>Lớp ({classesList.length})</span>
-            </button>
-            <button
-              onClick={() => selectTab("assignments")}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
-                activeTab === "assignments"
-                  ? "bg-indigo text-paper-white border border-border shadow-sm"
-                  : "text-ink hover:text-indigo"
-              }`}
-            >
-              <FileText className="w-4 h-4 shrink-0" />
-              <span>Bài tập ({assignmentsList.length})</span>
-            </button>
-            <button
-              onClick={() => selectTab("exams")}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
-                activeTab === "exams"
-                  ? "bg-indigo text-paper-white border border-border shadow-sm"
-                  : "text-ink hover:text-indigo"
-              }`}
-            >
-              <ClipboardList className="w-4 h-4 shrink-0" />
-              <span>Kiểm tra ({examsCount})</span>
-            </button>
-            <button
-              onClick={() => selectTab("attendance")}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
-                activeTab === "attendance"
-                  ? "bg-indigo text-paper-white border border-border shadow-sm"
-                  : "text-ink hover:text-indigo"
-              }`}
-            >
-              <Radio className="w-4 h-4 shrink-0" />
-              <span>
-                Điểm danh
-                {attendanceSessions.filter((s) => s.status === "active").length > 0 ? (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500 text-white border border-emerald-400 animate-pulse shadow-sm">
-                    {attendanceSessions.filter((s) => s.status === "active").length} đang mở
-                  </span>
-                ) : (
-                  ` (${attendanceSessions.length})`
-                )}
-              </span>
-            </button>
-            <button
               onClick={() => selectTab("videos")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "videos"
@@ -1708,37 +1659,90 @@ export default function AdminDashboardPage() {
               }`}
             >
               <Video className="w-4 h-4 shrink-0" />
-              <span>Video ({videosCount})</span>
+              <span>Bài giảng ({videosCount})</span>
+            </button>
+            <button
+              onClick={() => selectTab("classes")}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
+                activeTab === "classes"
+                  ? "bg-indigo text-paper-white border border-border shadow-sm"
+                  : "text-ink hover:text-indigo opacity-70"
+              }`}
+            >
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>Lớp</span>
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-veil text-ink-muted border border-border">
+                Soon
+              </span>
+            </button>
+            <button
+              onClick={() => selectTab("assignments")}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
+                activeTab === "assignments"
+                  ? "bg-indigo text-paper-white border border-border shadow-sm"
+                  : "text-ink hover:text-indigo opacity-70"
+              }`}
+            >
+              <FileText className="w-4 h-4 shrink-0" />
+              <span>Bài tập</span>
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-veil text-ink-muted border border-border">
+                Soon
+              </span>
+            </button>
+            <button
+              onClick={() => selectTab("exams")}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
+                activeTab === "exams"
+                  ? "bg-indigo text-paper-white border border-border shadow-sm"
+                  : "text-ink hover:text-indigo opacity-70"
+              }`}
+            >
+              <ClipboardList className="w-4 h-4 shrink-0" />
+              <span>Kiểm tra</span>
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-veil text-ink-muted border border-border">
+                Soon
+              </span>
+            </button>
+            <button
+              onClick={() => selectTab("attendance")}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
+                activeTab === "attendance"
+                  ? "bg-indigo text-paper-white border border-border shadow-sm"
+                  : "text-ink hover:text-indigo opacity-70"
+              }`}
+            >
+              <Radio className="w-4 h-4 shrink-0" />
+              <span>Điểm danh</span>
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-veil text-ink-muted border border-border">
+                Soon
+              </span>
             </button>
             <button
               onClick={() => selectTab("users")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "users"
                   ? "bg-indigo text-paper-white border border-border shadow-sm"
-                  : "text-ink hover:text-indigo"
+                  : "text-ink hover:text-indigo opacity-70"
               }`}
             >
               <Users className="w-4 h-4 shrink-0" />
-              <span>Tài khoản ({usersList.length})</span>
+              <span>Tài khoản</span>
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-veil text-ink-muted border border-border">
+                Soon
+              </span>
             </button>
             <button
               onClick={() => selectTab("leads")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-pill font-mono text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                 activeTab === "leads"
                   ? "bg-indigo text-paper-white border border-border shadow-sm"
-                  : "text-ink hover:text-indigo"
+                  : "text-ink hover:text-indigo opacity-70"
               }`}
             >
               <PhoneCall className="w-4 h-4 shrink-0" />
-              <span>
-                Đăng ký tư vấn
-                {leadsNewCount > 0 ? (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-halo/20 text-indigo border border-border">
-                    {leadsNewCount} mới
-                  </span>
-                ) : (
-                  ` (${leadsList.length})`
-                )}
+              <span>Đăng ký tư vấn</span>
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-veil text-ink-muted border border-border">
+                Soon
               </span>
             </button>
           </div>
@@ -1752,7 +1756,43 @@ export default function AdminDashboardPage() {
           </Link>
         </div>
 
-        {activeTab === "classes" && (
+        {!isAdminTabLive(activeTab) && (
+          <div className="mt-8">
+            <div className="relative overflow-hidden rounded-card-lg border border-border bg-paper-white p-10 sm:p-14 text-center">
+              <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full bg-halo/20 blur-2xl pointer-events-none" />
+              <div className="relative z-10 space-y-3 max-w-md mx-auto">
+                <MicroLabel dotColor="indigo">Coming soon</MicroLabel>
+                <h2 className="font-display font-black text-2xl sm:text-3xl text-ink tracking-tight">
+                  {activeTab === "classes"
+                    ? "Lớp"
+                    : activeTab === "assignments"
+                      ? "Bài tập"
+                      : activeTab === "exams"
+                        ? "Kiểm tra"
+                        : activeTab === "attendance"
+                          ? "Điểm danh"
+                          : activeTab === "users"
+                            ? "Tài khoản"
+                            : "Đăng ký tư vấn"}
+                </h2>
+                <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+                  Tab này tạm ẩn để tập trung vận hành <strong>Bài giảng</strong>.
+                  Sẽ mở lại khi sẵn sàng.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => selectTab("videos")}
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-pill bg-indigo text-paper-white font-mono text-xs font-bold border border-border hover:bg-royal"
+                >
+                  <Video className="w-4 h-4" />
+                  Về Bài giảng
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "classes" && isAdminTabLive("classes") && (
           <div className="mt-8 space-y-6">
             <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
               <div className="absolute top-0 right-0 w-36 h-36 bg-indigo/10 rounded-full blur-2xl pointer-events-none" />
@@ -2012,7 +2052,7 @@ export default function AdminDashboardPage() {
         {/* ======================================================== */}
         {/* TAB 2: GIAO BÀI TẬP VỀ NHÀ & DEADLINE (BTVN)             */}
         {/* ======================================================== */}
-        {activeTab === "assignments" && (
+        {activeTab === "assignments" && isAdminTabLive("assignments") && (
           <div className="mt-8 space-y-6">
             {/* Header Card của Phân hệ Giao Bài & Deadline */}
             <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
@@ -2208,7 +2248,7 @@ export default function AdminDashboardPage() {
         {/* ======================================================== */}
         {/* TAB: KIỂM TRA TRÊN LỚP (TUẦN 6 — ADR-04)                */}
         {/* ======================================================== */}
-        {activeTab === "exams" && (
+        {activeTab === "exams" && isAdminTabLive("exams") && (
           <div className="mt-8">
             <ExamsTab
               classesList={classesList.map((c) => ({
@@ -2236,7 +2276,7 @@ export default function AdminDashboardPage() {
         {/* ======================================================== */}
         {/* TAB: VIDEO BÀI GIẢNG DÙNG CHUNG (TUẦN 7 — ADR-34)       */}
         {/* ======================================================== */}
-        {activeTab === "videos" && (
+        {activeTab === "videos" && isAdminTabLive("videos") && (
           <div className="mt-8">
             <VideosTab onCountChange={setVideosCount} />
           </div>
@@ -2245,7 +2285,7 @@ export default function AdminDashboardPage() {
         {/* ======================================================== */}
         {/* TAB: ĐIỂM DANH GPS ĐỘNG (TUẦN 3 - ADR-02, ADR-14)       */}
         {/* ======================================================== */}
-        {activeTab === "attendance" && (
+        {activeTab === "attendance" && isAdminTabLive("attendance") && (
           <div className="mt-8 space-y-6">
             {/* Header Banner */}
             <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
@@ -2508,7 +2548,7 @@ export default function AdminDashboardPage() {
         {/* ======================================================== */}
         {/* TAB 3: CẤP TÀI KHOẢN NỘI BỘ (USERS - PHIÊN 2)            */}
         {/* ======================================================== */}
-        {activeTab === "users" && (
+        {activeTab === "users" && isAdminTabLive("users") && (
           <div className="mt-8 space-y-6">
             {/* Dashboard Banner */}
             <div className="p-6 sm:p-8 rounded-card-lg bg-paper-white border border-border relative overflow-hidden">
@@ -2663,7 +2703,7 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {activeTab === "leads" && (
+        {activeTab === "leads" && isAdminTabLive("leads") && (
           <div className="mt-8 space-y-6">
             {leadsMsg && (
               <div
