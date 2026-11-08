@@ -11,6 +11,7 @@ import {
   EyeOff,
   FileSpreadsheet,
   Pencil,
+  Play,
   Plus,
   Trash2,
   UploadCloud,
@@ -22,6 +23,7 @@ import { AdminSectionHeader } from "@/components/admin/AdminSectionHeader";
 import {
   extractYoutubeId,
   groupVideosByChapter,
+  toEmbedUrl,
   toThumbnailUrl,
   VideoImportRow,
 } from "@/lib/video-helpers";
@@ -88,6 +90,8 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
   const [expandedChapters, setExpandedChapters] = useState<Set<string>>(
     () => new Set()
   );
+  const [active, setActive] = useState<VideoRow | null>(null);
+  const [activeSiblings, setActiveSiblings] = useState<VideoRow[]>([]);
   const previewNewCount = previewRows.filter((r) => !r.already_imported).length;
   const previewSkipCount = previewRows.filter((r) => r.already_imported).length;
 
@@ -98,6 +102,16 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
       else next.add(chapter);
       return next;
     });
+  };
+
+  const openPlayer = (v: VideoRow, siblings: VideoRow[]) => {
+    setActive(v);
+    setActiveSiblings(siblings.length > 1 ? siblings : [v]);
+  };
+
+  const closePlayer = () => {
+    setActive(null);
+    setActiveSiblings([]);
   };
 
   const loadVideos = useCallback(async () => {
@@ -120,7 +134,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
     loadVideos();
   }, [loadVideos]);
 
-  useBodyScrollLock(showForm || showImport);
+  useBodyScrollLock(showForm || showImport || !!active);
 
   const grouped = groupVideosByChapter(videos);
 
@@ -440,12 +454,24 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                                   key={v.id}
                                   className="flex items-center gap-3 rounded-card-sm border border-border bg-veil/30 p-2"
                                 >
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src={thumb}
-                                    alt=""
-                                    className="w-28 sm:w-36 aspect-video object-cover rounded-sm border border-border shrink-0"
-                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => openPlayer(v, lesson.items)}
+                                    className="group relative w-28 sm:w-40 aspect-video rounded-sm border border-border overflow-hidden shrink-0 bg-ink/5 hover:border-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-halo"
+                                    title="Xem video"
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={thumb}
+                                      alt=""
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <span className="absolute inset-0 flex items-center justify-center bg-ink/25 group-hover:bg-ink/40 transition-colors">
+                                      <span className="w-10 h-10 rounded-full bg-indigo text-paper-white border border-border flex items-center justify-center">
+                                        <Play className="w-4 h-4 fill-current ml-0.5" />
+                                      </span>
+                                    </span>
+                                  </button>
                                   <div className="min-w-0 flex-1">
                                     <p className="font-mono text-[11px] font-bold text-indigo">
                                       {part}
@@ -458,6 +484,14 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                                     <p className="font-mono text-[10px] text-ink-muted truncate">
                                       {v.youtube_id} · {v.view_count || 0} xem
                                     </p>
+                                    <button
+                                      type="button"
+                                      onClick={() => openPlayer(v, lesson.items)}
+                                      className="mt-1.5 inline-flex items-center gap-1 font-mono text-[11px] font-bold text-indigo hover:underline"
+                                    >
+                                      <Play className="w-3 h-3 fill-current" />
+                                      Xem video
+                                    </button>
                                   </div>
                                   <div className="flex items-center gap-1 shrink-0">
                                     <button
@@ -806,6 +840,105 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                       : `Thêm ${previewNewCount} mới`}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {active && (
+        <div
+          className="fixed inset-0 z-[60] bg-ink/60 backdrop-blur-sm flex items-stretch sm:items-center justify-center p-0 sm:p-3"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-6xl max-h-[100dvh] sm:max-h-[96vh] flex flex-col bg-paper-white sm:rounded-card-lg border-0 sm:border border-border shadow-editorial overflow-hidden">
+            <div className="p-3 sm:p-4 border-b border-border flex items-start justify-between gap-3 shrink-0">
+              <div className="min-w-0 flex-1 space-y-1">
+                {(active.chapter || active.topic) && (
+                  <MicroLabel dotColor="indigo">
+                    {active.chapter || active.topic}
+                  </MicroLabel>
+                )}
+                <h3 className="font-display font-extrabold text-base sm:text-xl text-ink leading-tight">
+                  {active.title}
+                </h3>
+                {active.program && (
+                  <p className="font-mono text-[11px] text-ink-muted">
+                    {active.program}
+                    {active.grade != null ? ` · K${active.grade}` : ""}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={closePlayer}
+                className="w-11 h-11 rounded-card-sm border border-border flex items-center justify-center shrink-0"
+                aria-label="Đóng"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {activeSiblings.length > 1 && (
+              <div className="px-3 py-2 border-b border-border bg-veil flex gap-2 overflow-x-auto">
+                {activeSiblings.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setActive(s)}
+                    className={`shrink-0 min-h-[40px] px-3.5 rounded-pill font-mono text-xs font-bold border ${
+                      s.id === active.id
+                        ? "bg-indigo text-paper-white border-indigo"
+                        : "bg-paper-white text-ink border-border"
+                    }`}
+                  >
+                    Phần {s.record_part || "·"}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="bg-ink w-full shrink-0 aspect-video sm:min-h-[min(70vh,720px)] sm:aspect-auto sm:flex-1">
+              <iframe
+                key={active.id}
+                title={active.title}
+                src={`${toEmbedUrl(
+                  active.youtube_id || extractYoutubeId(active.video_url) || ""
+                )}?playsinline=1&rel=0`}
+                className="w-full h-full min-h-[220px]"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+            <div className="p-3 sm:p-4 border-t border-border flex flex-wrap gap-2 shrink-0">
+              {active.de_bai_url && (
+                <a
+                  href={active.de_bai_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[11px] font-bold text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo"
+                >
+                  Đề bài
+                </a>
+              )}
+              {active.dap_an_url && (
+                <a
+                  href={active.dap_an_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[11px] font-bold text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo"
+                >
+                  Đáp án
+                </a>
+              )}
+              {active.handout_url && (
+                <a
+                  href={active.handout_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-pill border border-border bg-veil font-mono text-[11px] font-bold text-indigo hover:bg-indigo hover:text-paper-white hover:border-indigo"
+                >
+                  Handout
+                </a>
+              )}
             </div>
           </div>
         </div>
