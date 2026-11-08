@@ -121,14 +121,21 @@ create table if not exists public.exam_attempts (
 );
 
 -- 2.10. Bảng videos: Kho Video bài giảng dùng chung (YouTube iframe — ADR-34)
+-- Khớp Sheet thầy: chương · bài · đề/đáp án/handout · nhiều RECORD · tab program
 create table if not exists public.videos (
   id uuid primary key default gen_random_uuid(),
-  title text not null,
-  video_url text not null,               -- YouTube watch / youtu.be / embed
+  title text not null,                   -- TIÊU ĐỀ BÀI HỌC
+  video_url text not null,               -- YouTube watch / youtu.be / embed (RECORD)
   youtube_id text,                       -- trích từ video_url
   description text,
   grade int check (grade is null or grade in (10, 11, 12)), -- null = mọi khối
-  topic text,
+  topic text,                            -- alias lọc; thường = chapter
+  chapter text,                          -- CHƯƠNG HỌC
+  de_bai_url text,
+  dap_an_url text,
+  handout_url text,
+  record_part int,                       -- P1/P2/P3
+  program text,                          -- tab Sheet (LỚP 12T1-2…)
   order_index int default 0,
   is_published boolean default true,
   is_featured boolean default false,

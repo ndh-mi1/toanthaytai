@@ -129,6 +129,27 @@ export async function PATCH(
       updates.topic = body.topic ? String(body.topic).trim() : null;
     }
 
+    if (body.chapter !== undefined) {
+      updates.chapter = body.chapter ? String(body.chapter).trim() : null;
+      if (updates.chapter && body.topic === undefined) {
+        updates.topic = updates.chapter;
+      }
+    }
+
+    for (const key of ["de_bai_url", "dap_an_url", "handout_url", "program"] as const) {
+      if (body[key] !== undefined) {
+        updates[key] = body[key] ? String(body[key]).trim() : null;
+      }
+    }
+
+    if (body.record_part !== undefined) {
+      if (body.record_part === null || body.record_part === "") {
+        updates.record_part = null;
+      } else {
+        updates.record_part = parseInt(String(body.record_part), 10) || null;
+      }
+    }
+
     if (body.order_index !== undefined) {
       updates.order_index = parseInt(String(body.order_index), 10) || 0;
     }

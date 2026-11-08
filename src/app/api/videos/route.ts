@@ -30,11 +30,12 @@ async function getCaller() {
   };
 }
 
+const VIDEO_SELECT =
+  "id, title, video_url, youtube_id, description, grade, topic, chapter, de_bai_url, dap_an_url, handout_url, record_part, program, order_index, is_published, is_featured, created_by, created_at, updated_at";
+
 /**
  * GET /api/videos
- * Query: grade, topic, q, featured
- * Học sinh: chỉ is_published=true
- * Staff: tất cả + view_count
+ * Query: grade, topic|chapter, program, q, featured
  */
 export async function GET(req: NextRequest) {
   try {
@@ -45,15 +46,14 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const gradeParam = searchParams.get("grade");
-    const topic = searchParams.get("topic");
+    const topic = searchParams.get("topic") || searchParams.get("chapter");
+    const program = searchParams.get("program");
     const q = searchParams.get("q")?.trim();
     const featuredOnly = searchParams.get("featured") === "1";
 
     let query = adminSupabase
       .from("videos")
-      .select(
-        "id, title, video_url, youtube_id, description, grade, topic, order_index, is_published, is_featured, created_by, created_at, updated_at"
-      )
+      .select(VIDEO_SELECT)
       .order("is_featured", { ascending: false })
       .order("order_index", { ascending: true })
       .order("created_at", { ascending: false });
@@ -65,13 +65,16 @@ export async function GET(req: NextRequest) {
     if (gradeParam && gradeParam !== "all") {
       const g = parseInt(gradeParam, 10);
       if (g === 10 || g === 11 || g === 12) {
-        // Video của khối đó + video dùng chung (grade null)
         query = query.or(`grade.eq.${g},grade.is.null`);
       }
     }
 
     if (topic && topic !== "all") {
-      query = query.eq("topic", topic);
+      query = query.or(`topic.eq.${topic},chapter.eq.${topic}`);
+    }
+
+    if (program && program !== "all") {
+      query = query.eq("program", program);
     }
 
     if (featuredOnly) {
@@ -95,11 +98,12 @@ export async function GET(req: NextRequest) {
         (v) =>
           v.title?.toLowerCase().includes(lower) ||
           v.topic?.toLowerCase().includes(lower) ||
+          v.chapter?.toLowerCase().includes(lower) ||
+          v.program?.toLowerCase().includes(lower) ||
           v.description?.toLowerCase().includes(lower)
       );
     }
 
-    // Đếm lượt xem (staff) hoặc đánh dấu đã xem hôm nay (student)
     const ids = list.map((v) => v.id);
     const viewCounts: Record<string, number> = {};
     const watchedToday = new Set<string>();
@@ -137,15 +141,28 @@ export async function GET(req: NextRequest) {
       watched_today: watchedToday.has(v.id),
     }));
 
-    const topics = Array.from(
+    const chapters = Array.from(
       new Set(
         (videos || [])
-          .map((v) => v.topic)
+          .map((v) => v.chapter || v.topic)
           .filter((t): t is string => !!t && t.trim().length > 0)
       )
     ).sort((a, b) => a.localeCompare(b, "vi"));
 
-    return NextResponse.json({ videos: formatted, topics });
+    const programs = Array.from(
+      new Set(
+        (videos || [])
+          .map((v) => v.program)
+          .filter((t): t is string => !!t && t.trim().length > 0)
+      )
+    ).sort((a, b) => a.localeCompare(b, "vi"));
+
+    return NextResponse.json({
+      videos: formatted,
+      topics: chapters,
+      chapters,
+      programs,
+    });
   } catch (err: any) {
     console.error("GET /api/videos unexpected:", err);
     return NextResponse.json(
@@ -156,7 +173,7 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * POST /api/videos — tạo 1 video (staff)
+ * POST /api/videos — tạo 1 RECORD (staff)
  */
 export async function POST(req: NextRequest) {
   try {
@@ -174,11 +191,11 @@ export async function POST(req: NextRequest) {
     const youtube_id = extractYoutubeId(rawUrl);
 
     if (!title) {
-      return NextResponse.json({ error: "Thiếu tiêu đề." }, { status: 400 });
+      return NextResponse.json({ error: "Thiếu tiêu đề bài học." }, { status: 400 });
     }
     if (!youtube_id) {
       return NextResponse.json(
-        { error: "Link YouTube không hợp lệ." },
+        { error: "Link YouTube (RECORD) không hợp lệ." },
         { status: 400 }
       );
     }
@@ -195,13 +212,30 @@ export async function POST(req: NextRequest) {
       grade = g;
     }
 
+    const chapter = body.chapter
+      ? String(body.chapter).trim()
+      : body.topic
+        ? String(body.topic).trim()
+        : null;
+
     const payload = {
       title,
       video_url: toWatchUrl(youtube_id),
       youtube_id,
       description: body.description ? String(body.description).trim() : null,
       grade,
-      topic: body.topic ? String(body.topic).trim() : null,
+      topic: body.topic ? String(body.topic).trim() : chapter,
+      chapter,
+      de_bai_url: body.de_bai_url ? String(body.de_bai_url).trim() : null,
+      dap_an_url: body.dap_an_url ? String(body.dap_an_url).trim() : null,
+      handout_url: body.handout_url ? String(body.handout_url).trim() : null,
+      record_part:
+        body.record_part !== undefined &&
+        body.record_part !== null &&
+        String(body.record_part).trim() !== ""
+          ? parseInt(String(body.record_part), 10) || null
+          : null,
+      program: body.program ? String(body.program).trim() : null,
       order_index:
         body.order_index !== undefined && body.order_index !== null
           ? parseInt(String(body.order_index), 10) || 0

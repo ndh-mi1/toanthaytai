@@ -1,8 +1,10 @@
 /**
- * Kiểm thử unit Kho Video (Tuần 7 — ADR-34)
+ * Kiểm thử unit Kho Video (ADR-34 — form Sheet thầy)
  */
 import {
   extractYoutubeId,
+  groupVideosByChapter,
+  inferGradeFromProgram,
   parseVideoImportTsv,
   toEmbedUrl,
   toThumbnailUrl,
@@ -12,7 +14,7 @@ import {
 let passed = 0;
 let failed = 0;
 
-function assert(cond: boolean, name: string, detail?: string) {
+function assert(cond: unknown, name: string, detail?: string) {
   if (cond) {
     passed += 1;
     console.log(`  ✓ ${name}`);
@@ -39,8 +41,10 @@ assert(
   toThumbnailUrl("dQw4w9WgXcQ").includes("i.ytimg.com/vi/dQw4w9WgXcQ"),
   "thumbnail"
 );
+assert(inferGradeFromProgram("LỚP 12T1-2") === 12, "grade from program");
+assert(inferGradeFromProgram("ÔN TẬP") === null, "no grade in program");
 
-console.log("\n3. parseVideoImportTsv");
+console.log("\n3. parseVideoImportTsv flat");
 const tsv = [
   "title\tyoutube_url\tgrade\ttopic\torder_index\tis_published\tis_featured",
   "Bài 1\thttps://youtu.be/dQw4w9WgXcQ\t12\tĐạo hàm\t1\tTRUE\tTRUE",
@@ -56,7 +60,52 @@ assert(parsed.rows[0].grade === 12, "row0 grade 12");
 assert(parsed.rows[0].is_featured === true, "row0 featured");
 assert(parsed.rows[1].grade === null, "row1 grade null (chung)");
 
-console.log("\n4. Empty / header only");
+console.log("\n4. Teacher sheet TSV (chương + multi RECORD)");
+const teacher = parseVideoImportTsv(
+  [
+    "CHƯƠNG HỌC\tTIÊU ĐỀ BÀI HỌC\tĐỀ BÀI\tĐÁP ÁN\tRECORD\t\tHANDOUT",
+    "HÀM SỐ VÀ ĐỒ THỊ\t1. ĐƠN ĐIỆU\thttps://drive.google.com/a\thttps://drive.google.com/b\thttps://youtu.be/aaaaaaaaaaa\t\thttps://drive.google.com/c",
+    "\t3. THAM SỐ\thttps://drive.google.com/d\thttps://drive.google.com/e\thttps://youtu.be/bbbbbbbbbbb\thttps://youtu.be/ccccccccccc\thttps://drive.google.com/f",
+  ].join("\n"),
+  "LỚP 12T1-2"
+);
+assert(teacher.format === "teacher_sheet", `format teacher (got ${teacher.format})`);
+assert(teacher.rows.length === 3, `3 records (got ${teacher.rows.length})`);
+assert(
+  teacher.rows.every((r) => r.chapter === "HÀM SỐ VÀ ĐỒ THỊ"),
+  "forward-fill chapter"
+);
+assert(teacher.rows.every((r) => r.grade === 12), "grade from program tab");
+assert(teacher.rows[0].de_bai_url?.includes("drive.google.com"), "de bai url");
+assert(
+  teacher.rows.filter((r) => r.title.includes("THAM SỐ")).length === 2,
+  "multi RECORD same lesson"
+);
+
+console.log("\n5. groupVideosByChapter");
+const groups = groupVideosByChapter([
+  {
+    title: "Bài 1",
+    chapter: "Chương A",
+    record_part: 1,
+    order_index: 1,
+  },
+  {
+    title: "Bài 1",
+    chapter: "Chương A",
+    record_part: 2,
+    order_index: 2,
+  },
+  {
+    title: "Bài 2",
+    chapter: "Chương B",
+    order_index: 3,
+  },
+]);
+assert(groups.length === 2, "2 chapters");
+assert(groups[0].lessons[0].items.length === 2, "Bài 1 has 2 parts");
+
+console.log("\n6. Empty / header only");
 const empty = parseVideoImportTsv("title\tyoutube_url\n");
 assert(empty.rows.length === 0, "no data rows");
 

@@ -11,13 +11,31 @@ import {
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+function rowPayload(row: VideoImportRow, userId: string) {
+  return {
+    title: row.title,
+    video_url: row.youtube_url,
+    youtube_id: row.youtube_id,
+    description: row.description,
+    grade: row.grade,
+    topic: row.topic || row.chapter,
+    chapter: row.chapter,
+    de_bai_url: row.de_bai_url,
+    dap_an_url: row.dap_an_url,
+    handout_url: row.handout_url,
+    record_part: row.record_part,
+    program: row.program,
+    order_index: row.order_index,
+    is_published: row.is_published,
+    is_featured: row.is_featured,
+    created_by: userId,
+    updated_at: new Date().toISOString(),
+  };
+}
+
 /**
  * POST /api/videos/import
- * Body JSON:
- *  - { mode: "insert"|"upsert", rows: [...] }
- *  - { mode, tsv: "..." }
- *  - multipart: file + mode
- *  - { preview: true, tsv|rows } → chỉ parse, không ghi DB
+ * Hỗ trợ form Sheet thầy (Excel nhiều tab) + flat TSV.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -43,39 +61,49 @@ export async function POST(req: NextRequest) {
     }
 
     const contentType = req.headers.get("content-type") || "";
-    let mode: "insert" | "upsert" = "insert";
+    let mode: "insert" | "upsert" = "upsert";
     let preview = false;
     let rows: VideoImportRow[] = [];
     let errors: { rowNumber: number; message: string }[] = [];
+    let format = "unknown";
 
     if (contentType.includes("multipart/form-data")) {
       const form = await req.formData();
-      mode = form.get("mode") === "upsert" ? "upsert" : "insert";
+      mode = form.get("mode") === "insert" ? "insert" : "upsert";
       preview = form.get("preview") === "true" || form.get("preview") === "1";
       const file = form.get("file");
       if (!file || !(file instanceof File)) {
-        return NextResponse.json(
-          { error: "Thiếu file Excel." },
-          { status: 400 }
-        );
+        return NextResponse.json({ error: "Thiếu file Excel." }, { status: 400 });
       }
       const buffer = Buffer.from(await file.arrayBuffer());
       const parsed = parseVideoImportExcel(buffer);
       rows = parsed.rows;
       errors = parsed.errors;
+      format = parsed.format;
     } else {
       const body = await req.json();
-      mode = body.mode === "upsert" ? "upsert" : "insert";
+      mode = body.mode === "insert" ? "insert" : "upsert";
       preview = !!body.preview;
 
       if (typeof body.tsv === "string") {
         const parsed = parseVideoImportTsv(body.tsv);
         rows = parsed.rows;
         errors = parsed.errors;
+        format = parsed.format;
       } else if (Array.isArray(body.rows)) {
-        const parsed = parseVideoImportObjects(body.rows, 2);
-        rows = parsed.rows;
-        errors = parsed.errors;
+        // rows đã preview — tin payload nếu có youtube_id
+        const hasParsed = body.rows.every(
+          (r: Record<string, unknown>) => r.youtube_id && r.title
+        );
+        if (hasParsed) {
+          rows = body.rows as VideoImportRow[];
+          format = body.format || "flat";
+        } else {
+          const parsed = parseVideoImportObjects(body.rows, 2);
+          rows = parsed.rows;
+          errors = parsed.errors;
+          format = parsed.format;
+        }
       } else {
         return NextResponse.json(
           { error: "Cần gửi tsv, rows hoặc file Excel." },
@@ -87,6 +115,7 @@ export async function POST(req: NextRequest) {
     if (preview) {
       return NextResponse.json({
         preview: true,
+        format,
         rows,
         errors,
         valid_count: rows.length,
@@ -96,10 +125,7 @@ export async function POST(req: NextRequest) {
 
     if (rows.length === 0) {
       return NextResponse.json(
-        {
-          error: "Không có dòng hợp lệ để import.",
-          errors,
-        },
+        { error: "Không có dòng hợp lệ để import.", errors, format },
         { status: 400 }
       );
     }
@@ -110,20 +136,7 @@ export async function POST(req: NextRequest) {
 
     if (mode === "upsert") {
       for (const row of rows) {
-        const payload = {
-          title: row.title,
-          video_url: row.youtube_url,
-          youtube_id: row.youtube_id,
-          description: row.description,
-          grade: row.grade,
-          topic: row.topic,
-          order_index: row.order_index,
-          is_published: row.is_published,
-          is_featured: row.is_featured,
-          created_by: user.id,
-          updated_at: new Date().toISOString(),
-        };
-
+        const payload = rowPayload(row, user.id);
         const { data: existing } = await adminSupabase
           .from("videos")
           .select("id")
@@ -136,40 +149,21 @@ export async function POST(req: NextRequest) {
             .update(payload)
             .eq("id", existing.id);
           if (error) {
-            importErrors.push({
-              rowNumber: row.rowNumber,
-              message: error.message,
-            });
+            importErrors.push({ rowNumber: row.rowNumber, message: error.message });
           } else {
             updated += 1;
           }
         } else {
           const { error } = await adminSupabase.from("videos").insert(payload);
           if (error) {
-            importErrors.push({
-              rowNumber: row.rowNumber,
-              message: error.message,
-            });
+            importErrors.push({ rowNumber: row.rowNumber, message: error.message });
           } else {
             inserted += 1;
           }
         }
       }
     } else {
-      const payloads = rows.map((row) => ({
-        title: row.title,
-        video_url: row.youtube_url,
-        youtube_id: row.youtube_id,
-        description: row.description,
-        grade: row.grade,
-        topic: row.topic,
-        order_index: row.order_index,
-        is_published: row.is_published,
-        is_featured: row.is_featured,
-        created_by: user.id,
-        updated_at: new Date().toISOString(),
-      }));
-
+      const payloads = rows.map((row) => rowPayload(row, user.id));
       const { data, error } = await adminSupabase
         .from("videos")
         .insert(payloads)
@@ -188,6 +182,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       mode,
+      format,
       inserted,
       updated,
       valid_count: rows.length,

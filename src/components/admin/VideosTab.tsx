@@ -34,6 +34,12 @@ interface VideoRow {
   description: string | null;
   grade: number | null;
   topic: string | null;
+  chapter: string | null;
+  de_bai_url: string | null;
+  dap_an_url: string | null;
+  handout_url: string | null;
+  record_part: number | null;
+  program: string | null;
   order_index: number;
   is_published: boolean;
   is_featured: boolean;
@@ -47,6 +53,12 @@ const emptyForm = {
   description: "",
   grade: "" as "" | "10" | "11" | "12",
   topic: "",
+  chapter: "",
+  de_bai_url: "",
+  dap_an_url: "",
+  handout_url: "",
+  record_part: "",
+  program: "",
   order_index: "0",
   is_published: true,
   is_featured: false,
@@ -69,7 +81,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
   const [submitting, setSubmitting] = useState(false);
 
   const [showImport, setShowImport] = useState(false);
-  const [importMode, setImportMode] = useState<"insert" | "upsert">("insert");
+  const [importMode, setImportMode] = useState<"insert" | "upsert">("upsert");
   const [tsv, setTsv] = useState("");
   const [previewRows, setPreviewRows] = useState<VideoImportRow[]>([]);
   const [previewErrors, setPreviewErrors] = useState<
@@ -118,6 +130,12 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
       description: v.description || "",
       grade: v.grade ? (String(v.grade) as "10" | "11" | "12") : "",
       topic: v.topic || "",
+      chapter: v.chapter || v.topic || "",
+      de_bai_url: v.de_bai_url || "",
+      dap_an_url: v.dap_an_url || "",
+      handout_url: v.handout_url || "",
+      record_part: v.record_part != null ? String(v.record_part) : "",
+      program: v.program || "",
       order_index: String(v.order_index ?? 0),
       is_published: v.is_published,
       is_featured: v.is_featured,
@@ -130,12 +148,21 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
     setSubmitting(true);
     setMsg(null);
     try {
+      const chapter = form.chapter.trim() || form.topic.trim() || null;
       const payload = {
         title: form.title.trim(),
         video_url: form.video_url.trim(),
         description: form.description.trim() || null,
         grade: form.grade || null,
-        topic: form.topic.trim() || null,
+        topic: form.topic.trim() || chapter,
+        chapter,
+        de_bai_url: form.de_bai_url.trim() || null,
+        dap_an_url: form.dap_an_url.trim() || null,
+        handout_url: form.handout_url.trim() || null,
+        record_part: form.record_part.trim()
+          ? parseInt(form.record_part, 10)
+          : null,
+        program: form.program.trim() || null,
         order_index: parseInt(form.order_index, 10) || 0,
         is_published: form.is_published,
         is_featured: form.is_featured,
@@ -229,23 +256,15 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
         body: JSON.stringify({
           preview: false,
           mode: importMode,
-          rows: previewRows.map((r) => ({
-            title: r.title,
-            youtube_url: r.youtube_url,
-            grade: r.grade ?? "",
-            topic: r.topic ?? "",
-            order_index: r.order_index,
-            description: r.description ?? "",
-            is_published: r.is_published,
-            is_featured: r.is_featured,
-          })),
+          rows: previewRows,
+          format: "teacher_sheet",
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Import thất bại");
       setMsg({
         type: "success",
-        text: `Import xong: +${data.inserted || 0} mới, cập nhật ${data.updated || 0}.`,
+        text: `Import xong (${data.format || "sheet"}): +${data.inserted || 0} mới, cập nhật ${data.updated || 0}.`,
       });
       setShowImport(false);
       setTsv("");
@@ -264,7 +283,7 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
       <AdminSectionHeader
         label="Video bài giảng"
         title="Kho dùng chung"
-        description="Nhúng YouTube (Unlisted/Public). Import từ Google Sheet hoặc Excel mẫu — mọi học sinh đã đăng nhập đều xem được."
+        description="Form Sheet thầy: CHƯƠNG · TIÊU ĐỀ · ĐỀ BÀI · ĐÁP ÁN · RECORD (P1/P2…) · HANDOUT. Upload Excel / dán Sheet — học sinh xem theo chương."
         dotColor="lime"
         actions={
           <>
@@ -386,10 +405,18 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                     <MicroLabel dotColor={v.grade === 12 ? "orange" : "lime"}>
                       {v.grade ? `Khối ${v.grade}` : "Chung"}
                     </MicroLabel>
-                    {v.topic && (
-                      <span className="font-mono text-[10px] text-ink-muted border border-border-subtle px-2 py-0.5 rounded-pill">
-                        {v.topic}
+                    {(v.chapter || v.topic) && (
+                      <span className="font-mono text-[10px] text-ink-muted border border-border-subtle px-2 py-0.5 rounded-pill truncate max-w-[140px]">
+                        {v.chapter || v.topic}
                       </span>
+                    )}
+                    {v.program && (
+                      <span className="font-mono text-[10px] text-indigo truncate max-w-[90px]">
+                        {v.program}
+                      </span>
+                    )}
+                    {v.record_part != null && (
+                      <span className="font-mono text-[10px] font-bold">P{v.record_part}</span>
                     )}
                     <span className="font-mono text-[10px] text-ink-muted ml-auto">
                       #{v.order_index} · {v.view_count || 0} lượt xem
@@ -527,15 +554,89 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                   />
                 </div>
               </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="font-mono text-xs font-bold uppercase text-ink">
+                    Chương học
+                  </label>
+                  <input
+                    value={form.chapter}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        chapter: e.target.value,
+                        topic: e.target.value,
+                      }))
+                    }
+                    className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-sans text-sm"
+                    placeholder="HÀM SỐ VÀ ĐỒ THỊ"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-mono text-xs font-bold uppercase text-ink">
+                    Nhóm ca (tab Sheet)
+                  </label>
+                  <input
+                    value={form.program}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, program: e.target.value }))
+                    }
+                    className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-sans text-sm"
+                    placeholder="LỚP 12T1-2"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <label className="font-mono text-xs font-bold uppercase text-ink">
+                    Đề bài URL
+                  </label>
+                  <input
+                    value={form.de_bai_url}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, de_bai_url: e.target.value }))
+                    }
+                    className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-mono text-xs font-bold uppercase text-ink">
+                    Đáp án URL
+                  </label>
+                  <input
+                    value={form.dap_an_url}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, dap_an_url: e.target.value }))
+                    }
+                    className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-mono text-xs font-bold uppercase text-ink">
+                    Handout URL
+                  </label>
+                  <input
+                    value={form.handout_url}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, handout_url: e.target.value }))
+                    }
+                    className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-xs"
+                  />
+                </div>
+              </div>
               <div className="space-y-1.5">
                 <label className="font-mono text-xs font-bold uppercase text-ink">
-                  Chủ đề
+                  RECORD phần (P1/P2…)
                 </label>
                 <input
-                  value={form.topic}
-                  onChange={(e) => setForm((f) => ({ ...f, topic: e.target.value }))}
-                  className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-sans text-sm"
-                  placeholder="Đạo hàm · HSA · Casio"
+                  type="number"
+                  min={1}
+                  value={form.record_part}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, record_part: e.target.value }))
+                  }
+                  className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-sm"
+                  placeholder="Để trống nếu chỉ 1 record"
                 />
               </div>
               <div className="space-y-1.5">
@@ -612,8 +713,8 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
             </div>
             <div className="p-4 sm:p-5 space-y-4">
               <p className="font-sans text-xs text-ink-secondary">
-                Copy cả khối (kèm dòng header) từ Google Sheet → dán vào ô dưới. Hoặc tải file
-                Excel mẫu, điền rồi upload.
+                Khuyến nghị: xuất Google Sheet → Excel rồi Upload (giữ hyperlink RECORD / Đề /
+                Đáp án / Handout). Dán TSV cần URL thật, không chỉ chữ «RECORD».
               </p>
 
               <div className="flex flex-wrap gap-3 items-center">
@@ -646,7 +747,9 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                 value={tsv}
                 onChange={(e) => setTsv(e.target.value)}
                 rows={6}
-                placeholder={"title\tyoutube_url\tgrade\ttopic\nBài 1\thttps://youtu.be/...\t12\tĐạo hàm"}
+                placeholder={
+                  "CHƯƠNG HỌC\tTIÊU ĐỀ BÀI HỌC\tĐỀ BÀI\tĐÁP ÁN\tRECORD\tHANDOUT\nHÀM SỐ…\t1. ĐƠN ĐIỆU…\thttps://drive/…\thttps://drive/…\thttps://youtu.be/…\thttps://drive/…"
+                }
                 className="w-full px-3 py-2.5 rounded-card-sm border border-border bg-veil font-mono text-xs"
               />
 
@@ -694,20 +797,29 @@ export default function VideosTab({ onCountChange }: VideosTabProps) {
                         <thead className="bg-veil sticky top-0">
                           <tr>
                             <th className="p-2">#</th>
-                            <th className="p-2">Tiêu đề</th>
+                            <th className="p-2">Chương</th>
+                            <th className="p-2">Bài</th>
+                            <th className="p-2">P</th>
                             <th className="p-2">ID</th>
-                            <th className="p-2">Khối</th>
-                            <th className="p-2">Chủ đề</th>
+                            <th className="p-2">Nhóm</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {previewRows.map((r) => (
-                            <tr key={r.rowNumber} className="border-t border-border-subtle">
+                          {previewRows.map((r, i) => (
+                            <tr
+                              key={`${r.youtube_id}-${i}`}
+                              className="border-t border-border-subtle"
+                            >
                               <td className="p-2">{r.rowNumber}</td>
-                              <td className="p-2">{r.title}</td>
+                              <td className="p-2 truncate max-w-[100px]">
+                                {r.chapter || "—"}
+                              </td>
+                              <td className="p-2 truncate max-w-[140px]">{r.title}</td>
+                              <td className="p-2">{r.record_part ?? "—"}</td>
                               <td className="p-2">{r.youtube_id}</td>
-                              <td className="p-2">{r.grade ?? "—"}</td>
-                              <td className="p-2">{r.topic ?? "—"}</td>
+                              <td className="p-2 truncate max-w-[80px]">
+                                {r.program || "—"}
+                              </td>
                             </tr>
                           ))}
                         </tbody>

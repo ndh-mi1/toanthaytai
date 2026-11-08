@@ -2,8 +2,8 @@
 
 > **Dự án:** Hệ thống Quản lý Lớp học Thêm Multi-Class (7-8 lớp × ~50 học sinh)  
 > **Lộ trình:** 8 tuần phát triển  
-> **Trạng thái hiện tại:** **Tuần 1→7 HOÀN THÀNH.** Ops **ADR-35 Phase 1–2 ĐÓNG** (Bảng ca + Import Sheet). **Kế tiếp code: Tuần 8 Analytics (ADR-32).**  
-> **Cập nhật lần cuối:** 2026-10-17 (Phiên 19: Class Command Board + roster import)
+> **Trạng thái hiện tại:** **Tuần 1→7 HOÀN THÀNH.** Ops ADR-35 Phase 1–2 ĐÓNG. Video khớp Sheet thầy (ADR-34 cập nhật). **Kế tiếp: Tuần 8 Analytics (ADR-32).**  
+> **Cập nhật lần cuối:** 2026-11-08 (Phiên 20: Video form Sheet RECORD)
 
 ---
 
@@ -528,5 +528,16 @@
   1. Merge/deploy Command Board → `main` + chạy migration `student_code` nếu chưa.
   2. **Tuần 8 Analytics** (ADR-32).
   3. Tuỳ chọn: ADR-35 Phase 3 kéo-thả; cron ADR-06; pilot lớp thật.
+
+### Phiên 20: Video khớp form Sheet RECORD thầy (ADR-34)
+- **Thời gian:** 2026-11-08
+- **Mục tiêu:** Ưu tiên #1 — đối chiếu Sheet «BỘ RECORD» (chương / đề / đáp án / RECORD×N / handout / tab lớp) và sửa import + UI.
+- **Việc đã hoàn thành:**
+  - Migration `20261108_videos_sheet_lessons.sql` (chapter, de_bai/dap_an/handout urls, record_part, program).
+  - Parser Sheet thầy (hyperlink Excel + forward-fill chương + multi RECORD); mẫu template mới; Portal nhóm chương→bài.
+  - ADR-34 / PROCESS §4.4 / `verify_videos` 26 PASS.
+- **Người dùng cần:** chạy SQL migration mới trên Supabase; xuất Sheet → Excel rồi Import (giữ link).
+- **Trạng thái:** 🟡 chờ commit/push + migration production.
+- **Phiên sau:** Tuần 8 Analytics (ADR-32) hoặc pilot import Sheet Record thật.
 
 

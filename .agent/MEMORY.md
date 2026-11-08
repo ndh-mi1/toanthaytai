@@ -408,15 +408,15 @@
 ---
 
 ### ADR-34: Kho Video bài giảng dùng chung (YouTube iframe + import Sheet) — Tuần 7
-- **Trạng thái:** Đã chốt (Accepted) — 2026-10-16 · **Supersede phạm vi theo lớp của ADR-07**
+- **Trạng thái:** Đã chốt (Accepted) — 2026-10-16 · **Cập nhật form Sheet thầy 2026-11-08** · **Supersede phạm vi theo lớp của ADR-07**
 - **Quyết định:**
   1. **Dùng chung toàn trung tâm:** Bảng `videos` **không** gắn `class_id`. Mọi user đã đăng nhập xem video `is_published=true`; Admin/TA CRUD.
-  2. **Chỉ YouTube:** Lưu `video_url` + `youtube_id`; phát bằng iframe embed. Không self-host, không Drive embed trong tuần này. Thumbnail qua `i.ytimg.com`.
-  3. **Metadata lọc:** `title`, `grade` (10/11/12 hoặc null = chung), `topic`, `order_index`, `description`, `is_published`, `is_featured`.
-  4. **Import từ Google Sheet / Excel:** Cột cố định + file mẫu `/api/videos/template`; dán TSV hoặc upload `.xlsx`; chế độ Thêm mới hoặc Đồng bộ theo `youtube_id`.
-  5. **Mở rộng gọn:** `is_featured` (hàng nổi bật Portal); deep-link `/portal?video={id}`; bảng `video_views` (unique video×student×ngày) đếm lượt xem nhẹ.
-  6. **Migration:** `supabase/migrations/20261016_videos_shared_library.sql`.
-- **Lý do:** Thầy đang quản lý link trên Sheet; học sinh mọi lớp cần cùng kho ôn; iframe YouTube tránh lưu video nặng.
+  2. **RECORD = YouTube only:** Lưu `video_url` + `youtube_id`; phát iframe. Không self-host video. Thumbnail `i.ytimg.com`.
+  3. **Khớp Sheet thầy «BỘ RECORD»:** mỗi dòng RECORD → 1 row `videos`. Cột: `chapter` (CHƯƠNG HỌC), `title` (TIÊU ĐỀ BÀI HỌC), `de_bai_url` / `dap_an_url` / `handout_url` (Drive/PDF…), `record_part` (P1/P2/P3), `program` (tên tab Sheet, vd `LỚP 12T1-2`). `topic` ≈ `chapter` để lọc. `grade` suy từ tên tab.
+  4. **Import:** ưu tiên Excel xuất từ Google Sheet (đọc hyperlink); parser nhận header CHƯƠNG/TIÊU ĐỀ/ĐỀ BÀI/ĐÁP ÁN/RECORD/HANDOUT + forward-fill chương; nhiều cột RECORD hoặc nhiều dòng cùng bài. Fallback flat `title|youtube_url`. Mẫu `/api/videos/template`. Đồng bộ theo `youtube_id` (mặc định upsert).
+  5. **Portal:** nhóm theo chương → bài; hiện link Đề/Đáp án/Handout; nhiều RECORD cạnh nhau. Lọc khối / nhóm ca / chương.
+  6. **Migration:** `20261016_videos_shared_library.sql` + `20261108_videos_sheet_lessons.sql`.
+- **Lý do:** Sheet vận hành thật của thầy (Đại 12T1-2…) có chương, tài liệu và nhiều phần record — app phải import/hiển thị đúng logic đó.
 - **Giữ từ ADR-07:** Không upload/host video trên Supabase Storage.
 
 ### ADR-35: Bàn điều khiển ca (Class Command Board) + mã HS `student_code`
