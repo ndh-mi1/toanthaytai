@@ -9,11 +9,11 @@ export const metadata: Metadata = {
     "Xuất phát sớm – nắm chắc lợi thế để dẫn đầu. Toán 10 · 11 · 12, chuyên sâu HSA (ĐGNL). Đồng Sậy - Đan Phượng. Hotline/Zalo 096 122 36 80.",
   icons: {
     icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/logo.svg", type: "image/svg+xml" },
+      { url: "/icon.jpg", type: "image/jpeg" },
+      { url: "/logo.jpg", type: "image/jpeg" },
     ],
-    apple: [{ url: "/logo.svg", type: "image/svg+xml" }],
-    shortcut: "/icon.svg",
+    apple: [{ url: "/logo.jpg", type: "image/jpeg" }],
+    shortcut: "/icon.jpg",
   },
   appleWebApp: {
     capable: true,

@@ -1,8 +1,10 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 
 interface BrandLogoProps {
   size?: "sm" | "md" | "lg" | "xl";
+  /** Giữ prop để tương thích — logo mới đã có chữ sẵn */
   showText?: boolean;
   tagline?: string;
   href?: string;
@@ -10,6 +12,13 @@ interface BrandLogoProps {
   textClassName?: string;
   interactive?: boolean;
 }
+
+const SIZE = {
+  sm: { box: "h-9 w-9 sm:h-10 sm:w-10", px: 40 },
+  md: { box: "h-11 w-11 sm:h-12 sm:w-12", px: 48 },
+  lg: { box: "h-14 w-14 sm:h-16 sm:w-16", px: 64 },
+  xl: { box: "h-20 w-20 sm:h-24 sm:w-24", px: 96 },
+} as const;
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   size = "md",
@@ -20,60 +29,24 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   textClassName = "",
   interactive = true,
 }) => {
-  const sizeMap = {
-    sm: "w-8 h-8",
-    md: "w-10 h-10",
-    lg: "w-12 h-12",
-    xl: "w-16 h-16",
-  };
-
-  const titleSizeMap = {
-    sm: "text-base",
-    md: "text-lg",
-    lg: "text-xl sm:text-2xl",
-    xl: "text-3xl",
-  };
+  const s = SIZE[size];
 
   const iconElement = (
     <div
-      className={`${sizeMap[size]} relative shrink-0 rounded-[10px] bg-gradient-to-br from-indigo to-royal border border-ink/20 shadow-editorial flex items-center justify-center p-1.5 overflow-hidden ${
-        interactive ? "transition-transform duration-200 group-hover:-rotate-3" : ""
+      className={`${s.box} relative shrink-0 overflow-hidden rounded-[10px] bg-paper-white border border-border shadow-editorial ${
+        interactive
+          ? "transition-transform duration-200 group-hover:-rotate-3"
+          : ""
       } ${className}`}
     >
-      <svg
-        viewBox="0 0 100 100"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="w-full h-full"
-      >
-        <path
-          d="M 12 50 L 88 50 M 48 12 L 48 88"
-          stroke="rgba(255, 255, 255, 0.22)"
-          strokeWidth="2"
-          strokeDasharray="4 4"
-        />
-        <path
-          d="M 48 26 L 48 74"
-          stroke="#FFFFFF"
-          strokeWidth="11"
-          strokeLinecap="round"
-        />
-        <path
-          d="M 27 26 L 69 26 L 43 50 L 69 74 L 27 74"
-          stroke="#FFFFFF"
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle
-          cx="73"
-          cy="22"
-          r="6.5"
-          fill="#8B70F0"
-          stroke="#19182C"
-          strokeWidth="3"
-        />
-      </svg>
+      <Image
+        src="/logo.jpg"
+        alt="Lớp Toán Thầy Tài"
+        width={s.px}
+        height={s.px}
+        className="h-full w-full object-contain"
+        priority={size === "lg" || size === "xl"}
+      />
     </div>
   );
 
@@ -83,8 +56,18 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       {showText && (
         <div className={`min-w-0 ${textClassName}`}>
           <span
-            className={`font-display font-black tracking-tight text-ink block leading-tight truncate ${titleSizeMap[size]} ${
-              interactive ? "group-hover:text-indigo transition-colors" : ""
+            className={`font-display font-black tracking-tight text-ink block leading-tight truncate ${
+              size === "sm"
+                ? "text-base"
+                : size === "md"
+                  ? "text-lg"
+                  : size === "lg"
+                    ? "text-xl sm:text-2xl"
+                    : "text-3xl"
+            } ${
+              interactive
+                ? "group-hover:text-indigo transition-colors"
+                : ""
             }`}
           >
             Lớp Toán Thầy Tài
