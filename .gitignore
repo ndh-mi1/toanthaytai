@@ -29,6 +29,9 @@ scratch_*.*
 .env*.local
 .env
 
+# credentials bàn giao (không commit mật khẩu học sinh)
+/scripts/out/
+
 # vercel
 .vercel
 

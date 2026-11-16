@@ -1,35 +1,31 @@
-# 📋 DANH SÁCH TÀI KHOẢN — LỚP TOÁN THẦY TÀI
+# 📋 TÀI KHOẢN — LỚP TOÁN THẦY TÀI
 
-Cập nhật **2026-11-09**: đã xóa toàn bộ tài khoản test cũ (admin/TA/HS demo + roster). Chỉ còn 2 tài khoản vận hành.
-
----
-
-## 1. Quản trị viên (Admin)
-* **Họ tên:** Nguyễn Đức Tài
-* **Vai trò:** `admin`
-* **Tên đăng nhập:** `tai.nguyenduc`
-* **Mật khẩu hiện tại:** `Hbcbt5RK`
-* **Email nội bộ:** `tai.nguyenduc@lophoc.internal`
-* **Ghi chú:** Họ tên **không** gắn hậu tố `(Admin)`.
+Cập nhật **2026-11-16**.
 
 ---
 
-## 2. Học sinh (Student)
-* **Họ tên:** Nguyễn Đình Huy
-* **Vai trò:** `student`
-* **Tên đăng nhập:** `huy.nguyendinh`
-* **Mật khẩu hiện tại:** `7heSLmx2`
-* **Email nội bộ:** `huy.nguyendinh@lophoc.internal`
-* **Ghi chú:** Họ tên **không** gắn hậu tố `(Học Sinh)`.
+## 1. Admin / HS mẫu
+| Vai trò | Họ tên | Username | Mật khẩu |
+|---|---|---|---|
+| Admin | Nguyễn Đức Tài | `tai.nguyenduc` | `Hbcbt5RK` |
+| Student | Nguyễn Đình Huy | `huy.nguyendinh` | `7heSLmx2` |
+
+---
+
+## 2. Roster thật (12T1 · 12T2 · 12T3 · 12T4)
+- **132** tài khoản học sinh đã cấp (mỗi em 1 mật khẩu riêng, thuật toán `generateSecurePassword`).
+- Đã tạo lớp `Toán 12T1` / `12T2` / `12T3` / `12T4` và xếp enrollment.
+- File bàn giao **local** (không commit):
+  - `scripts/out/roster-credentials-2026-11-16.csv`
+  - `scripts/out/roster-credentials-2026-11-16.md`
+- Script tái chạy: `node scripts/provision-roster-2026.mjs` (chỉ dùng khi cấp mới — sẽ lỗi trùng nếu chạy lại).
+
+### Ghi chú làm sạch tên
+- Bỏ `(dd/m)` khỏi họ tên hiển thị.
+- Hai em **Nguyễn Mai Phương** (12T4): username `phuong.nguyenmai0712` / `phuong.nguyenmai2204`.
+- Trùng username tự thêm số (`hieu.nguyenminh1`, …).
 
 ---
 
 ## 📌 Đăng nhập
-1. Vào `/login` (production hoặc `http://localhost:3000/login`).
-2. Nhập **tên đăng nhập** + **mật khẩu** (không cần đuôi email).
-3. Hệ thống chuyển hướng: Admin → `/admin` · Học sinh → `/portal`.
-
-## 🔧 Script hỗ trợ
-* `node scripts/create-accounts.mjs` — tạo/cập nhật 2 TK trên (sinh mật khẩu mới).
-* `node scripts/wipe-old-users.mjs` — xóa mọi user trừ `tai.nguyenduc` + `huy.nguyendinh`.
-* `node scripts/wipe-soon-domain-data.mjs` — xóa data Lớp/BTVN/Thi/Điểm danh/Leads (giữ videos).
+`/login` → username + mật khẩu → HS vào `/portal` (xem Record bài giảng).
